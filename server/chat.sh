@@ -17,6 +17,12 @@
 #   server/chat.sh unblock CALL     take the lines of the call again; it does not bring back the lines
 #                                   already taken out
 #   server/chat.sh refresh          write the chat again (a POST of {"action": "refresh"})
+#   server/chat.sh reserve CALL HASH
+#                                   let only the installations reserved for CALL use it, any SSID,
+#                                   in the chat and on the board; HASH is the SHA-256 of an
+#                                   installation's id (its Neo chat's name), added to those of the
+#                                   call in private/reserved.json; others get `closed`
+#   server/chat.sh reserved         the reserved calls and the first 8 digits of their hashes
 #
 # Every change ends with a refresh, so the chat says it at once. A line is never edited here. Refused
 # before anything is asked: an id that is not a whole number, a call that is not letters and digits
@@ -29,6 +35,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 ENDPOINT="https://neo.oh2gba.eu/api/v1/chat.php"
 ID_FORM='^[1-9][0-9]{0,15}$'
 CALL_FORM='^[A-Za-z0-9]{1,6}(-[0-9]{1,2})?$'
+BASE_FORM='^[A-Za-z0-9]{3,6}$'
+HASH_FORM='^[0-9a-f]{64}$'
 
 usage() { echo "chat.sh: $1 (see --help)" >&2; exit 2; }
 
@@ -36,7 +44,9 @@ command="${1:-}"
 [ $# -gt 0 ] && shift
 ids=()
 case "$command" in
-  --list|close|open|blocked|refresh) [ $# -eq 0 ] || usage "$command takes nothing more" ;;
+  --list|close|open|blocked|refresh|reserved) [ $# -eq 0 ] || usage "$command takes nothing more" ;;
+  reserve)
+    [ $# -eq 2 ] && [[ "$1" =~ $BASE_FORM ]] && [[ "$2" =~ $HASH_FORM ]] || usage "reserve needs a call without SSID and a hash of 64 hex digits" ;;
   rm)
     [ $# -gt 0 ] || usage "rm needs an id"
     for id in "$@"; do [[ "$id" =~ $ID_FORM ]] || usage "not an id: $id"; ids+=("$id"); done ;;
@@ -116,4 +126,29 @@ print("%d kept, next id %s" % (len(lines), kept.get("next") if isinstance(kept, 
     refresh ;;
   refresh)
     refresh ;;
+  reserve|reserved)
+    code=0
+    fcurl -sS --max-time 60 -o "$WORK/reserved.json" "$SFTP$REMOTE_ROOT/private/reserved.json" 2>/dev/null || code=$?
+    if [ "$code" -eq 78 ]; then echo '{}' > "$WORK/reserved.json"; elif [ "$code" -ne 0 ]; then
+      echo "chat.sh: reserved.json could not be read (curl exit $code); nothing was changed" >&2
+      exit 1
+    fi
+    python3 -c '
+import json, sys
+path, add = sys.argv[1], sys.argv[2:]
+try:
+    kept = json.loads(open(path, encoding="utf-8").read() or "{}")
+except ValueError:
+    sys.exit("reserved.json is not JSON; nothing was changed")
+kept = kept if isinstance(kept, dict) else {}
+if add:
+    call = add[0].upper()
+    hashes = kept.get(call) if isinstance(kept.get(call), list) else []
+    kept[call] = hashes + [add[1]] if add[1] not in hashes else hashes
+    open(path, "w", encoding="utf-8").write(json.dumps(kept, indent=1) + "\n")
+for call, hashes in sorted(kept.items()):
+    print("  %-8s %s" % (call, " ".join(str(h)[:8] for h in hashes) if isinstance(hashes, list) else "?"))
+print("%d reserved" % len(kept))
+' "$WORK/reserved.json" "$@"
+    [ "$command" = reserved ] || fcurl -sS --max-time 60 -T "$WORK/reserved.json" "$SFTP$REMOTE_ROOT/private/reserved.json" >/dev/null ;;
 esac

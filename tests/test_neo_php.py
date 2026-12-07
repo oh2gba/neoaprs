@@ -356,16 +356,145 @@ def test_whatever_keeps_claude_from_answering_gives_the_fixed_reply_and_its_reas
     assert len(server.requests()) == (1 if called else 0)
 
 
-def test_the_server_has_no_month_ceiling_of_its_own_and_calls_claude_after_many_calls(server: Server) -> None:
+@pytest.mark.parametrize("used", ["day", "month"])
+def test_past_the_calls_of_the_day_or_the_month_claude_is_not_called_and_the_log_says_so_once(
+    server: Server, used: str
+) -> None:
     ident = server.seen(install_id())
     server.store.mkdir(parents=True, exist_ok=True)
-    (server.store / "calls.json").write_text(
-        json.dumps({"month": time.strftime("%Y-%m", time.gmtime()), "count": 100_000, "recent": []})
-    )
-    server.claude(claude_says("question", "Settings, Radio, Add."))
+    day, month = time.strftime("%Y-%m-%d", time.gmtime()), time.strftime("%Y-%m", time.gmtime())
+    calls = {
+        "month": month,
+        "count": 3000 if used == "month" else 10,
+        "day": day,
+        "day_count": 300 if used == "day" else 10,
+    }
+    (server.store / "calls.json").write_text(json.dumps(calls | {"recent": []}))
     server.say(ident)
-    chat = server.answered(ident, 2)
-    assert chat["lines"][1]["text"] == "Settings, Radio, Add." and len(server.requests()) == 1
+    server.answered(ident, 2)
+    server.say(ident, text="Again?")
+    chat = server.answered(ident, 4)
+    assert [line.get("code") for line in chat["lines"] if line["from"] == "neo"] == ["received", "received"]
+    assert server.requests() == []
+    assert server.log().count(f"calls of the {used} were made") == 1, server.log()
+    assert [m["subject"][:9] for m in server.mails()] == ["[waiting]", "[waiting]"]
+
+
+def test_the_calls_of_yesterday_and_of_last_month_do_not_count(server: Server) -> None:
+    ident = server.seen(install_id())
+    server.store.mkdir(parents=True, exist_ok=True)
+    calls = {"month": "2026-01", "count": 3000, "day": "2026-01-31", "day_count": 300, "recent": []}
+    (server.store / "calls.json").write_text(json.dumps(calls))
+    server.say(ident)
+    assert server.answered(ident, 2)["lines"][1]["text"] == "Open Settings, Radio."
+    kept = json.loads((server.store / "calls.json").read_text())
+    assert (kept["count"], kept["day_count"], kept["day"]) == (1, 1, time.strftime("%Y-%m-%d", time.gmtime()))
+
+
+def test_twelve_answers_a_day_for_one_installation_then_the_fixed_reply_at_once(server: Server) -> None:
+    ident = server.seen(install_id())
+    today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
+    lines: list[dict[str, Any]] = []
+    for n in range(11):
+        lines += [
+            {"id": 2 * n + 1, "at": today, "from": "user", "text": "q", "state": "done"},
+            {"id": 2 * n + 2, "at": today, "from": "neo", "text": "a"},
+        ]
+    lines += [
+        {"id": 23, "at": today, "from": "neo", "text": "From the owner", "by": "OH2GBA"},
+        {"id": 24, "at": today, "from": "neo", "code": "received"},
+        {"id": 25, "at": "2026-01-01T10:00:00Z", "from": "neo", "text": "an answer of another day"},
+    ]
+    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
+    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
+    assert server.say(ident, text="twelfth")[1]["state"] == "queued", "the owner's line and a fixed one are no answers"
+    server.answered(ident, 27)
+    code, answer = server.say(ident, text="one more")
+    assert code == 200 and answer == {"ok": True, "state": "done", "line": 28}
+    assert server.served(ident)["lines"][-1] == {
+        "id": 29,
+        "at": server.served(ident)["lines"][-1]["at"],
+        "from": "neo",
+        "code": "received",
+    }
+    assert len(server.requests()) == 1 and not list((server.store / "queue").glob("*.json"))
+    assert server.say(ident, text="and one more")[1]["state"] == "done"
+    assert server.log().count("answers of the day") == 1
+    other = server.seen(install_id())
+    assert server.say(other)[1]["state"] == "queued", "another installation is answered"
+
+
+def test_a_line_that_finds_the_queue_full_gets_the_fixed_reply_at_once(server: Server) -> None:
+    if sys.platform == "win32":
+        pytest.skip("the server runs on Linux")
+    import fcntl
+
+    queue = server.store / "queue"
+    queue.mkdir(parents=True)
+    for n in range(50):
+        (queue / f"20260101-0000{n:02d}-aaaaaa.json").write_text("{}")
+    ident = server.seen(install_id())
+    with (server.store / "worker.lock").open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        assert server.say(ident)[1]["state"] == "done"
+        fcntl.flock(held, fcntl.LOCK_UN)
+    assert server.served(ident)["lines"][1]["code"] == "received"
+    assert len(list(queue.glob("*.json"))) == 50 and "the queue holds 50 lines" in server.log()
+
+
+def request_text(chat: dict[str, Any], line: int, logs: str) -> str:
+    assert PHP is not None
+    code = (
+        f"require '{ROOT}/server/neo/private/endpoint.php'; require '{ROOT}/server/neo/private/neo.php'; "
+        "$in = json_decode(stream_get_contents(STDIN), true); "
+        "echo neo_request_text($in['item'], $in['chat'], $in['logs']);"
+    )
+    item = {"line": line, "lang": "en", "version": LATEST, "platform": "linux", "text": "the line"}
+    done = subprocess.run(
+        [PHP, "-r", code],
+        input=json.dumps({"item": item, "chat": chat, "logs": logs}),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def test_what_goes_to_claude_is_the_newest_ten_lines_and_the_newest_sixteen_kilobytes_of_logs() -> None:
+    if PHP is None:
+        pytest.skip("needs php")
+    lines = [
+        {"id": n, "at": "x", "from": "user" if n % 2 else "neo", "text": f"L{n:02d}" + "y" * 3996} for n in range(1, 41)
+    ]
+    lines.append({"id": 41, "at": "x", "from": "user", "text": "the line", "state": "queued"})
+    lines.append({"id": 42, "at": "x", "from": "neo", "text": "after", "by": "OH2GBA"})
+    logs = "".join(f"log line {n:05d} " + "z" * 50 + "\n" for n in range(1100))
+    assert len(logs) > 65536
+    text = request_text({"lines": lines}, 41, logs)
+    assert len(text.encode()) < 16384 + 10 * 4010 + 1000
+    assert [f"L{n:02d}" in text for n in (30, 31, 40)] == [False, True, True]
+    assert "log line 01099" in text and "log line 00000" not in text
+    kept = text[text.index("<logs_and_radio_traffic>\n") + 25 : text.index("\n</logs_and_radio_traffic>")]
+    assert kept.startswith("log line ") and len(kept) <= 16384, "the cut starts on a whole line"
+    assert "<owner_after_the_line>\nOwner (OH2GBA): after" in text
+
+
+def test_a_chat_no_one_wrote_to_for_half_a_year_is_removed_once_a_day(server: Server) -> None:
+    chats = server.site / "neo" / "c"
+    chats.mkdir(parents=True, exist_ok=True)
+    old, kept = chats / (digest("old") + ".json"), chats / (digest("kept") + ".json")
+    for path, days in ((old, 181), (kept, 179)):
+        path.write_text(json.dumps({"v": 1, "lines": []}))
+        os.utime(path, (time.time() - days * 86400,) * 2)
+    ident = server.seen(install_id())
+    server.say(ident)
+    server.answered(ident, 2)
+    assert not old.exists() and kept.exists() and server.chat_file(ident).exists()
+    os.utime(kept, (time.time() - 200 * 86400,) * 2)
+    server.say(ident, text="Again")
+    server.answered(ident, 4)
+    assert kept.exists(), "once a day"
 
 
 def test_an_older_version_is_asked_to_update_at_once_and_claude_is_not_called(server: Server) -> None:
@@ -788,12 +917,25 @@ def test_an_ipv6_address_makes_its_five_new_ids_a_day_by_its_first_64_bits(serve
 
 def test_past_the_new_ids_of_everyone_in_a_day_no_id_is_kept_and_the_check_still_answers(server: Server) -> None:
     now = int(time.time())
-    (server.site / "private" / "ids-new.json").write_text(json.dumps({f"k{n}": [now - 60] * 5 for n in range(400)}))
+    (server.site / "private" / "ids-new.json").write_text(json.dumps({f"k{n}": [now - 60] * 5 for n in range(1000)}))
     check_new_id(server, "192.0.2.7")
     assert list((server.site / "private" / "ids").iterdir()) == []
-    (server.site / "private" / "ids-new.json").write_text(json.dumps({f"k{n}": [now - 86400] * 5 for n in range(400)}))
+    (server.site / "private" / "ids-new.json").write_text(json.dumps({f"k{n}": [now - 86400] * 5 for n in range(1000)}))
     check_new_id(server, "192.0.2.7")
     assert len(list((server.site / "private" / "ids").iterdir())) == 1, "a day later there is room again"
+    log = (server.site / "private" / "logs" / "version.log").read_text()
+    assert log.count("the 5000 new ids of the day were made") == 1, "said once a day"
+
+
+def test_one_network_makes_fifty_new_ids_a_day_and_another_network_still_makes_its_own(server: Server) -> None:
+    for n in range(11):
+        for host in range(5):
+            check_new_id(server, f"2001:db8:{n:x}:1::{host + 1:x}")
+    for n in range(11):
+        check_new_id(server, f"198.51.{n}.1")
+    check_new_id(server, "2001:db9::1")
+    check_new_id(server, "203.0.113.1")
+    assert len(list((server.site / "private" / "ids").iterdir())) == 50 + 11 + 2
 
 
 async def test_the_daemon_takes_a_line_into_a_chat_longer_than_its_answer_could_carry(server: Server) -> None:

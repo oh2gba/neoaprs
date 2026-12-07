@@ -29,7 +29,7 @@ RATE_PER_ADDRESS = 10
 
 STUB = """<?php
 // Neo's call to Claude, its mail and its worker's kick, stood in for: a line gets the fixed reply.
-putenv('NEO_PRIVATE=' . __DIR__ . '/neo-private');
+putenv('NEO_PRIVATE=' . __DIR__ . '/neo-keep');
 function neo_claude_call(string $key, string $json): ?array { return null; }
 function neo_send_mail(string $subject, string $body): bool { return true; }
 function neo_kick(): void {}
@@ -67,11 +67,11 @@ class Site(PhpServer):
         shutil.copytree(SERVER / "neo", self.site / "neo")
         for name in ("endpoint.php", "neo.php", "registration.php"):
             shutil.copy(SERVER / "private" / name, self.site / "private" / name)
-        (self.site / "neo-private").mkdir()
-        (self.site / "neo-private" / "claude.key").write_text("sk-test-key\n")
-        (self.site / "neo-private" / "pack.txt").write_text("THE MANUAL\n")
+        (self.site / "neo-keep").mkdir()
+        (self.site / "neo-keep" / "claude.key").write_text("sk-test-key\n")
+        (self.site / "neo-keep" / "pack.txt").write_text("THE MANUAL\n")
         (self.folder / "stub.php").write_text(
-            STUB.replace("__DIR__ . '/neo-private'", repr(str(self.site / "neo-private")))
+            STUB.replace("__DIR__ . '/neo-keep'", repr(str(self.site / "neo-keep")))
         )
         self.options += ["-d", f"auto_prepend_file={self.folder / 'stub.php'}"]
         super().start(workers)

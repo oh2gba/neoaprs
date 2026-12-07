@@ -396,11 +396,28 @@ def test_the_moderation_script_refuses_what_is_no_id_or_call_before_it_asks_for_
     shown = subprocess.run([str(script), "--help"], env=environment, capture_output=True, text=True, timeout=30)
     assert shown.returncode == 0 and all(word in shown.stdout for word in ("--list", "rm", "close", "block"))
     assert "does not bring back the lines" in shown.stdout, "unblock lets new lines in; what was taken out stays out"
-    for args in ([], ["rm"], ["rm", "0"], ["rm", "1x"], ["block"], ["block", "OH2GBA/P"], ["close", "now"], ["x"]):
+    assert "reserve CALL HASH" in shown.stdout
+    hash_ = "a" * 64
+    bad = [["reserve"], ["reserve", "OH2GBA"], ["reserve", "OH2GBA-7", hash_], ["reserve", "OH2GBA", "A" * 64]]
+    for args in (
+        [],
+        ["rm"],
+        ["rm", "0"],
+        ["rm", "1x"],
+        ["block"],
+        ["block", "OH2GBA/P"],
+        ["close", "now"],
+        ["x"],
+        *bad,
+    ):
         done = subprocess.run([str(script), *args], env=environment, capture_output=True, text=True, timeout=30)
         assert done.returncode == 2, (args, done.stdout, done.stderr)
     done = subprocess.run([str(script), "rm", "12"], env=environment, capture_output=True, text=True, timeout=30)
     assert done.returncode == 1 and "no settings file" in done.stderr, "a good id goes on to the login"
+    done = subprocess.run(
+        [str(script), "reserve", "oh2gba", hash_], env=environment, capture_output=True, text=True, timeout=30
+    )
+    assert done.returncode == 1 and "no settings file" in done.stderr
 
 
 def test_refreshes_from_many_addresses_have_a_total_too(endpoint: Endpoint) -> None:
@@ -484,3 +501,19 @@ def test_a_line_kept_whose_chat_could_not_be_written_is_not_kept_again_when_it_i
     code, answer = endpoint.say("once", mine, line_key="0123456789abcdef")
     assert code == 200 and answer["id"] == 1 and [line["text"] for line in answer["chat"]["lines"]] == ["once"]
     assert answer["chat"] == endpoint.served(), "the chat is written with the line"
+
+
+def test_a_reserved_call_is_taken_only_from_the_installations_it_is_reserved_for(endpoint: Endpoint) -> None:
+    endpoint.start()
+    owner, other = token(), token()
+    assert endpoint.say("before", other, call="OH2GBA")[0] == 200, "nothing is reserved without the file"
+    reserved = endpoint.site / "private" / "reserved.json"
+    reserved.write_text(json.dumps({"oh2gba": [hashlib.sha256(owner.encode()).hexdigest().upper()]}))
+    assert endpoint.say("a fake", other, call="OH2GBA-7") == (403, {"ok": False, "reason": "closed"})
+    assert endpoint.say("a fake", other, call="oh2gba") == (403, {"ok": False, "reason": "closed"})
+    assert endpoint.say("mine", owner, call="OH2GBA-7")[0] == 200
+    assert endpoint.say("mine too", owner, call="OH2GBA")[0] == 200
+    assert endpoint.say("not reserved", other, call="OH2GBB")[0] == 200
+    reserved.write_text("not json")
+    endpoint.forget_rate()
+    assert endpoint.say("a file that is not JSON reserves nothing", other, call="OH2GBA")[0] == 200

@@ -2,8 +2,8 @@
 /* What the endpoints of neo.oh2gba.eu that keep a list share (api/v1/skeds.php, the sked board, and
  * api/v1/chat.php, the chat of the HF tests tab): the JSON answer and refusal, the request's body,
  * the private folder, the log, the rate limit by a salted hash of the address, the one lock, the
- * token's hash, the form of a call and the block list, a line of text, and a served file written
- * whole. It lives in private/, which Apache never serves; an endpoint requires it. */
+ * token's hash, the form of a call, the block list and the reserved calls, a line of text, and a served
+ * file written whole. It lives in private/, which Apache never serves; an endpoint requires it. */
 declare(strict_types=1);
 
 const SITE_ROOT     = __DIR__ . '/..';  // neo/ on the host: this file is neo/private/endpoint.php
@@ -12,7 +12,11 @@ const CALL_FORM     = '/\A(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{3,6}(-([0
 const PLACEHOLDERS  = ['N0CALL', 'NOCALL', 'MYCALL'];
 const TOKEN_FORM    = '/\A[0-9a-f]{32}\z/';
 const BLOCKED       = SITE_ROOT . '/private/skeds/blocked.txt';  // the board's block list, which the chat shares
+// {"OH2GBA": ["<sha256 of an installation id>", ...]}: a call (any SSID) only those installations may use in Sked
+const RESERVED      = SITE_ROOT . '/private/reserved.json';
 const NEO_IDS       = SITE_ROOT . '/private/ids';  // version.php keeps the first time it saw each installation here; blocked.txt holds the blocked ones
+const ANON_MAILS_AN_HOUR = 6;  // mails of posts anyone may send (deckfeedback.php, support/send.php), together
+const MAIL_BRAKE    = SITE_ROOT . '/private/mail-brake.json';
 const KNOWN_AFTER_SEC = 600;  // Sked and Neo take a line of an installation this long after the update check first saw it
 // The white space of Unicode, made one plain space in a line of text.
 const SPACES        = '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]+/u';
@@ -192,6 +196,43 @@ function neo_blocked(): array
 function neo_is_blocked(string $call, array $blocked): bool
 {
     return in_array($call, $blocked, true) || in_array(neo_base($call), $blocked, true);
+}
+
+/**
+ * Whether a mail of a post anyone may send may go now (MAIL_BRAKE, {"sent": [times], "held": N}, which
+ * support/send.php keeps the same way): null when ANON_MAILS_AN_HOUR went in the last hour, and the post is counted
+ * as held; else how many were held since the last mail.
+ */
+function neo_mail_brake(int $now): ?int
+{
+    $h = @fopen(MAIL_BRAKE, 'c+');
+    if ($h === false) return 0;
+    flock($h, LOCK_EX);
+    $kept = json_decode((string) stream_get_contents($h), true);
+    $sent = array_values(array_filter(is_array($kept['sent'] ?? null) ? $kept['sent'] : [], fn($t) => is_int($t) && $t > $now - 3600));
+    $held = is_int($kept['held'] ?? null) ? $kept['held'] : 0;
+    $ok = count($sent) < ANON_MAILS_AN_HOUR;
+    if ($ok) $sent[] = $now;
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, (string) json_encode(['sent' => $sent, 'held' => $ok ? 0 : $held + 1]));
+    flock($h, LOCK_UN);
+    fclose($h);
+    return $ok ? $held : null;
+}
+
+/** Whether the call, any SSID of it, is reserved (RESERVED) for installations other than the one of `hash`. */
+function neo_reserved_for_others(string $call, string $hash): bool
+{
+    $reserved = json_decode((string) @file_get_contents(RESERVED), true);
+    if (!is_array($reserved)) return false;
+    $base = neo_base($call);
+    foreach ($reserved as $name => $hashes) {
+        if (strtoupper(trim((string) $name)) !== $base) continue;
+        $allowed = array_map(fn($h) => strtolower(trim((string) $h)), is_array($hashes) ? $hashes : []);
+        return !in_array($hash, $allowed, true);
+    }
+    return false;
 }
 
 /**

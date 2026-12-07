@@ -4,6 +4,7 @@ id, and nothing else on the account is touched.
 """
 
 import asyncio
+import hashlib
 import http.server
 import json
 import os
@@ -27,6 +28,13 @@ pytestmark = posix_only
 ROOT = Path(__file__).resolve().parent.parent
 PHP = shutil.which("php")
 # a library of another application in the same home folder, which version.php must never load
+
+
+def logged(ident: str) -> str:
+    """An installation's id as the start log keeps it: the first 16 hex digits of its SHA-256."""
+    return hashlib.sha256(ident.encode()).hexdigest()[:16]
+
+
 LIBRARY = "<?php file_put_contents(__DIR__ . '/loaded.txt', 'loaded', FILE_APPEND);\n"
 
 
@@ -149,19 +157,19 @@ async def test_past_4_megabytes_only_starts_with_an_id_are_logged_and_a_dozen_a_
     assert [row for row in page.log() if len(row) == 4] == [], "a flood of made-up calls stops here"
     for n in range(14):
         await page.ask(f"v=0.1.0&os=linux&id={n:032x}")
-    assert [row[3] for row in page.log() if len(row) == 4] == [f"{n:032x}" for n in range(12)], (
+    assert [row[3] for row in page.log() if len(row) == 4] == [logged(f"{n:032x}") for n in range(12)], (
         "one address has a dozen lines a day: the starts of other installations are still logged"
     )
     kept = (page.folder / "site" / "log" / "crowded.json").read_text(encoding="utf-8")
     assert "127.0.0.1" not in kept and len(json.loads(kept)) == 1, "only a hash of the address, for a day"
     (page.folder / "site" / "log" / "crowded.json").write_text(json.dumps({k: [0] * 12 for k in json.loads(kept)}))
     await page.ask(f"v=0.1.0&os=linux&id={ID}")
-    assert page.log()[-1][3] == ID, "a day later the address may again"
+    assert page.log()[-1][3] == logged(ID), "a day later the address may again"
 
 
 async def test_an_id_of_32_lowercase_hex_characters_is_the_fourth_column(page: Page) -> None:
     await page.ask(f"v=0.1.0&os=linux&id={ID}")
-    assert page.log() == [[page.log()[0][0], "0.1.0", "linux", ID]]
+    assert page.log() == [[page.log()[0][0], "0.1.0", "linux", logged(ID)]]
 
 
 async def test_the_id_0_of_a_run_that_is_not_a_users_is_logged_as_0(page: Page) -> None:
@@ -252,14 +260,18 @@ async def test_a_start_is_logged_and_answered_without_any_library_of_the_account
     for query in (f"v=0.9.2&os=windows&id={ID}", "v=0.9.2&os=windows", "v=0.9.2&os=linux&id=0"):
         assert await page.ask(query) == {"version": "0.2.0", "url": "https://neo.oh2gba.eu/", "message": ""}
     assert [row[1:] for row in page.log()] == [
-        ["0.9.2", "windows", ID],
+        ["0.9.2", "windows", logged(ID)],
         ["0.9.2", "windows", "-"],
         ["0.9.2", "linux", "0"],
     ]
     assert not (page.lib / "loaded.txt").exists(), "no library of another application is loaded"
-    assert "127.0.0.1" not in "".join(
-        p.read_text(encoding="utf-8") for p in (page.folder / "site" / "log").glob("starts-*.log")
+    written = "".join(p.read_text(encoding="utf-8") for p in (page.folder / "site" / "log").glob("starts-*.log"))
+    assert "127.0.0.1" not in written
+    assert ID not in written and hashlib.sha256(ID.encode()).hexdigest() not in written, (
+        "the id is the key to a Neo chat"
     )
+    [log] = (page.folder / "site" / "log").glob("starts-*.log")
+    assert log.stat().st_mode & 0o777 == 0o600
     source = (ROOT / "server" / "version.php").read_text(encoding="utf-8")
     assert re.findall(r"\b(?:require|include)(?:_once)?\b[^;]*", source) == ["require __DIR__ . '/latest.php'"]
     assert "HOME" not in source
@@ -295,4 +307,4 @@ async def test_a_redirect_of_github_is_followed(tmp_path: Path) -> None:
 
 async def test_a_container_is_logged_as_the_platform_linux_container(page: Page) -> None:
     await page.ask(f"v=0.28.0&os=linux-container&id={ID}")
-    assert [row[1:] for row in page.log()] == [["0.28.0", "linux-container", ID]]
+    assert [row[1:] for row in page.log()] == [["0.28.0", "linux-container", logged(ID)]]

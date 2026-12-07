@@ -37,7 +37,7 @@ AddType font/woff2 .woff2
 # among them), and a POST to its own host for the view; media-src for the sound clips of
 # signals.html, whose meta tag has it too.
 <IfModule mod_headers.c>
-  Header always set Strict-Transport-Security "max-age=86400"
+  Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"

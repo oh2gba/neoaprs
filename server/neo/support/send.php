@@ -21,17 +21,22 @@
  * as neoaprs/web/supportsend.py reply_address reads one, is kept empty and the report is taken all the same). The sender's address is never
  * written down: it is hashed under a salt only this folder knows, for the rate limits, and the hash is
  * forgotten after the hour. Only a request that stores a file counts against the shared limit (5 files an
- * hour from one address, 60 an hour in all, a note alone counting as a file); a request refused as no
- * bundle counts against its own address alone (20 an hour), so nobody can use up the others' share with
- * requests that store nothing.
+ * hour from one address, 20 an hour in all, a note alone counting as a file, and of these at most one note
+ * alone an hour from one address and 5 in all); a request refused as no bundle counts against its own
+ * address alone (20 an hour), so nobody can use up the others' share with requests that store nothing.
  *
  * What the folder holds is bounded: a file is 10 MB at most (a real station's bundle is a megabyte or two:
  * logs are cut to 12 MB of text before zipping, and 12 MB of the least compressible log lines weigh 7 MB
- * zipped), the folder 200 MB and 300 references (a bundle with its json, or the json of a note alone), and
- * what is older than 30 days is removed at each accepted upload. When the folder is full the answer is
+ * zipped), the folder 200 MB and 300 references (a bundle with its json, or the json of a note alone; notes
+ * alone take at most 50 of them, so that they never keep a bundle out), and what is older than 30 days is
+ * removed at each accepted upload. When the folder is full the answer is
  * `rate` (the program says: try again later), the log says why, and one mail tells the project the first
  * time (until a file is stored again). Counting and storing a file are one step under a lock, so
  * simultaneous uploads cannot pass the cap together.
+ *
+ * The mails of this page and of the Masterclass feedback box (api/v1/deckfeedback.php) share one brake,
+ * mail-brake.json beside the folder: at most MAILS_AN_HOUR in all; past it the reference is kept without a
+ * mail, and the next mail says how many came without one.
  *
  * The rules every application on the account keeps (oh2gba/SHARED-HOST.md): a body over 10 MB is refused
  * before anything is read, the work is a few file operations, and a mail failure is logged
@@ -50,6 +55,7 @@ const MAX_FILE         = 10 * 1024 * 1024;                        // of the bund
 const MAX_BODY         = MAX_FILE + 64 * 1024;                    // of the request: the file and the few small fields beside it
 const FOLDER_MAX_BYTES = 200 * 1024 * 1024;                       // of the stored files together
 const FOLDER_MAX_FILES = 300;                                     // references: a bundle with its json, or the json of a note alone
+const NOTES_MAX_FILES  = 50;                                      // references that are notes alone
 const KEEP_DAYS        = 30;
 const MAX_NOTE         = 2000;
 const MAX_EMAIL        = 254;                                     // characters
@@ -57,7 +63,10 @@ const MAX_MEMBERS      = 40;                                      // a bundle ha
 const MAX_UNPACKED     = 50 * 1024 * 1024;                        // the members' sizes once unpacked, together
 const MAX_DIRECTORY    = 256 * 1024;                              // of the zip's list of members
 const RATE_PER_ADDRESS = 5;                                        // stored files
-const RATE_IN_ALL      = 60;
+const RATE_IN_ALL      = 20;
+const NOTES_PER_ADDRESS = 1;                                      // stored notes alone
+const NOTES_IN_ALL     = 5;
+const MAILS_AN_HOUR    = 6;                                       // shared with deckfeedback.php's (endpoint.php ANON_MAILS_AN_HOUR)
 const BAD_PER_ADDRESS  = 20;                                      // refused requests
 const BAD_KEYS_MAX     = 2000;                                    // addresses whose refusals are remembered at once
 const RATE_WINDOW_SEC  = 3600;
@@ -152,7 +161,7 @@ function support_counts(string $dir, int $now, callable $use): void
     flock($h, LOCK_EX);
     $seen = json_decode((string) stream_get_contents($h), true);
     $seen = is_array($seen) ? $seen : [];
-    $counts = ['stored' => [], 'bad' => []];
+    $counts = ['stored' => [], 'bad' => [], 'notes' => []];
     $dropped = false;
     foreach (array_keys($counts) as $kind) {
         foreach (is_array($seen[$kind] ?? null) ? $seen[$kind] : [] as $k => $times) {
@@ -200,21 +209,46 @@ function support_bad_count(string $dir, string $key, int $now): void
 }
 
 /**
- * Count a file about to be stored against the address and the whole; false, nothing counted, when
- * either has used its hour's share.
+ * Count a file (or with `alone` a note alone) about to be stored against the address and the whole; false,
+ * nothing counted, when either has used its hour's share.
  */
-function support_allowed(string $dir, string $key, int $now): bool
+function support_allowed(string $dir, string $key, int $now, bool $alone = false): bool
 {
     $ok = false;
-    support_counts($dir, $now, function (array $counts) use ($key, $now, &$ok): ?array {
-        $all = 0;
-        foreach ($counts['stored'] as $times) $all += count($times);
-        $ok = count($counts['stored'][$key] ?? []) < RATE_PER_ADDRESS && $all < RATE_IN_ALL;
+    support_counts($dir, $now, function (array $counts) use ($key, $now, $alone, &$ok): ?array {
+        $all = array_sum(array_map('count', $counts['stored']));
+        $notes = array_sum(array_map('count', $counts['notes']));
+        $ok = count($counts['stored'][$key] ?? []) < RATE_PER_ADDRESS && $all < RATE_IN_ALL
+            && (!$alone || (count($counts['notes'][$key] ?? []) < NOTES_PER_ADDRESS && $notes < NOTES_IN_ALL));
         if (!$ok) return null;
         $counts['stored'][$key][] = $now;
+        if ($alone) $counts['notes'][$key][] = $now;
         return $counts;
     });
     return $ok;
+}
+
+/**
+ * Whether a mail may go now under the brake shared with deckfeedback.php (`path`, {"sent": [times], "held": N}):
+ * null when MAILS_AN_HOUR went in the last hour, and the post is counted as held; else how many were held since
+ * the last mail.
+ */
+function support_mail_brake(string $path, int $now): ?int
+{
+    $h = @fopen($path, 'c+');
+    if ($h === false) return 0;
+    flock($h, LOCK_EX);
+    $kept = json_decode((string) stream_get_contents($h), true);
+    $sent = array_values(array_filter(is_array($kept['sent'] ?? null) ? $kept['sent'] : [], fn($t) => is_int($t) && $t > $now - 3600));
+    $held = is_int($kept['held'] ?? null) ? $kept['held'] : 0;
+    $ok = count($sent) < MAILS_AN_HOUR;
+    if ($ok) $sent[] = $now;
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, (string) json_encode(['sent' => $sent, 'held' => $ok ? 0 : $held + 1]));
+    flock($h, LOCK_UN);
+    fclose($h);
+    return $ok ? $held : null;
 }
 
 /**
@@ -230,13 +264,15 @@ function support_store_lock(string $dir): mixed
 }
 
 /**
- * Remove stored files older than 30 days; return {bytes, kept} of what remains (kept: references,
- * one json each). Only reference-shaped files are touched.
+ * Remove stored files older than 30 days; return {bytes, kept, notes} of what remains (kept: references,
+ * one json each; notes: those with no zip). Only reference-shaped files are touched.
  */
 function support_tidy(string $dir, int $now): array
 {
     $bytes = 0;
     $kept = 0;
+    $jsons = [];
+    $zips = [];
     foreach (@scandir($dir) ?: [] as $name) {
         if (!preg_match('~^NEO-\d{8}-\d{4}-[0-9A-F]+\.(zip|json|json\.part)$~', $name)) continue;
         $path = "$dir/$name";
@@ -246,9 +282,15 @@ function support_tidy(string $dir, int $now): array
             continue;
         }
         $bytes += (int) @filesize($path);
-        if (str_ends_with($name, '.json')) $kept++;
+        if (str_ends_with($name, '.json')) {
+            $kept++;
+            $jsons[] = substr($name, 0, -5);
+        } elseif (str_ends_with($name, '.zip')) {
+            $zips[substr($name, 0, -4)] = true;
+        }
     }
-    return ['bytes' => $bytes, 'kept' => $kept];
+    $notes = count(array_filter($jsons, fn($ref) => !isset($zips[$ref])));
+    return ['bytes' => $bytes, 'kept' => $kept, 'notes' => $notes];
 }
 
 /**
@@ -442,7 +484,11 @@ function support_receive(): never
         support_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
     }
     if (is_file("$dir/full.flag")) @unlink("$dir/full.flag");
-    if (!support_allowed($dir, $key, $now)) support_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
+    if ($alone && $held['notes'] >= NOTES_MAX_FILES) {
+        support_log($dir, 'the notes alone hold their ' . NOTES_MAX_FILES . ' references: a note was refused');
+        support_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
+    }
+    if (!support_allowed($dir, $key, $now, $alone)) support_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
 
     $call     = support_clean($_POST['call'] ?? '', 'A-Za-z0-9-', 12);
     $version  = support_clean($_POST['version'] ?? '', '0-9A-Za-z._+-', 20);
@@ -470,6 +516,12 @@ function support_receive(): never
           . ($alone ? '' : 'Size:      ' . max(1, intdiv($size, 1024)) . " KB\n") . 'Time:      ' . gmdate('Y-m-d H:i', $now) . " UTC\n\n"
           . "Note:\n" . ($note !== '' ? $note : '(none)') . "\n"
           . ($alone ? '' : "\nThe file is on the server; server/support-fetch.sh brings it.\n");
+    $before = support_mail_brake(dirname($dir) . '/mail-brake.json', $now);
+    if ($before === null) {
+        support_log($dir, "the mail for $ref was not sent: " . MAILS_AN_HOUR . ' mails in the last hour');
+        support_answer(200, ['ok' => true, 'ref' => $ref]);
+    }
+    if ($before > 0) $body .= "\n$before more came from Send logs or the Masterclass feedback box without a mail of their own; they are kept on the server.\n";
     try {
         $mailed = support_send_mail($subject, $body, $email);
     } catch (Throwable $e) {

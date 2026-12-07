@@ -362,3 +362,20 @@ def test_the_endpoint_goes_up_with_the_site_and_its_remarks_never_do() -> None:
     ).stdout.split()
     assert (ROOT / "server" / "neo" / "api" / "v1" / "deckfeedback.php").is_file()
     assert not [p for p in tracked if "deckfeedback/" in p or p.endswith("remarks.jsonl")]
+
+
+def test_past_six_mails_an_hour_with_send_logs_a_remark_is_kept_without_a_mail_and_the_next_says_how_many(
+    endpoint: Endpoint,
+) -> None:
+    endpoint.start()
+    brake = endpoint.site / "private" / "mail-brake.json"
+    now = int(time.time())
+    brake.write_text(json.dumps({"sent": [now - 60] * 5, "held": 0}))
+    assert endpoint.remark("the sixth mail of the hour") == (200, {"ok": True})
+    assert endpoint.remark("kept without a mail") == (200, {"ok": True})
+    assert len(endpoint.kept()) == 2 and len(endpoint.mails()) == 1
+    log = (endpoint.site / "private" / "logs" / "deckfeedback.log").read_text(encoding="utf-8")
+    assert "6 mails in the last hour" in log and "kept without" not in log
+    brake.write_text(json.dumps({"sent": [now - 3601] * 6, "held": json.loads(brake.read_text())["held"]}))
+    assert endpoint.remark("the next hour") == (200, {"ok": True})
+    assert "1 more came from Send logs or the Masterclass feedback box" in endpoint.mails()[-1]["body"]

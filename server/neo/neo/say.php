@@ -11,7 +11,9 @@
  * 413 too_large, 400 bad_request, 403 unknown (the update check never saw the id), 403 young (it saw
  * it less than ten minutes ago), 403 blocked, 429 day (twenty lines today), 429 rate, 500 storage.
  * Then the same request works the queue, unless a worker already does. A version older than the
- * latest release gets the fixed `update` at once and goes to no queue. While the owner requires a
+ * latest release gets the fixed `update` at once and goes to no queue, and so does a line that Neo
+ * would not answer today (neo_held: the installation's answers of the day, a full queue) with the
+ * fixed `received`. While the owner requires a
  * registration (private/registration.php), a line of an installation not approved is refused with 403 register. */
 declare(strict_types=1);
 
@@ -115,13 +117,15 @@ function say_receive(): never
         flock($lock, LOCK_UN);
         neo_refuse(429, 'day');
     }
+    $held = $outdated ? '' : neo_held($dir, $chat, $now);
+    $fixed = $outdated ? UPDATE : ($held !== '' ? RECEIVED : '');
     $stamp = gmdate('Ymd-His', $now) . '-' . bin2hex(random_bytes(3));
     [$logsName, $bundleName] = say_keep_files($dir, "$hash-$stamp");
     $id = neo_next_id($chat);
-    $chat['lines'][] = ['id' => $id, 'at' => neo_iso($now), 'from' => 'user', 'text' => $text, 'state' => $outdated ? 'done' : 'queued'];
-    if ($outdated) $chat['lines'][] = ['id' => $id + 1, 'at' => neo_iso($now), 'from' => 'neo', 'code' => UPDATE];
+    $chat['lines'][] = ['id' => $id, 'at' => neo_iso($now), 'from' => 'user', 'text' => $text, 'state' => $fixed !== '' ? 'done' : 'queued'];
+    if ($fixed !== '') $chat['lines'][] = ['id' => $id + 1, 'at' => neo_iso($now), 'from' => 'neo', 'code' => $fixed];
     $item = ['hash' => $hash, 'line' => $id, 'text' => $text, 'version' => $version, 'platform' => $platform, 'lang' => $lang, 'logs' => $logsName, 'bundle' => $bundleName, 'at' => neo_iso($now)];
-    $queued = $outdated ? '' : neo_sub($dir, 'queue') . "/$stamp.json";
+    $queued = $fixed !== '' ? '' : neo_sub($dir, 'queue') . "/$stamp.json";
     if (($queued !== '' && !neo_write_whole($queued, json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)))
         || !neo_chat_write($hash, $chat)) {
         if ($queued !== '') @unlink($queued);
@@ -132,8 +136,9 @@ function say_receive(): never
         neo_refuse(500, 'storage');
     }
     flock($lock, LOCK_UN);
-    if ($outdated) {
-        neo_record($dir, $item, 'waiting', FIXED_TEXT[UPDATE], $now);
+    if ($fixed !== '') {
+        if ($held !== '') neo_note_cap($dir, $held, $now);
+        neo_record($dir, $item, 'waiting', FIXED_TEXT[$fixed], $now);
         neo_answer_then(200, ['ok' => true, 'state' => 'done', 'line' => $id]);
         neo_tell_owner();
         exit;

@@ -16,8 +16,9 @@
  * text; never the address, which is hashed under the folder's own salt for the rate and forgotten after
  * the hour), appended under the one lock. The file holds at most DF_FILE_MAX bytes; past that a remark is
  * refused as full and the project gets one mail saying so (full.flag), not one per remark. Each kept
- * remark is mailed to the project as plain text, the reader's text in the body only; a mail that fails
- * is logged and the remark is kept all the same. Nothing here is ever served. */
+ * remark is mailed to the project as plain text, the reader's text in the body only, under the brake it
+ * shares with Send logs (endpoint.php neo_mail_brake): past it the remark is kept without a mail, and the
+ * next mail says how many came without one. A mail that fails is logged and the remark is kept all the same. Nothing here is ever served. */
 declare(strict_types=1);
 
 ini_set('display_errors', '0');
@@ -110,6 +111,12 @@ function df_receive(): never
 
     $subject = "Masterclass feedback: $deck, slide $slide, $lang";
     $body = "A remark on the Masterclass.\n\nDeck:     $deck\nSlide:    $slide\nLanguage: $lang\nTime:     " . gmdate('Y-m-d H:i', $now) . " UTC\n\n" . $text . "\n";
+    $before = neo_mail_brake($now);
+    if ($before === null) {
+        neo_log('deckfeedback', 'the mail of a remark was not sent: ' . ANON_MAILS_AN_HOUR . ' mails in the last hour');
+        neo_answer(200, ['ok' => true]);
+    }
+    if ($before > 0) $body .= "\n$before more came from Send logs or the Masterclass feedback box without a mail of their own; they are kept on the server.\n";
     try {
         $mailed = neo_send_mail($subject, $body);
     } catch (Throwable $e) {

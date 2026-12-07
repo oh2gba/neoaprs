@@ -24,7 +24,7 @@
  *
  * A refusal is {"ok": false, "reason": CODE} with the board's codes and statuses: 405 method,
  * 413 too_large, 415 bad_request (not application/json), 400 bad_request, 429 rate, 403 closed (the
- * chat closed, the call or the installation blocked), 500 storage, and 403 unknown or young: the token
+ * chat closed, the call or the installation blocked, or the call reserved for other installations), 500 storage, and 403 unknown or young: the token
  * is the installation id the update check sends, and a line is taken only when version.php first saw
  * it at least ten minutes ago (private/ids/), or when that installation has a kept line already.
  *
@@ -42,7 +42,8 @@
  *
  * Moderation (server/chat.sh, over SFTP): a file `closed` in private/chat/ makes every line answer
  * `closed` and the chat say "closed": true; `removed.txt` there holds an id per line that is taken
- * out; the board's private/skeds/blocked.txt holds the calls whose lines are refused and taken out.
+ * out; the board's private/skeds/blocked.txt holds the calls whose lines are refused and taken out;
+ * private/reserved.json (endpoint.php RESERVED) the calls only some installations may use.
  * A refresh after a change writes the chat again. What the endpoints share is in
  * private/endpoint.php; the registration the owner may require, 403 register, in private/registration.php. */
 declare(strict_types=1);
@@ -167,7 +168,7 @@ function chat_say(string $dir, array $in, int $now): never
     $key = $in['key'] ?? null;
     if ($hash === null || $call === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
     if ($key !== null && !(is_string($key) && preg_match(KEY_FORM, $key))) neo_refuse(400, 'bad_request');
-    if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
+    if (neo_is_blocked($call, neo_blocked()) || neo_reserved_for_others($call, $hash)) neo_refuse(403, 'closed');
     $known = neo_id_state($hash, $now);
     if ($known === 'blocked') neo_refuse(403, 'closed');
     if ($known !== 'ok' && !chat_said_before($dir, $hash)) neo_refuse(403, $known);

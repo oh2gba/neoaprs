@@ -4,7 +4,8 @@
 #   usage-report.sh [--ignore FILE] [--local]
 # Nothing in the logs identifies anyone: each line is
 #   <UTC minute>  <program version>  <platform>  <id>
-# where the id is the random number an installation made once for itself (older lines have - or no
+# where the id is the first 16 hex digits of the SHA-256 of the random number an installation made
+# once for itself (older lines have the number itself, counted as the same installation, or - or no
 # fourth column). The report counts the distinct ids per month, and per version and platform for the
 # latest month, and says how many requests came without an id. The logs are kept in server/logs/
 # (not in git).
@@ -18,7 +19,7 @@
 #     settings file. It is the owner's own file outside the repository: server/deploy.sh never
 #     uploads it. It takes out ids sent before id 0 existed (your own and test machines), for every
 #     month. An installation's id is the row update/install_id: `neoaprs db get update/install_id`
-#     prints it.
+#     prints it; the list may hold the number itself or the 16 digits the log has.
 # --local fetches nothing and needs no login: it reports on the logs already in server/logs/.
 #
 # The site's login, read with the settings of server/lib.sh; its paths are relative to its folder.
@@ -58,19 +59,43 @@ fi
 
 compgen -G "$ROOT/logs/starts-*.log" > /dev/null || { echo "no start logs in $ROOT/logs" >&2; exit 1; }
 
-# The ignore list (when there is one) goes to awk by name; `left_out` says whether a request is not
+# An id as version.php writes it now: a 32-digit number of an older line, in the log or the ignore list,
+# becomes the first 16 hex digits of its SHA-256, so that an installation is one id across the change.
+NORMAL_PY='
+import hashlib, re, sys
+def normal(x):
+    return hashlib.sha256(x.encode()).hexdigest()[:16] if re.fullmatch(r"[0-9a-f]{32}", x) else x
+text = sys.stdin.buffer.read().decode("utf-8-sig", "surrogateescape")
+for line in text.splitlines():
+    if sys.argv[1:] == ["ignore"]:
+        words = line.split("#")[0].split()
+        x = re.sub(r"[^0-9a-f]", "", words[0].lower()) if words else ""
+        if x:
+            print(normal(x))
+    else:
+        f = line.split("\t")
+        if len(f) > 3:
+            f[3] = normal(f[3])
+        sys.stdout.buffer.write(("\t".join(f) + "\n").encode("utf-8", "surrogateescape"))
+'
+starts() { cat "$ROOT"/logs/starts-*.log 2>/dev/null | python3 -c "$NORMAL_PY"; }
+
+# The ignore list's ids (when there is one) go to awk in IGNORED, a line each; `left_out` says whether a request is not
 # a user's, and counts it.
 NOTE=""
 [ -f "$IGNORE" ] || { NOTE="(no ignore list at $IGNORE)"; IGNORE=""; }
+IGNORED=""
+[ -z "$IGNORE" ] || IGNORED="$(python3 -c "$NORMAL_PY" ignore < "$IGNORE")"
+export IGNORED
 PRELUDE='
-  BEGIN { if (ignore != "") { while ((getline line < ignore) > 0) { sub(/#.*/, "", line); if (split(line, w, " ") > 0) { x = tolower(w[1]); gsub(/[^0-9a-f]/, "", x); if (x != "") listed[x] = 1 } } close(ignore) } }
+  BEGIN { k = split(ENVIRON["IGNORED"], w, "\n"); for (i = 1; i <= k; i++) if (w[i] != "") listed[w[i]] = 1; delete w }
   function left_out(id) {
     if (id == "0") { dev++; return 1 }
     if (id in listed) { ign++; seen[id] = 1; return 1 }
     return 0
   }'
 
-cat "$ROOT"/logs/starts-*.log 2>/dev/null | awk -F'\t' -v ignore="$IGNORE" "$PRELUDE"'
+starts | awk -F'\t' -v ignore="$IGNORE" "$PRELUDE"'
   { if (left_out($4)) next; day=substr($1,1,10); days[day]++; ver[$2]++; os[$3]++; n++ }
   END {
     printf "%d starts in total\n\nPer day:\n", n
@@ -81,7 +106,7 @@ cat "$ROOT"/logs/starts-*.log 2>/dev/null | awk -F'\t' -v ignore="$IGNORE" "$PRE
     printf "\nPer platform:\n"; for (o in os) printf "  %-16s %d\n", o, os[o] | "sort"
   }'
 
-cat "$ROOT"/logs/starts-*.log 2>/dev/null | awk -F'\t' -v ignore="$IGNORE" "$PRELUDE"'
+starts | awk -F'\t' -v ignore="$IGNORE" "$PRELUDE"'
   { if (left_out($4)) next; n++; m = substr($1,1,7); if (m > last) last = m
     if ($4 ~ /^[0-9a-f]+$/) { id[m SUBSEP $4] = 1; ver[m SUBSEP $2 SUBSEP $4] = 1; plat[m SUBSEP $3 SUBSEP $4] = 1 } else none++ }
   END {

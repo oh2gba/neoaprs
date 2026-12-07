@@ -22,7 +22,7 @@
  *
  * A refusal is {"ok": false, "reason": CODE} with a matching status: 405 method, 413 too_large,
  * 415 bad_request (not application/json), 400 bad_request, 429 rate, 403 closed (board closed or call
- * blocked, or the installation blocked), 403 not_yours, 409 full or call_full, 422 past, too_long or too_far,
+ * blocked, the installation blocked, or the call reserved for other installations: endpoint.php RESERVED), 403 not_yours, 409 full or call_full, 422 past, too_long or too_far,
  * 500 storage, and 403 unknown or young as the chat's (api/v1/chat.php): `installation` is the id the update
  * check sends, and an add is taken only when version.php first saw it at least ten minutes ago. It is only
  * checked, never kept: the token alone ties a sked to its installation.
@@ -285,7 +285,7 @@ function skeds_add(string $dir, array $in, int $now): never
     $note = skeds_note($in['note'] ?? null);
     $installation = neo_id_hash($in['installation'] ?? null);
     if ($hash === null || $installation === null || $call === null || $from === null || $to === null || $dial === null || $note === null || $to <= $from) neo_refuse(400, 'bad_request');
-    if (neo_is_blocked($call, neo_blocked())) neo_refuse(403, 'closed');
+    if (neo_is_blocked($call, neo_blocked()) || neo_reserved_for_others($call, $installation)) neo_refuse(403, 'closed');
     $known = neo_id_state($installation, $now);
     if ($known === 'blocked') neo_refuse(403, 'closed');
     if ($known !== 'ok') neo_refuse(403, $known);

@@ -10,7 +10,9 @@
  * c (country from the time zone), r (the referring host), w ("phone", "tablet" or "desktop"), and for a deck
  * s (the furthest slide) and n (its slides). The mark is the first 8 hex of sha256(salt|address|user agent)
  * under a salt replaced each UTC day (private/views/salt), so days cannot be linked; the address and the
- * user agent are written nowhere. A robot, a bad path or anything else that is no view writes nothing.
+ * user agent are written nowhere. A robot, a bad path or anything else that is no view writes nothing, and
+ * neither does a view past VIEW_PER_DAY of one address (an IPv6 one by its /64) in the UTC day, counted by
+ * the address's hash under the day's salt in private/views/rate.json.
  * A POST is always answered 204 with no body. */
 declare(strict_types=1);
 
@@ -23,6 +25,7 @@ const VIEW_MAX      = 2048;
 const VIEW_LOG_MAX  = 20 * 1024 * 1024;
 const VIEW_ROBOT    = '/bot|crawl|spider|slurp|preview|headless|monitor/i';
 const VIEW_HOST     = 'neo.oh2gba.eu';
+const VIEW_PER_DAY  = 300;
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     http_response_code(405);
@@ -123,12 +126,37 @@ function view_line(array $in, int $now): ?array
     return $line;
 }
 
+/** Count a view of the address on the day of the salt; false past VIEW_PER_DAY. */
+function view_allowed(string $dir, string $day, string $salt): bool
+{
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $raw = @inet_pton($ip);
+    $address = $raw === false ? $ip : (strlen($raw) === 16 ? substr($raw, 0, 8) : $raw);
+    $key = substr(hash('sha256', $salt . '|rate|' . $address), 0, 16);
+    $h = @fopen("$dir/rate.json", 'c+');
+    if ($h === false) return false;
+    flock($h, LOCK_EX);
+    $kept = json_decode((string) stream_get_contents($h), true);
+    $counts = is_array($kept) && ($kept['day'] ?? null) === $day && is_array($kept['n'] ?? null) ? $kept['n'] : [];
+    $mine = is_int($counts[$key] ?? null) ? $counts[$key] : 0;
+    $ok = $mine < VIEW_PER_DAY;
+    if ($ok) $counts[$key] = $mine + 1;
+    ftruncate($h, 0);
+    rewind($h);
+    fwrite($h, (string) json_encode(['day' => $day, 'n' => $counts]));
+    flock($h, LOCK_UN);
+    fclose($h);
+    return $ok;
+}
+
 $raw = (string) @file_get_contents('php://input', false, null, 0, VIEW_MAX + 1);
 $in = strlen($raw) <= VIEW_MAX ? json_decode($raw, true, 4) : null;
 if (!is_array($in) || array_is_list($in)) exit;
 $now = time();
 $line = view_line($in, $now);
 if ($line === null) exit;
+$day = gmdate('Y-m-d', $now);
+if (!view_allowed(VIEW_SITE . '/private/views', $day, view_salt(VIEW_SITE . '/private/views', $day))) exit;
 $log = VIEW_SITE . '/log/views-' . gmdate('Y-m', $now) . '.log';
 clearstatcache(true, $log);
 if (is_dir(dirname($log)) && (!is_file($log) || (int) filesize($log) < VIEW_LOG_MAX)) {

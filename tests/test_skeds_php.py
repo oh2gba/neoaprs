@@ -978,3 +978,16 @@ def test_a_blocked_installation_cannot_add_whatever_call_it_uses_and_removes_its
     blocked.write_text(hashlib.sha256(endpoint.installation.encode()).hexdigest() + "\n")
     assert endpoint.add(token(), call="OH2CCC") == (403, {"ok": False, "reason": "closed"})
     assert endpoint.remove(key, sked)[0] == 200, "a remove needs the token alone"
+
+
+def test_a_reserved_call_is_posted_only_from_the_installations_it_is_reserved_for(endpoint: Endpoint) -> None:
+    endpoint.start()
+    owner = endpoint.installation
+    other = token()
+    endpoint.seen(other, 3600)
+    (endpoint.site / "private" / "reserved.json").write_text(
+        json.dumps({"OH2GBA": [hashlib.sha256(owner.encode()).hexdigest()]})
+    )
+    assert endpoint.add(token(), installation=other, call="OH2GBA-5") == (403, {"ok": False, "reason": "closed"})
+    assert endpoint.add(token(), call="OH2GBA-5")[0] == 200
+    assert endpoint.add(token(), installation=other, call="OH2XYZ")[0] == 200

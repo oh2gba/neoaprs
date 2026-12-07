@@ -3,6 +3,7 @@ requests with id 0 are left out of every count and said in a line of their own, 
 is honoured.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -182,3 +183,23 @@ def test_the_settings_may_name_the_list_and_local_needs_no_settings_file(server:
     settings.unlink()
     out = lines(report(server))
     assert out[-1].startswith("(no ignore list at "), "--local goes on without the settings"
+
+
+def logged(ident: str) -> str:
+    """An id as version.php writes it now: the first 16 hex digits of its SHA-256."""
+    return hashlib.sha256(ident.encode()).hexdigest()[:16]
+
+
+def test_an_installation_is_one_id_across_the_change_to_hashed_ids_and_the_ignore_list_takes_either_form(
+    server: Path,
+) -> None:
+    (server / "logs" / "starts-2026-11.log").write_text(
+        f"2026-11-01T10:00Z\t0.20.0\tlinux\t{A}\n2026-11-02T10:00Z\t0.20.0\tlinux\t{logged(A)}\n"
+        f"2026-11-03T10:00Z\t0.20.0\tlinux\t{logged(C)}\n",
+        encoding="utf-8",
+    )
+    assert months(lines(report(server)))[-1] == "  2026-11  2", "A's raw line and its hashed line are one"
+    ignore = server.parent / "ignore"
+    ignore.write_text(f"{A}\n{logged(C).upper()}  # the laptop\n", encoding="utf-8")
+    out = lines(report(server, "--ignore", str(ignore)))
+    assert months(out) == ["  2026-10  1"] and out[-1] == "4 requests came from 2 numbers of the ignore list"

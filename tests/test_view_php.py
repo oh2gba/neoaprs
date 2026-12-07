@@ -299,3 +299,21 @@ def test_the_zone_table_names_one_country_for_each_zone_and_the_old_names_browse
         ("Australia/Sydney", "AU"),
     ]:
         assert rows[zone] == country, zone
+
+
+def test_one_address_writes_three_hundred_views_a_day_and_another_address_still_writes(site: Site) -> None:
+    site.post(VIEW)
+    salt = todays_salt(site)
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    key = hashlib.sha256(salt.encode() + b"|rate|" + socket.inet_aton("127.0.0.1")).hexdigest()[:16]
+    rate = site.salt.parent / "rate.json"
+    assert json.loads(rate.read_text()) == {"day": today, "n": {key: 1}}, "only a hash under the day's salt"
+    rate.write_text(json.dumps({"day": today, "n": {key: 299}}))
+    for _ in range(3):
+        assert site.post(VIEW) == (204, b"")
+    assert len(site.lines()) == 2, "the 300th is written, the next are not"
+    site.post(VIEW, BROWSER, second_address())
+    assert len(site.lines()) == 3
+    rate.write_text(json.dumps({"day": "2000-01-01", "n": {key: 300}}))
+    site.post(VIEW)
+    assert len(site.lines()) == 4, "a new day counts anew"

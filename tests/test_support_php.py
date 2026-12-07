@@ -452,8 +452,8 @@ def test_notes_alone_use_the_senders_share_with_the_files_and_the_refused_ones_o
     endpoint: Endpoint, bundle: bytes
 ) -> None:
     endpoint.start()
-    codes = [endpoint.post({"note": "words"})[0] for _ in range(3)] + [
-        endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] for _ in range(2)
+    codes = [endpoint.post({"note": "words"})[0]] + [
+        endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] for _ in range(4)
     ]
     assert codes == [200] * 5
     assert (
@@ -462,11 +462,53 @@ def test_notes_alone_use_the_senders_share_with_the_files_and_the_refused_ones_o
     )
     rates = json.loads((endpoint.stored / "rate.json").read_text(encoding="utf-8"))
     assert [len(times) for times in rates["stored"].values()] == [5] and not rates["bad"]
+    assert [len(times) for times in rates["notes"].values()] == [1]
     assert (
         len(list(endpoint.stored.glob("NEO-*.json"))) == 5
-        and len(list(endpoint.stored.glob("NEO-*.zip"))) == 2
+        and len(list(endpoint.stored.glob("NEO-*.zip"))) == 4
         and len(endpoint.mail_sent()) == 5
     )
+
+
+def test_one_note_alone_an_hour_from_an_address_five_in_all_and_fifty_in_the_folder(
+    endpoint: Endpoint, bundle: bytes
+) -> None:
+    endpoint.start()
+    assert endpoint.post({"note": "first"})[0] == 200
+    assert endpoint.post({"note": "second"}) == (429, {"ok": False, "reason": "rate"})
+    assert endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] == 200, "a file still goes"
+    path = endpoint.stored / "rate.json"
+    now = int(time.time())
+    held = json.loads(path.read_text(encoding="utf-8"))
+    held["notes"] = {f"{i:016x}": [now] for i in range(5)}
+    path.write_text(json.dumps(held), encoding="utf-8")
+    endpoint.stored.joinpath("salt").write_text("another address now", encoding="utf-8")
+    assert endpoint.post({"note": "a sixth sender"}) == (429, {"ok": False, "reason": "rate"})
+    held["notes"] = {}
+    path.write_text(json.dumps(held), encoding="utf-8")
+    for n in range(49):
+        (endpoint.stored / f"NEO-20200101-0000-{n:04X}.json").write_text("{}", encoding="utf-8")
+    assert endpoint.post({"note": "the folder has room for notes no more"}) == (429, {"ok": False, "reason": "rate"})
+    assert "the notes alone hold their 50 references" in (endpoint.stored.parent / "logs" / "support.log").read_text()
+    assert endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] == 200, "a bundle is not kept out by notes"
+
+
+def test_past_six_mails_an_hour_a_post_is_kept_without_a_mail_and_the_next_mail_says_how_many(
+    endpoint: Endpoint, bundle: bytes
+) -> None:
+    endpoint.start()
+    now = int(time.time())
+    brake = endpoint.stored.parent / "mail-brake.json"
+    brake.parent.mkdir(parents=True, exist_ok=True)
+    brake.write_text(json.dumps({"sent": [now - 60] * 6, "held": 2}))
+    code, answer = endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})
+    assert code == 200 and (endpoint.stored / f"{answer['ref']}.json").exists() and endpoint.mail_sent() == []
+    assert "6 mails in the last hour" in (endpoint.stored.parent / "logs" / "support.log").read_text()
+    brake.write_text(json.dumps({"sent": [now - 3601] * 6, "held": 3}))
+    assert endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] == 200
+    [mail] = endpoint.mail_sent()
+    assert "3 more came from Send logs or the Masterclass feedback box without a mail of their own" in mail["body"]
+    assert json.loads(brake.read_text())["held"] == 0
 
 
 def test_a_full_folder_refuses_a_note_alone_too_and_notes_fill_it_as_files_do(
@@ -494,6 +536,7 @@ def test_a_note_alone_that_is_older_than_30_days_is_removed_as_a_file_is(endpoin
     ref = str(endpoint.post({"note": "old words"})[1]["ref"])
     stamp = time.time() - 31 * 86400
     os.utime(endpoint.stored / f"{ref}.json", (stamp, stamp))
+    (endpoint.stored / "rate.json").unlink()
     new = str(endpoint.post({"note": "new words"})[1]["ref"])
     assert sorted(p.name for p in endpoint.stored.glob("NEO-*")) == [f"{new}.json"]
 
@@ -712,12 +755,12 @@ def test_the_share_of_all_senders_is_counted_in_stored_files_only(endpoint: Endp
     path = endpoint.stored / "rate.json"
     now = int(time.time())
     held = json.loads(path.read_text(encoding="utf-8"))
-    # 59 other senders have stored a file this hour, 60 in all with this one
-    held["stored"].update({f"{i:016x}": [now] for i in range(59)})
+    # 19 other senders have stored a file this hour, 20 in all with this one
+    held["stored"].update({f"{i:016x}": [now] for i in range(19)})
     held["bad"] = {f"{i:016x}": [now] * 20 for i in range(500)}  # and 500 others are refused over and over
     path.write_text(json.dumps(held), encoding="utf-8")
     assert endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)}) == (429, {"ok": False, "reason": "rate"})
-    held["stored"].pop(f"{58:016x}")
+    held["stored"].pop(f"{18:016x}")
     path.write_text(json.dumps(held), encoding="utf-8")
     assert endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] == 200, (
         "one place is free again, and the refusals of others did not take it"
@@ -856,4 +899,8 @@ def test_the_times_of_an_hour_ago_are_dropped_from_the_file_also_when_the_reques
         json.dumps({"stored": {"aaaaaaaaaaaaaaaa": [old]}, "bad": {"bbbbbbbbbbbbbbbb": [old]}}), encoding="utf-8"
     )
     assert endpoint.post(good(bundle), {"bundle": ("a.zip", bundle)})[0] == 429
-    assert json.loads((endpoint.stored / "rate.json").read_text(encoding="utf-8")) == {"stored": [], "bad": []}
+    assert json.loads((endpoint.stored / "rate.json").read_text(encoding="utf-8")) == {
+        "stored": [],
+        "bad": [],
+        "notes": [],
+    }

@@ -601,3 +601,9 @@ def test_no_tracked_file_names_the_hosts_folders_the_accounts_files_or_the_entri
         text = path.read_bytes()
         found += [f"{name}: {word}" for word in HOST_WORDS if word.encode() in text]
     assert found == []
+
+
+def test_the_main_site_asks_browsers_for_https_for_a_year_without_subdomains_or_preload() -> None:
+    rules = (ROOT / "server" / "neo" / ".htaccess").read_text(encoding="utf-8")
+    [header] = [line.strip() for line in rules.splitlines() if "Strict-Transport-Security" in line]
+    assert header == 'Header always set Strict-Transport-Security "max-age=31536000"'
