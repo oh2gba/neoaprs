@@ -73,6 +73,17 @@ export NEOAPRS_UPDATE_CHECK=0           # none of the daemons below asks the ver
 export NEOAPRS_NO_DEVICES=1             # ... and none opens a device of this machine or connects to anything but this computer, whatever its settings say (neoaprs/nodevices.py)
 say() { echo "smoke-appimage: $*"; }
 fail() { echo "smoke-appimage: FAILED: $*" >&2; exit 1; }
+# app_errors LOG: the error lines of the app's log, with their tracebacks. Left out is pywebview's own line run
+# before its bootstrap is in the page at the window's start (window.pywebview._createApi, docs/flakes.md).
+app_errors() {
+    awk '
+        /^Traceback/ { head = $0; inside = 1; next }
+        inside && /^[ \t]/ { next }
+        inside { inside = 0; if ($0 !~ /window\.pywebview\._createApi/) { print head; print }; next }
+        /window\.pywebview\._createApi/ { next }
+        /EvalError|WebKitJavascriptError| ERROR | CRITICAL / { print }
+    ' "$1"
+}
 
 work="$(mktemp -d)"
 pids=()
@@ -299,7 +310,7 @@ else
     fi
 fi
 kill -0 "$app" 2>/dev/null || { cat "$work/app.out"; tail -n 30 "$log" >&2 || true; fail "the app ended by itself"; }
-if grep -E "EvalError|WebKitJavascriptError| ERROR | CRITICAL |Traceback" "$log"; then fail "the app's log has an error"; fi
+if app_errors "$log" | grep .; then fail "the app's log has an error"; fi
 if grep -i "page error" "$app_data/neoaprs.log"; then fail "the page reported an error"; fi
 "$run" app --quit --data "$app_data" || fail "app --quit failed"
 wait "$app" || { cat "$work/app.out"; fail "the app did not end with exit code 0"; }
@@ -434,7 +445,7 @@ if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     [ "$(js 'return location.href')" = "$page_at" ] || fail "the window left its page after the download"
     say "Download certificate: the save dialog asked before replacing the older file, Replace saved the served certificate ($(wc -c < "$cert") bytes)"
 
-    if grep -E "EvalError|WebKitJavascriptError| ERROR | CRITICAL |Traceback" "$click_data/neoaprs-app.log"; then fail "the app's log has an error after the clicks"; fi
+    if app_errors "$click_data/neoaprs-app.log" | grep .; then fail "the app's log has an error after the clicks"; fi
     "$run" app --quit --data "$click_data" || fail "app --quit failed after the clicks"
     wait "$clicker" || { cat "$work/click-app.out"; fail "the app looked into did not end with exit code 0"; }
     pids=("${before_app[@]}")
