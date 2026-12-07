@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The box to write an email, at the bottom of the Email tab (ComposeBar): To (with earlier
+// The box to write an email, first in the Email tab (ComposeBar): To (with earlier
 // matching addresses listed while focused), the text, and a counter for the characters the
 // "address text" line may still have. Send is off while no radio can send, the email radio is
 // not connected (`offline`), the address or text is empty or the line cannot be sent, and while
@@ -105,6 +105,8 @@ function submit(): void {
     @submit="submit"
     @keydown.esc.stop="escape"
   >
+    <template #legend><slot name="legend" /></template>
+    <template v-if="$slots.aside" #aside><slot name="aside" /></template>
     <div class="field">
       <label for="mail-to">{{ t("email.field.to") }}</label>
       <div class="field-control">

@@ -35,7 +35,7 @@ function pane(given: Given, props: Record<string, unknown> = {}) {
   return { daemon, wrapper };
 }
 type Wrapper = ReturnType<typeof pane>["wrapper"];
-const list = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>(".mail-bar .mail-radio select");
+const list = (wrapper: Wrapper) => wrapper.find<HTMLSelectElement>(".mailform .mail-radio select");
 const offered = (wrapper: Wrapper) =>
   list(wrapper)
     .findAll("option")
@@ -108,7 +108,7 @@ describe("a sent mail says how it goes", () => {
         ],
       },
     );
-    expect(tagsOf(wrapper)).toEqual(["Internet", "Mercury"]);
+    expect(tagsOf(wrapper)).toEqual(["Mercury", "Internet"]);
   });
 
   it("says nothing for a mail with no attempt yet and no way known", () => {

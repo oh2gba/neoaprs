@@ -1,11 +1,8 @@
 <script setup lang="ts">
-// The Email tab: a mail list laid out like the Bulletins tab. Check email (`get`) asks the
-// gateway to resend the mail it kept. While there is more than one way for a mail to leave (several sending radios,
-// or a radio and the Internet while it carries), a Send on list chooses it (setting `email/radio`, applied at once;
-// "0" is the Internet): a mail goes out on that way and no other. Two group boxes: Mail, with the tab's (i) beside
-// its title, Check email and Send on, the list (EmailList), which takes the height, and under it the people who may
-// mail the station (EmailPeople), folded until opened and remembered by this browser; and the compose box
-// (EmailCompose), always at the bottom. Everything goes as messages to EMAIL-2 (composables/useEmail.ts).
+// The Email tab, three group boxes: the box to write in (EmailCompose) with the tab's (i) beside its title and, while
+// a mail has more than one way to leave, the Send on list beside Send (setting `email/radio`, applied at once; "0" is
+// the Internet); Mail with Check email in its head and the list (EmailList), which takes the height; and the people
+// who may mail the station (EmailPeople), folded until opened and remembered by this browser.
 import { computed, useId } from "vue";
 import EmailCompose from "@/components/EmailCompose.vue";
 import EmailList from "@/components/EmailList.vue";
@@ -94,25 +91,42 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
 
 <template>
   <div class="mailpane">
-    <fieldset class="mailbox" :aria-labelledby="titleId">
-      <legend class="boxhead">
-        <span :id="titleId">{{ t("email.list") }}</span>
+    <EmailCompose
+      :connected="offline === undefined"
+      :offline="offline"
+      :addresses="addresses"
+      :names="people.map((person) => person.name)"
+      @send="(to, text) => emit('send', to, text)"
+      @forget="emit('forget', $event)"
+    >
+      <template #legend>
         <InfoTip :label="t('email.about')">
           <span class="info-line">{{ t("email.about_gateway", { unconfirmed: t("email.state.unconfirmed") }) }}</span>
           <span class="info-line">{{ t("email.about_check", { check: t("email.check") }) }}</span>
         </InfoTip>
-      </legend>
-      <div class="mail-bar">
-        <button type="button" class="btn" :disabled="away !== undefined" :title="away" @click="emit('get')">
-          {{ t("email.check") }}
-        </button>
-        <div v-if="choices.length > 0" class="pathbox mail-radio">
+      </template>
+      <template v-if="choices.length > 0" #aside>
+        <div class="pathbox mail-radio">
           <label :for="listId" class="path-label">{{ t("radio.send_on") }}</label>
           <select :id="listId" class="input" :value="shown" @change="pick">
             <option v-for="one in choices" :key="one.value" :value="one.value">{{ one.name }}</option>
           </select>
         </div>
-      </div>
+      </template>
+    </EmailCompose>
+    <fieldset class="mailbox" :aria-labelledby="titleId">
+      <legend class="boxhead">
+        <span :id="titleId">{{ t("email.list") }}</span>
+        <button
+          type="button"
+          class="btn boxhead-end mail-check"
+          :disabled="away !== undefined"
+          :title="away"
+          @click="emit('get')"
+        >
+          {{ t("email.check") }}
+        </button>
+      </legend>
       <EmailList
         :thread="thread"
         :people="people"
@@ -123,6 +137,8 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
         @cancel="emit('cancel', $event)"
         @delete="emit('delete', $event)"
       />
+    </fieldset>
+    <fieldset class="peoplebox">
       <EmailPeople
         :people="people"
         :call="status?.call ?? ''"
@@ -133,13 +149,5 @@ const away = computed(() => offline.value ?? (checking.value ? t("email.checking
         @remove="emit('removePerson', $event)"
       />
     </fieldset>
-    <EmailCompose
-      :connected="offline === undefined"
-      :offline="offline"
-      :addresses="addresses"
-      :names="people.map((person) => person.name)"
-      @send="(to, text) => emit('send', to, text)"
-      @forget="emit('forget', $event)"
-    />
   </div>
 </template>

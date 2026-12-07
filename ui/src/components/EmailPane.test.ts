@@ -37,40 +37,35 @@ function pane({ connected = true, ...extra }: Record<string, unknown> = {}) {
   });
 }
 type Pane = ReturnType<typeof pane>;
-/** The rows of the list, the newest first: the list itself is oldest first (see "the list order"
- * below), so the row numbers here count from its bottom. */
-const rows = (wrapper: Pane) => wrapper.findAll(".mail").reverse();
-const bar = (wrapper: Pane, label: string) => wrapper.findAll(".mail-bar button").find((b) => b.text() === label);
+/** The rows of the list, the newest first. */
+const rows = (wrapper: Pane) => wrapper.findAll(".mail");
+const bar = (wrapper: Pane, label: string) => wrapper.findAll(".mailbox .mail-check").find((b) => b.text() === label);
 
 beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] }));
 afterEach(() => vi.useRealTimers());
 
 describe("EmailPane: the top", () => {
-  it("is two boxes, Mail with the tab's (i) beside its title and the box to write in, and no bar over them", () => {
+  it("is three boxes: the one to write in with the tab's (i) beside its title, Mail, and who may email you", () => {
     const wrapper = pane();
     expect([...wrapper.find(".mailpane").element.children].map((c) => c.tagName.toLowerCase())).toEqual([
-      "fieldset",
       "form",
+      "fieldset",
+      "fieldset",
     ]);
-    expectTabInfo(wrapper, "Mail", "About email");
+    expectTabInfo(wrapper, "Write an email", "About email");
     expect(wrapper.find("fieldset.mailbox").attributes("aria-labelledby")).toBe(
       wrapper.find("fieldset.mailbox > legend > span").attributes("id"),
     );
     wrapper.unmount();
   });
 
-  it("has in the box Mail the one button Check email at the top, the list, and who may email you folded under it", () => {
+  it("has in the box Mail the one button Check email in its head and the list; who may email you is folded in the box after it", () => {
     const wrapper = pane();
     const box = wrapper.find("fieldset.mailbox");
-    expect([...box.element.children].map((c) => c.className.split(" ")[0])).toEqual([
-      "boxhead",
-      "mail-bar",
-      "maillist-wrap",
-      "disclosure",
-    ]);
-    expect(box.find(".disclosure").classes()).toContain("mail-people");
-    expect(box.findAll(".mail-bar > button").map((b) => b.text())).toEqual(["Check email"]);
-    expect(box.findAll(".mail-bar .info-toggle")).toHaveLength(0);
+    expect([...box.element.children].map((c) => c.className.split(" ")[0])).toEqual(["boxhead", "maillist-wrap"]);
+    expect(wrapper.find("fieldset.peoplebox > .disclosure").classes()).toContain("mail-people");
+    expect(box.findAll("button.boxhead-end").map((b) => b.text())).toEqual(["Check email"]);
+    expect(box.findAll(".info-toggle")).toHaveLength(0);
     expect(wrapper.text()).not.toContain("Contacts");
     expect(wrapper.text()).not.toContain("New email");
     expect(wrapper.text()).not.toContain("Mailbox");
@@ -91,9 +86,9 @@ describe("EmailPane: the top", () => {
 });
 
 describe("EmailPane: the box to write in", () => {
-  it("is always there, last in the tab, with To, Text and Send, and no button opens it", () => {
+  it("is always there, first in the tab, with To, Text and Send, and no button opens it", () => {
     const wrapper = pane();
-    expect(wrapper.find("form.composebar").element.nextElementSibling).toBeNull();
+    expect(wrapper.find("form.composebar").element.previousElementSibling).toBeNull();
     expect(wrapper.find("form.composebar").element.parentElement).toBe(wrapper.find(".mailpane").element);
     expect(wrapper.find("form[aria-label='Write an email']").exists()).toBe(true);
     expect(wrapper.find("#mail-to").exists() && wrapper.find("#mail-text").exists()).toBe(true);
@@ -159,10 +154,10 @@ describe("EmailPane: Check email", () => {
 });
 
 describe("EmailPane: the list", () => {
-  it("is oldest first, so that the newest is next to the box", () => {
+  it("is newest first, so that the newest is next to the box", () => {
     const wrapper = pane();
-    expect(wrapper.findAll(".mail").map((m) => m.find(".mail-title").text())[0]).toBe("To jane@example.com");
-    expect(wrapper.findAll(".mail").at(-1)?.find(".mail-title").text()).toBe("To bob@example.org");
+    expect(wrapper.findAll(".mail").map((m) => m.find(".mail-title").text())[0]).toBe("To bob@example.org");
+    expect(wrapper.findAll(".mail").at(-1)?.find(".mail-title").text()).toBe("To jane@example.com");
     wrapper.unmount();
   });
 
@@ -209,10 +204,10 @@ describe("EmailPane: the list", () => {
     const states = wrapper.findAll(".mail-state");
     expect(states.map((s) => s.classes().filter((c) => c.startsWith("tone-")))).toEqual([
       ["tone-ok"],
-      ["tone-plain"],
-      ["tone-plain"],
-      ["tone-plain"],
       ["tone-bad"],
+      ["tone-plain"],
+      ["tone-plain"],
+      ["tone-plain"],
       ["tone-ok"],
     ]);
     expect(wrapper.findAll(".mark-hollow")[0]?.attributes("title")).toBe("Sent, no answer heard");

@@ -686,7 +686,7 @@ async def shot_chain_failed(s: Shots, _: str) -> None:
 
 
 async def shot_email(s: Shots, _: str) -> None:
-    """The mail list with Check email over it and a mail being written: address, text, characters
+    """The mail being written, and under it the mail list with Check email in its head: address, text, characters
     left."""
     page = await s.page(DESKTOP, tab="email", view=CITY, panel=560)
     await page.fill("#mail-to", "jane@example.com")

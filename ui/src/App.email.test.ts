@@ -69,8 +69,8 @@ describe("App: the Email tab", () => {
       const { wrapper, socket } = await open();
       await say(socket, 1, message(10, { to_call: "EMAIL-2", text: "me hello" }), gateway(11));
       expect(wrapper.findAll("#pane-email .mail").map((m) => m.find(".mail-title").text())).toEqual([
-        "To me",
         "From EMAIL-2",
+        "To me",
       ]);
       expect(wrapper.findAll("#pane-messages .conv:not(.chatrow) .conv-call").map((c) => c.text())).toEqual([
         "OH2PU-9",

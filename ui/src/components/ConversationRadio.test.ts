@@ -415,7 +415,7 @@ describe("the radio of email", () => {
     const button = wrapper.findAll("button").find((b) => b.text() === "Check email");
     return [button?.element.disabled, button?.attributes("title")];
   };
-  const list = (wrapper: ReturnType<typeof pane>) => wrapper.find<HTMLSelectElement>(".mail-bar .mail-radio select");
+  const list = (wrapper: ReturnType<typeof pane>) => wrapper.find<HTMLSelectElement>(".mailform .mail-radio select");
   const offered = (wrapper: ReturnType<typeof pane>) =>
     list(wrapper)
       .findAll("option")
@@ -437,7 +437,7 @@ describe("the radio of email", () => {
     const wrapper = pane({ radios: EIGHT, status: status({ email_radio: 3 }) });
     expect(offered(wrapper)).toEqual(["Shack", "20 m", "Mobile", "40 m", "Portable", "80 m"]);
     expect([list(wrapper).element.value, list(wrapper).element.selectedOptions[0]?.text]).toEqual(["3", "Mobile"]);
-    const label = wrapper.find(".mail-bar .mail-radio label");
+    const label = wrapper.find(".mailform .mail-radio label");
     expect([label.text(), label.attributes("for"), label.classes()]).toEqual([
       "Send on",
       list(wrapper).attributes("id"),
@@ -448,9 +448,9 @@ describe("the radio of email", () => {
       list(wrapper).attributes("title"),
       list(wrapper).classes(),
     ]).toEqual([undefined, undefined, ["input"]]);
-    expect(wrapper.find(".mail-bar .mail-radio").classes()).toEqual(["pathbox", "mail-radio"]);
+    expect(wrapper.find(".mailform .mail-radio").classes()).toEqual(["pathbox", "mail-radio"]);
     expect(check(wrapper)).toEqual([false, undefined]);
-    expect(wrapper.find(".mail-bar .tag").exists()).toBe(false);
+    expect(wrapper.find(".mailpane .tag").exists()).toBe(false);
   });
 
   it("stores the radio picked at once as `email/radio`, shows it while the daemon is asked, and follows the daemon's email radio after", async () => {
@@ -496,25 +496,25 @@ describe("the radio of email", () => {
           email_radio: [...radios.values()].find((row) => row.enabled && row.can.transmit)?.id ?? null,
         }),
       });
-      expect([list(wrapper).exists(), wrapper.find(".mail-bar .tag").exists()]).toEqual([false, false]);
+      expect([list(wrapper).exists(), wrapper.find(".mailpane .tag").exists()]).toEqual([false, false]);
       expect(check(wrapper)).toEqual([false, undefined]);
       expect(await sendOfMail(wrapper)).toEqual([false, undefined]);
       wrapper.unmount();
     }
   });
 
-  it("takes the same room whichever radio is chosen: the list beside the button, and no line of words", async () => {
+  it("takes the same room whichever radio is chosen: the list on Send's line, and no line of words", async () => {
     const { daemon, wrapper } = mount_({ radios: SIX, status: status({ email_radio: 1 }) });
     const bar = () =>
-      [...wrapper.find(".mail-bar").element.children].map(
+      [...wrapper.find(".mailform .composebar-aside").element.children].map(
         (e) => `${e.tagName.toLowerCase()}.${e.className.split(" ").join(".")}`,
       );
     const before = bar();
-    expect(before).toEqual(["button.btn", "div.pathbox.mail-radio"]);
+    expect(before).toEqual(["div.pathbox.mail-radio"]);
     await list(wrapper).setValue("6");
     await tell(daemon, { status: status({ email_radio: 6 }) });
     expect(bar()).toEqual(before);
-    expect(wrapper.find(".mail-bar").text()).toBe("Check emailSend onShack20 mMobile40 mPortable80 m");
+    expect(wrapper.find(".mailform .composebar-aside").text()).toBe("Send onShack20 mMobile40 mPortable80 m");
     const sheet = readFileSync(resolve(__dirname, "../styles/email.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const rule = sheet.match(/\.mail-radio \{([^}]*)\}/)?.[1] ?? "";
     expect(
@@ -522,8 +522,8 @@ describe("the radio of email", () => {
       "the label and the list go as one, as wide as the longest name",
     ).toEqual([true, true]);
     expect(
-      sheet.match(/\.mail-bar \{([^}]*)\}/)?.[1],
-      "at 375 px the two go under the button rather than out of the screen",
+      readFileSync(resolve(__dirname, "../styles/compose.css"), "utf8").match(/\.composebar-foot \{([^}]*)\}/)?.[1],
+      "at 375 px the counter and Send go under the list rather than out of the screen",
     ).toContain("flex-wrap: wrap");
   });
 

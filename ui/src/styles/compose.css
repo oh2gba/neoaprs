@@ -10,8 +10,8 @@
 /* the box of a form on the Bulletins, Email and Objects tabs (ComposeBar.vue): a group box in the
    look of the Settings groups (a fieldset with its legend, styles/settings.css): the fields,
    and under them the counter and the buttons at the right, the secondary one (Cancel) left of
-   the primary. On Bulletins and Email it is fixed at the bottom of the tab with the list above
-   scrolling; on Objects it is the first box. The chat line under a conversation (`inline`:
+   the primary. On Bulletins it is fixed at the bottom of the tab with the list above
+   scrolling; on Email and Objects it is the first box. The chat line under a conversation (`inline`:
    Messages) is no box: a line over the bottom edge with field, counter and button in a row. The
    tab (.pane) leaves the notch alone on a phone, and the page is 100dvh high, so the keyboard
    does not cover it. */
@@ -69,12 +69,6 @@ fieldset.composebox {
 }
 .composebar-foot .compose-left {
   margin-left: 0;
-}
-/* the suggestions of an address open upward: the box is at the bottom of the tab */
-.composebar .suggestions {
-  top: auto;
-  bottom: 100%;
-  margin: 0 0 2px;
 }
 .field-control .mail-address {
   flex: 1;

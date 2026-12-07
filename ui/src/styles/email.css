@@ -1,29 +1,30 @@
-/* the email tab: the box Mail (Check email, the list, the people folded) takes the height; the box to write in is
-   at the bottom */
+/* the email tab: the box to write in first, then Mail (Check email in its head, the list), which takes the height,
+   then the people folded in a box of their own */
 .mailbox {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   margin: 8px 10px 0;
+  padding-top: 10px;
 }
-.mail-bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  padding: 4px 0 8px;
-  border-bottom: 1px solid var(--border);
+.mailbox > .boxhead {
+  max-width: calc(100% - 12em);
 }
-.mail-bar .btn {
-  flex: none;
+.mail-check {
   white-space: nowrap;
 }
-/* the radio the email goes out on, chosen beside Check email while several radios that can send
-   are on: Send on and the list as one, the list as wide as its longest name whichever is chosen;
-   on a narrow screen the two go together under the button */
+.peoplebox {
+  flex: none;
+  min-width: 0;
+  margin: 8px 10px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+/* the way the email goes out, chosen beside Send while there are several: Send on and the list as one, the list as
+   wide as its longest name whichever is chosen */
 .mail-radio {
   flex: none;
   flex-wrap: nowrap;
@@ -156,7 +157,7 @@
   font-size: 12px;
 }
 
-/* the people who may mail the station: a fold under the list, each with name, address, Copy and remove */
+/* the people who may mail the station: a fold in its own box, each with name, address, Copy and remove */
 .mail-people {
   flex: none;
 }

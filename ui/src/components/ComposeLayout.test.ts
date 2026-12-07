@@ -101,39 +101,37 @@ describe("Bulletins", () => {
 });
 
 describe("Email", () => {
-  it("has the box Mail with the list and under it, last in the tab, the box with the counter and Send at its right, with no button to open it", () => {
+  it("has first in the tab the box with the counter and Send at its right, with no button to open it, and under it the box Mail with the list", () => {
     const wrapper = email();
-    expectAtTheBottom(wrapper, "fieldset.mailbox");
+    expect(kids(wrapper)[0]).toBe(barOf(wrapper).element);
+    expect(kids(wrapper)[1]?.matches("fieldset.mailbox")).toBe(true);
     expect(wrapper.find("fieldset.mailbox .maillist-wrap").exists()).toBe(true);
     expectTheBar(wrapper, "Send", null);
     expect(barOf(wrapper).find(".compose-left").text()).toMatch(/left$/);
     wrapper.unmount();
   });
 
-  it("lists the mail oldest first, the newest at the bottom next to the box", () => {
+  it("lists the mail newest first, the newest at the top next to the box", () => {
     const wrapper = email();
     expect(wrapper.findAll(".mail").map((m) => m.find(".mail-title").text())).toEqual([
-      "To jane@example.com",
       "From bob@example.org",
+      "To jane@example.com",
     ]);
-    const newest = wrapper.findAll(".mail").at(-1)?.element ?? document.body;
-    expect(newest.compareDocumentPosition(barOf(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const newest = wrapper.findAll(".mail")[0]?.element ?? document.body;
+    expect(newest.compareDocumentPosition(barOf(wrapper).element) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     wrapper.unmount();
   });
 
-  it("scrolls the list to the newest when mail comes in", async () => {
+  it("puts mail that comes in at the top of the list", async () => {
     const wrapper = email();
-    const list = wrapper.find(".maillist-wrap").element;
-    Object.defineProperty(list, "scrollHeight", { configurable: true, value: 500 });
     await wrapper.setProps({
       thread: [...(wrapper.props("thread") as []), incoming(3, "EMAIL-2", { text: "bob@example.org Again" })],
     });
-    await wrapper.vm.$nextTick();
-    expect(list.scrollTop).toBe(500);
+    expect(wrapper.findAll(".mail")[0]?.find(".mail-text").text()).toBe("Again");
     wrapper.unmount();
   });
 
-  it("opens the suggestions of the address upward, inside the box", async () => {
+  it("opens the suggestions of the address under its field", async () => {
     const wrapper = mount(EmailPane, {
       props: { thread: [], addresses: ["carl@example.net"] },
       global: withDaemon(),
@@ -183,7 +181,7 @@ describe("every form of fields is a group box, a chat line is not", () => {
     const bulletinsTab = bulletins();
     expect(barOf(bulletinsTab).find("fieldset.composebox > legend").text()).toBe("Post a bulletin");
     const mail = email();
-    expect(barOf(mail).find("fieldset.composebox > legend").text()).toBe("Write an email");
+    expect(barOf(mail).find("fieldset.composebox > legend > span").text()).toBe("Write an email");
     mail.unmount();
     const { wrapper } = objects();
     expect(barOf(wrapper).find("fieldset.composebox").exists()).toBe(true);
