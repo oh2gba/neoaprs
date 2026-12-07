@@ -18,6 +18,7 @@ from neoaprs.clock import Clock, iso, utcnow
 from neoaprs.coded import CodedError
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.memory import Memory
+from neoaprs.services.registration import Registration, needed
 from neoaprs.services.updatecheck import ENV_SWITCH, FIRST_SEC
 from neoaprs.signal import Signal
 from neoaprs.skeds import (
@@ -93,9 +94,11 @@ class Skeds:
         clock: Clock = utcnow,
         monotonic: Callable[[], float] = time.monotonic,
         expire_sec: float = EXPIRE_SEC,
+        registration: Registration | None = None,
     ) -> None:
         self.version, self.platform = version, platform
         self._config, self._install_id = config, install_id
+        self._registration = registration
         self._fetch, self._post = fetch, post
         self.first_sec, self.every_sec, self.expire_sec = first_sec, every_sec, expire_sec
         self._environ = environ
@@ -315,6 +318,8 @@ class Skeds:
             data = await self._send("add", fields, call)
             if data is None:
                 return
+            if self._registration is not None:
+                self._registration.taken()
             ident = data.get("id")
             if isinstance(ident, str):
                 self._ours = [ident, *(i for i in self._ours if i != ident)][:MAX_ROWS]
@@ -362,6 +367,8 @@ class Skeds:
             data = None
         if isinstance(data, dict) and data.get("ok") is True:
             return data
+        if isinstance(data, dict) and self._registration is not None and self._registration.heard(data):
+            raise needed()
         reason = data.get("reason") if isinstance(data, dict) else None
         await self._refused(action, reason if isinstance(reason, str) else "", got[0], call)
         return None

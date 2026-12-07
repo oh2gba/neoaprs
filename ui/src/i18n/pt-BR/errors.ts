@@ -48,6 +48,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.unreachable": "não foi possível acessar o chat agora; tente de novo mais tarde",
   "error.neo.off": "esta cópia do NeoAPRS não pode enviar linhas ao Neo",
   "error.neo.day": "vinte linhas foram enviadas ao Neo hoje; tente de novo amanhã",
+  "error.registration.needed": "o servidor do projeto só aceita linhas de uma instalação aprovada",
+  "error.registration.unreachable": "não foi possível acessar o servidor do projeto agora; tente de novo mais tarde",
   "error.radio.busy": "já há uma busca do rádio em andamento",
   "error.radio.last_enabled": "pelo menos um rádio precisa ficar ligado: ligue outro rádio primeiro",
   "error.radio.name_form":

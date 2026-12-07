@@ -5,10 +5,12 @@
 // the test board (SkedTests, not while the board is off), the lines (ChatLog) and the line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its
 // own). The one quiet line above the input is kept, empty or not, so that a closed chat moves nothing.
 // Without a call the line is off. An @ typed at the start or after a space offers the calls of the
-// lines (lib/mention.ts) over the lines above.
+// lines (lib/mention.ts) over the lines above. While the server takes lines only from approved installations
+// and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
 import { computed, nextTick, onMounted, ref } from "vue";
 import ChatLog from "@/components/ChatLog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
+import RegisterLine from "@/components/RegisterLine.vue";
 import SkedTests from "@/components/SkedTests.vue";
 import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -142,7 +144,9 @@ onMounted(() => {
       :empty="state === 'ok' || state === 'closed' ? t('skeds.chat_empty') : null"
     />
     <p class="chat-state muted">{{ state === "closed" ? t("skeds.chat_closed") : "" }}</p>
+    <RegisterLine v-if="chat.registration.value" :state="chat.registration.value" :label="t('skeds.chat_label')" />
     <ComposeBar
+      v-else
       class="chat-compose"
       :label="t('skeds.chat_label')"
       inline

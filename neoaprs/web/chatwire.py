@@ -8,7 +8,7 @@ from pydantic import Field, field_validator
 from neoaprs.chat import MAX_LINES, MAX_TEXT, Line, clean_text
 from neoaprs.clock import iso
 
-from .wirebase import Iso, _Command, _Message, _Model
+from .wirebase import REGISTRATION, REGISTRATION_TEXT, Iso, _Command, _Message, _Model
 
 
 class ChatState(_Model):
@@ -18,6 +18,7 @@ class ChatState(_Model):
         description="`connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off "
         "(`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown"
     )
+    registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)
 
 
 class ChatLineRow(_Model):
@@ -37,7 +38,7 @@ class ChatLineRow(_Model):
 class ChatSay(_Command):
     """Says a line in Sked: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space
     becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here
-    in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`)."""
+    in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), the server takes lines only from an approved installation (`registration.needed`; the topics then say `registration`), or the project's server could not be reached or would not take it (`chat.unreachable`)."""
 
     cmd: Literal["chat_say"]
     text: str = Field(max_length=MAX_TEXT * 4, description="the line; not empty once cleaned")
@@ -63,3 +64,15 @@ class ChatFreshMsg(_Message):
     def of(cls, lines: list[Line]) -> dict[str, Any]:
         last = lines[-1]
         return {"type": "chat_fresh", "count": len(lines), "id": last.id, "call": last.call, "text": last.text}
+
+
+class Register(_Command):
+    """Asks the project's owner to approve this installation for Sked and Neo, under our call (the setting `station/call`), over the Internet: the daemon posts the installation id, the call and the version to the server. Answered by the topics `chat`, `skeds` and `neo`, whose `registration` then says where it stands. An `error` when no call is set (the interlock's reason) or the server could not be asked (`registration.unreachable`)."""
+
+    cmd: Literal["register"]
+
+
+class RegistrationLook(_Command):
+    """The page shows a conversation whose `registration` is `asked`: the daemon asks the server where it stands, at most once a minute, so that an approval shows. Nothing is answered; the topics tell what came."""
+
+    cmd: Literal["registration_look"]

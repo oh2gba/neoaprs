@@ -5,10 +5,12 @@
 // at the right with its state where a message's state is: Sent, Queued,
 // Working, every word in one cell so that nothing moves as it changes), and the line to write with
 // Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
-// lines. The field is off while a line cannot be said.
+// lines. The field is off while a line cannot be said. While the server takes lines only from approved
+// installations and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import DownloadLogs from "@/components/DownloadLogs.vue";
+import RegisterLine from "@/components/RegisterLine.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
@@ -101,7 +103,9 @@ onMounted(() => {
         <p class="bubble-text">{{ t("messages.neo_day") }}</p>
       </div>
     </div>
+    <RegisterLine v-if="neo.registration.value" :state="neo.registration.value" :label="t('messages.neo_label')" />
     <ComposeBar
+      v-else
       class="chat-compose"
       :label="t('messages.neo_label')"
       inline

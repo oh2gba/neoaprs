@@ -164,6 +164,8 @@ export const fr: Catalogue = {
   "error.chat.unreachable": "la discussion n'a pas pu être jointe à l'instant ; réessayez plus tard",
   "error.neo.off": "cette copie de NeoAPRS ne peut pas envoyer de lignes à Neo",
   "error.neo.day": "vingt lignes ont été envoyées à Neo aujourd'hui ; réessayez demain",
+  "error.registration.needed": "le serveur du projet n'accepte de lignes que d'une installation approuvée",
+  "error.registration.unreachable": "le serveur du projet n'a pas pu être joint à l'instant ; réessayez plus tard",
   "error.radio.busy": "une recherche de la radio est déjà en cours",
   "error.radio.last_enabled": "au moins une radio reste activée : activez d'abord une autre radio",
   "error.radio.name_form":
@@ -412,6 +414,9 @@ export const fr: Catalogue = {
   "messages.neo_example.idea": "Ce serait utile que la carte montre ma propre trace.",
   "messages.neo_label": "Une ligne pour Neo",
   "messages.neo_send": "Envoyer",
+  "messages.register": "Inscrire {call}",
+  "messages.register_asked": "En attente d'approbation",
+  "messages.register_refused": "Non approuvé",
   "messages.neo_state.sent": "Envoyé",
   "messages.neo_state.queued": "En file d'attente",
   "messages.neo_state.working": "En cours",

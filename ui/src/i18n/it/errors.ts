@@ -48,6 +48,8 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.chat.unreachable": "la chat non è raggiungibile in questo momento; riprova più tardi",
   "error.neo.off": "questa copia di NeoAPRS non può inviare righe a Neo",
   "error.neo.day": "oggi sono state inviate venti righe a Neo; riprova domani",
+  "error.registration.needed": "il server del progetto accetta righe solo da un’installazione approvata",
+  "error.registration.unreachable": "il server del progetto non è raggiungibile in questo momento; riprova più tardi",
   "error.radio.busy": "una ricerca della radio è già in corso",
   "error.radio.last_enabled": "almeno una radio resta attiva: attiva prima un’altra radio",
   "error.radio.name_form":

@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from tests.support.env import remember_stop
+from tests.support.fakeregister import FakeRegistrar
 from tests.support.loopbackserver import LoopbackServer
 
 
@@ -19,6 +20,7 @@ class FakeSkeds(LoopbackServer):
         self.refuse: tuple[str, int] | None = None
         self.owners: dict[str, str] = {}  # id -> the token that posted it
         self.posts: list[dict[str, Any]] = []
+        self.registrar = FakeRegistrar()  # the refusal of an add; register.php is the chat's (FakeChat)
         self.gets: list[tuple[str, dict[str, str]]] = []
         self.counter = 0
 
@@ -45,6 +47,8 @@ class FakeSkeds(LoopbackServer):
             # the server takes an add only with the installation id the update check sends
             if not re.fullmatch(r"[0-9a-f]{32}", str(body.get("installation", ""))):
                 return 400, {"ok": False, "reason": "bad_request"}
+            if (refused := self.registrar.write(body.get("installation"))) is not None:
+                return refused
             self.counter += 1
             ident = f"{self.counter:012x}"
             rows.append(

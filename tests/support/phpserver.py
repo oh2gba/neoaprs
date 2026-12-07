@@ -22,6 +22,7 @@ class PhpServer:
         self.site = site
         self.process: subprocess.Popen[bytes] | None = None
         self.port = free_port()
+        self.options: list[str] = []  # more of php's own options, before the server's
 
     def start(self, workers: int = 1) -> None:
         """Start the server and wait until it listens; another port is tried if it could not bind."""
@@ -29,7 +30,7 @@ class PhpServer:
         assert PHP is not None
         for _ in range(3):
             self.process = subprocess.Popen(
-                [PHP, "-S", f"127.0.0.1:{self.port}", "-t", str(self.site)],
+                [PHP, *self.options, "-S", f"127.0.0.1:{self.port}", "-t", str(self.site)],
                 env=environment,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,

@@ -6,6 +6,7 @@ from neoaprs.chat import Line
 from neoaprs.controller import Controller
 
 from .chatwire import ChatLineRow
+from .wirebase import with_registration
 from .hub import StateHub, Topic
 from .neowire import NeoState
 from .skedview import skeds_state
@@ -21,7 +22,11 @@ def chat_topics(hub: StateHub, ctl: Controller) -> None:
         line = ctl.chat.line(int(key)) if key.isdigit() else None
         return None if line is None else row(line)
 
-    hub.add(Topic("chat", lambda: {"state": ctl.chat.state}))
+    def neo() -> dict[str, Any]:
+        neo = ctl.neo
+        return NeoState.of(neo.state, neo.can_say, neo.lines(), neo.pending(), ctl.registration.state)
+
+    hub.add(Topic("chat", lambda: {"state": ctl.chat.state} | with_registration(ctl.registration.state)))
     hub.add(Topic("chat_lines", lambda: {str(line.id): row(line) for line in ctl.chat.lines()}, item))
-    hub.add(Topic("skeds", lambda: skeds_state(ctl.skeds)))
-    hub.add(Topic("neo", lambda: NeoState.of(ctl.neo.state, ctl.neo.can_say, ctl.neo.lines(), ctl.neo.pending())))
+    hub.add(Topic("skeds", lambda: skeds_state(ctl.skeds, ctl.registration.state)))
+    hub.add(Topic("neo", neo))

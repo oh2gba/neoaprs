@@ -839,6 +839,19 @@
 .sked-act > .unseen {
   visibility: hidden;
 }
+/* in place of a conversation's line to write (RegisterLine.vue): Register, Waiting for approval and Not
+   approved in one cell at the right, sized to the longest, the ones not meant unseen */
+.register-cell {
+  display: inline-grid;
+  align-items: center;
+  justify-items: end;
+}
+.register-cell > * {
+  grid-area: 1 / 1;
+}
+.register-cell > .unseen {
+  visibility: hidden;
+}
 /* the form in the box, opened by its +: the fields of a box, Post at the right with the note's counter */
 .sked-form {
   padding-bottom: 6px;

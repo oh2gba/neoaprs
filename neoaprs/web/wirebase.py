@@ -23,6 +23,19 @@ Iso = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$", de
 Call = Annotated[str, Field(min_length=1, max_length=CALL_ROOM)]
 RadioRef = Annotated[int, Field(ge=1, description="the radio's id, the `id` of its row in the topic `radios`")]
 PathText = Annotated[str, Field(max_length=PATH_TEXT_MAX)]
+# where this installation stands while the project's server requires a registration for Sked and Neo
+REGISTRATION = Literal["none", "asked", "refused"]
+REGISTRATION_TEXT = (
+    "only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), "
+    "`asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo"
+)
+
+
+def with_registration(state: str | None) -> dict[str, Any]:
+    """The field `registration` of a topic's value: there only while it is in the way."""
+    return {} if state is None else {"registration": state}
+
+
 MiceMessage = Literal[
     "emergency",
     "priority",

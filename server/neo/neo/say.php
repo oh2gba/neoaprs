@@ -11,7 +11,8 @@
  * 413 too_large, 400 bad_request, 403 unknown (the update check never saw the id), 403 young (it saw
  * it less than ten minutes ago), 403 blocked, 429 day (twenty lines today), 429 rate, 500 storage.
  * Then the same request works the queue, unless a worker already does. A version older than the
- * latest release gets the fixed `update` at once and goes to no queue. */
+ * latest release gets the fixed `update` at once and goes to no queue. While the owner requires a
+ * registration (private/registration.php), a line of an installation not approved is refused with 403 register. */
 declare(strict_types=1);
 
 ini_set('display_errors', '0');
@@ -23,6 +24,7 @@ if (!is_file(__DIR__ . '/../private/endpoint.php') || !is_file(__DIR__ . '/../pr
 }
 require __DIR__ . '/../private/endpoint.php';
 require __DIR__ . '/../private/neo.php';
+if (is_file(__DIR__ . '/../private/registration.php')) require __DIR__ . '/../private/registration.php';
 neo_headers();
 
 const MAX_SAY_BODY     = MAX_BUNDLE + MAX_LOGS + 64 * 1024;
@@ -101,6 +103,7 @@ function say_receive(): never
     if ($state !== 'ok') neo_refuse(403, $state);
     if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
     if (!neo_allowed($dir, neo_address(), $now, 'rate-hour.json', HOUR_PER_ADDRESS, HOUR_IN_ALL, 3600)) neo_refuse(429, 'rate', ['Retry-After: 600']);
+    if (function_exists('reg_require')) reg_require($hash);
     $version = say_word($_POST['version'] ?? null, '0-9A-Za-z.+-', 30, '-');
     $platform = say_word($_POST['platform'] ?? null, '0-9A-Za-z._ -', 40, '-');
     $lang = say_word($_POST['lang'] ?? null, 'a-zA-Z-', 10, 'en');

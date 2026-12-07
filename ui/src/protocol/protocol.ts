@@ -1,7 +1,7 @@
 // The types of the wire protocol between the daemon and the page, written from the models of neoaprs/web/protocol.py by scripts/gen-protocol.py: never edited by hand.
 // `Command` is what the page sends (tagged by `cmd`), `Message` what the daemon sends (tagged by `type`), `TopicValues` the value of each topic the page follows.
 
-export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | EmailPersonAddCommand | EmailPersonRemoveCommand | EmailPeopleTakeCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | PopupTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | SkedsWantedCommand | SkedPostCommand | SkedDeleteCommand | SkedPastDeleteCommand | NeoSayCommand | NeoLookCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
+export type Command = PingCommand | AskStatusCommand | CheckUpdateCommand | ReleaseNotesCommand | SubscribeCommand | UnsubscribeCommand | ForgetStationCommand | ForgetAllStationsCommand | ListPortsCommand | FindRadioCommand | FindRadioCancelCommand | SetConfigCommand | BeaconNowCommand | StatusNowCommand | SendMessageCommand | EmailPersonAddCommand | EmailPersonRemoveCommand | EmailPeopleTakeCommand | SendKeyCommand | ForgetStationKeyCommand | NewMessageKeyCommand | QueryStationCommand | AskQruCommand | GeneralQueryCommand | MessageRetryCommand | MessageSendNowCommand | MessageCancelCommand | MessageDeleteCommand | ConversationDeleteCommand | OverheardDeleteCommand | GroupDeleteCommand | MessagesDeleteAllCommand | SetStationPathCommand | ClearStationPathCommand | SetStationRfOnlyCommand | SetStationAlertCommand | WeatherSeriesCommand | PacketHistoryCommand | PacketStatsCommand | PositionHistoryCommand | SpeedSeriesCommand | SignalSeriesCommand | StationTrafficCommand | AlertTestCommand | PopupTestCommand | BulletinDeleteCommand | ObjectSetCommand | ObjectKillCommand | ObjectPauseCommand | ObjectResumeCommand | BulletinPostCommand | BulletinUnpostCommand | MapEstimateCommand | MapFetchCommand | MapWantedCommand | MapCancelCommand | UpdateNowCommand | UpdateCancelCommand | ChatSayCommand | SkedsWantedCommand | SkedPostCommand | SkedDeleteCommand | SkedPastDeleteCommand | NeoSayCommand | NeoLookCommand | RegisterCommand | RegistrationLookCommand | PageErrorCommand | RadioAddCommand | RadioRemoveCommand | RadioChangeCommand | RadioTuneCommand | RadioKeyTestCommand | RadioScopeCommand | RadioLevelCommand | RadioDialCommand | RadioRigTestCommand | RigModelsCommand | StationRadioCommand | FrequenciesCommand | StationTrackCommand | LayerLookCommand | SatelliteLookCommand | IgateLookCommand | DoctorRunCommand;
 
 export type Message = HelloMessage | StatusMessage | PongMessage | ErrorMessage | SavedMessage | PortsMessage | StateMessage | PatchMessage | WeatherSeriesMessage | PacketHistoryMessage | PacketStatsMessage | PositionHistoryMessage | SpeedSeriesMessage | SignalSeriesMessage | StationTrafficMessage | AlertResultMessage | UpdateResultMessage | ReleaseNotesMessage | RadioSearchMessage | StationAlertMessage | ChatFreshMessage | RadioAddedMessage | StationTrackMessage | RadioLevelMessage | RigTestMessage | RigModelsMessage | LayerThingsMessage | SatellitesMessage | IgateSentMessage | DoctorResultMessage;
 
@@ -199,7 +199,7 @@ export interface ChatLineRow {
   ours: boolean;
 }
 
-/** Says a line in Sked: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`). */
+/** Says a line in Sked: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), the server takes lines only from an approved installation (`registration.needed`; the topics then say `registration`), or the project's server could not be reached or would not take it (`chat.unreachable`). */
 export interface ChatSayCommand {
   cmd: "chat_say";
   /** the line; not empty once cleaned */
@@ -210,6 +210,8 @@ export interface ChatSayCommand {
 export interface ChatState {
   /** `connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown */
   state: "connecting" | "ok" | "offline" | "off" | "closed";
+  /** only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo */
+  registration?: "none" | "asked" | "refused" | null;
 }
 
 /** Asks the version page now, the question of the daily update check; the daily schedule is left as it was. Answered with `update_result` and then a `status` (with the newer version, if there is one) to the page that asked. */
@@ -1138,7 +1140,7 @@ export interface NeoLookCommand {
   cmd: "neo_look";
 }
 
-/** Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is). The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`) or twenty lines were said today (`neo.day`): the line is then not kept. */
+/** Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is). The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`) or the server takes lines only from an approved installation (`registration.needed`; the topics then say `registration`): the line is then not kept. */
 export interface NeoSayCommand {
   cmd: "neo_say";
   /** the line; not empty once cleaned (white space made single spaces, at most 1000 characters) */
@@ -1155,6 +1157,8 @@ export interface NeoState {
   state: "off" | "connecting" | "ok" | "offline";
   /** a line can be said (`neo_say`): false while `state` is `off` */
   can_say: boolean;
+  /** only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo */
+  registration?: "none" | "asked" | "refused" | null;
   /** the lines oldest first: the server's, then those said here that it has not taken yet */
   lines: NeoLineRow[];
 }
@@ -1917,6 +1921,16 @@ export interface ReachValues {
   hops: string[];
 }
 
+/** Asks the project's owner to approve this installation for Sked and Neo, under our call (the setting `station/call`), over the Internet: the daemon posts the installation id, the call and the version to the server. Answered by the topics `chat`, `skeds` and `neo`, whose `registration` then says where it stands. An `error` when no call is set (the interlock's reason) or the server could not be asked (`registration.unreachable`). */
+export interface RegisterCommand {
+  cmd: "register";
+}
+
+/** The page shows a conversation whose `registration` is `asked`: the daemon asks the server where it stands, at most once a minute, so that an approval shows. Nothing is answered; the topics tell what came. */
+export interface RegistrationLookCommand {
+  cmd: "registration_look";
+}
+
 /** Asks what is new up to `version`: the newer one the update check found (what an update brings, from this version on), or this version itself (what the update the page's browser has seen brought: the notes of this version, or with `since` of every version after that one). The changelog of the project at the tag of `version` (neoaprs/releasenotes.py), fetched once. Answered with `release_notes`. */
 export interface ReleaseNotesCommand {
   cmd: "release_notes";
@@ -2265,6 +2279,8 @@ export interface SkedRow {
 export interface SkedsState {
   /** `ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form */
   state: "ok" | "offline" | "off" | "closed";
+  /** only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo */
+  registration?: "none" | "asked" | "refused" | null;
   /** when the board was last read from the server (or when the one kept from the last run was); null before the first */
   fetched_at: string | null;
   /** the skeds to come by the daemon's clock, the nearest start first; empty when there are none */

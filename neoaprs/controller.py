@@ -203,6 +203,7 @@ class Controller(Services):
             ("the chat", self.chat.stop),
             ("the test board", self.skeds.stop),
             ("Neo", self.neo.stop),
+            ("the registration", self.registration.stop),
             ("PSK Reporter", self.pskreporter.stop),
             ("the ALOHA circle", self.aloha.stop),
             ("Update now", self.selfupdate.stop),

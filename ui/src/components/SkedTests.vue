@@ -7,7 +7,8 @@
 // and dial; one we planned alone has Delete, one we joined Leave, both pressed twice; the button's room keeps the
 // width of its longest word, so nothing moves when it changes. Under them Past tests, folded until opened (kept
 // in this browser), newest first, each with the trash that takes it off this installation's list only. A closed
-// board shows its tests without the + and Join. The board is asked for while the box is shown and the socket is
+// board shows its tests without the + and Join, and so does one that takes tests only from approved installations
+// while this one is not (the line to write under it says so). The board is asked for while the box is shown and the socket is
 // open, at once and every 15 minutes (the daemon reads the server at most that often).
 import { computed, getCurrentScope, onScopeDispose, ref, watch } from "vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
@@ -36,6 +37,8 @@ const state = computed(() => skeds.value?.state ?? null);
 /** "No tests planned" is said only of a board that was read or is closed, never of one that could not be. */
 const listed = computed(() => state.value === "ok" || state.value === "closed");
 const canPost = computed(() => state.value === "ok" && mayPostAs(call.value));
+/** Closed to new tests: by the project, or until this installation is approved. */
+const shut = computed(() => state.value === "closed" || (skeds.value?.registration ?? null) !== null);
 const pastOpen = usePersistedFlag("settings.fold.sked-past", ["open", "folded"], false);
 
 const joining = useCommandInFlight("sked_post", () => skeds.value?.rows);
@@ -57,7 +60,7 @@ function plan(): void {
   planning.value = !planning.value;
 }
 watch(form.posted, () => (planning.value = false));
-watch(state, (now) => now === "closed" && (planning.value = false));
+watch(shut, (now) => now && (planning.value = false));
 
 let timer: ReturnType<typeof setInterval> | undefined;
 watch(
@@ -78,7 +81,7 @@ if (getCurrentScope()) onScopeDispose(() => clearInterval(timer));
     <template #legend>
       <span class="boxcount" :aria-label="t('skeds.count', { n: shown.length })">{{ shown.length }}</span>
       <IconButton
-        v-if="state !== 'closed'"
+        v-if="!shut"
         kind="add"
         class="boxhead-end sked-add"
         :label="t('skeds.plan_label')"
@@ -104,7 +107,7 @@ if (getCurrentScope()) onScopeDispose(() => clearInterval(timer));
           <span class="unseen">{{ t("skeds.join") }}</span>
         </button>
         <button
-          v-else-if="state !== 'closed' && !hasCall(g, call)"
+          v-else-if="!shut && !hasCall(g, call)"
           type="button"
           class="btn small sked-act"
           :disabled="!canPost || joining.busy.value"

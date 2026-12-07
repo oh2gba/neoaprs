@@ -41,11 +41,13 @@ export function togetherOf(key: string): readonly string[] {
  * Whether the daemon's error is shown where it belongs, not in a toast: a setting under its field
  * (useSettingsAnswers), a local-info request in its section (ObjectsQru.vue), a general query in
  * Ask around (NearbyAsk.vue), a radio change under its field (RadioBox.vue). A refused Send now is
- * not shown at all: its message's row says what became of it, nor a line Neo did not take: its conversation says it.
+ * not shown at all: its message's row says what became of it, nor a line Neo did not take: its conversation says it,
+ * nor a line or test refused until the installation is approved: Register takes the line's place (RegisterLine.vue).
  */
-export const refusedAtField = (error: { cmd: string } | null): boolean =>
+export const refusedAtField = (error: { cmd: string; code?: string } | null): boolean =>
   error !== null &&
-  ["set_config", "qru_ask", "general_query", "radio_change", "message_send_now", "neo_say"].includes(error.cmd);
+  (["set_config", "qru_ask", "general_query", "radio_change", "message_send_now", "neo_say"].includes(error.cmd) ||
+    error.code === "registration.needed");
 
 /**
  * The field a refusal is shown under, and its reason. `error.key` is the setting the daemon names

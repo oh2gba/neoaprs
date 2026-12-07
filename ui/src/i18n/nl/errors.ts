@@ -49,6 +49,8 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.chat.unreachable": "de chat was zojuist niet bereikbaar; probeer het later opnieuw",
   "error.neo.off": "deze kopie van NeoAPRS kan geen regels naar Neo sturen",
   "error.neo.day": "vandaag zijn twintig regels naar Neo gestuurd; probeer het morgen opnieuw",
+  "error.registration.needed": "de server van het project neemt alleen regels aan van een goedgekeurde installatie",
+  "error.registration.unreachable": "de server van het project was zojuist niet bereikbaar; probeer het later opnieuw",
   "error.radio.busy": "de radio wordt al gezocht",
   "error.radio.last_enabled": "minstens één radio blijft aan: zet eerst een andere aan",
   "error.radio.name_form":

@@ -845,7 +845,7 @@ def test_the_board_and_the_stored_skeds_are_where_the_site_wants_them() -> None:
 
 def test_the_moderation_script_refuses_what_is_no_id_or_call_before_it_asks_for_any_login(tmp_path: Path) -> None:
     script = ROOT / "server" / "skeds.sh"
-    environment = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "SECRETS_FILE": str(tmp_path / "none")}
+    environment = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "NEOAPRS_SERVER_SETTINGS": str(tmp_path / "none")}
     shown = subprocess.run([str(script), "--help"], env=environment, capture_output=True, text=True, timeout=30)
     assert (
         shown.returncode == 0
@@ -869,7 +869,7 @@ def test_the_moderation_script_refuses_what_is_no_id_or_call_before_it_asks_for_
     done = subprocess.run(
         [str(script), "rm", "0123456789ab"], env=environment, capture_output=True, text=True, timeout=30
     )
-    assert done.returncode == 1 and "no .secrets file" in done.stderr, "a good id goes on to the login"
+    assert done.returncode == 1 and "no settings file" in done.stderr, "a good id goes on to the login"
 
 
 def vectors() -> dict[str, list[dict[str, Any]]]:

@@ -14,11 +14,14 @@ import pytest
 
 from neoaprs.neo import MAX_LOGS, chat_name, chat_of, digest_of, line_of
 from neoaprs.services.alerts import neo_environment
+from neoaprs.config import Config
+from neoaprs.services.registration import Registration, RegistrationError
 from neoaprs.services.neo import FAST_FOR_SEC, FAST_SEC, RETRY_SEC, SLOW_SEC, NeoChat, NeoError
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.updatefetch import Fresh
 from neoaprs.web.neowire import NeoState
 from tests.support.env import remember_stop
+from tests.support.fakeregister import FakeRegistrar
 
 IDENT = "0123456789abcdef0123456789abcdef"
 AT = "2026-12-06T10:00:00Z"
@@ -54,6 +57,7 @@ class Server:
         self.fetched: list[tuple[str, str]] = []
         self.posted: list[tuple[str, dict[str, str], dict[str, tuple[str, bytes]]]] = []
         self.answer: tuple[int, dict[str, Any]] | None = None
+        self.registrar = FakeRegistrar()
 
     async def fetch(self, url: str, version: str, platform: str, etag: str, modified: str, most: int) -> Fresh | None:
         self.fetched.append((url, etag))
@@ -73,6 +77,8 @@ class Server:
             return None
         if self.answer is not None:
             return self.answer[0], json.dumps(self.answer[1]).encode()
+        if (refused := self.registrar.write(fields["id"])) is not None:
+            return refused[0], json.dumps(refused[1]).encode()
         lines = (self.chat or {"lines": []})["lines"] + [
             user(len((self.chat or {"lines": []})["lines"]) + 1, fields["text"])
         ]
@@ -81,7 +87,9 @@ class Server:
 
 
 class Neo:
-    def __init__(self, server: Server, ident: str | None = IDENT, environ: dict[str, str] | None = None) -> None:
+    def __init__(
+        self, server: Server, ident: str | None = IDENT, environ: dict[str, str] | None = None, **more: Any
+    ) -> None:
         self.server, self.ident, self.clock = server, ident, Clock()
         self.service = NeoChat(
             "0.40.0",
@@ -93,6 +101,7 @@ class Neo:
             monotonic=self.clock,
             draw=lambda low, high: 0.0,
             now=lambda: datetime(2026, 12, 6, 10, 0, tzinfo=UTC),
+            **more,
         )
         self.service.report = self.report
         self.reports: list[dict[str, Any]] = []
@@ -415,3 +424,34 @@ async def test_a_support_file_larger_than_the_server_takes_stays_back_and_the_lo
     await me.service.say("hi", "en", {})
     [(_, fields, files)] = server.posted
     assert fields["logs"] == "LOGS" and files == {}
+
+
+async def test_a_line_of_an_installation_not_approved_goes_back_to_the_box_and_a_waiting_one_stays_sent() -> None:
+    server = Server()
+    registration = Registration(
+        "0.40.0", "linux", lambda: Config.from_data({}), lambda: _ident(), lambda: "", environ={}
+    )
+    me = Neo(server, registration=registration)
+    await me.service.start()
+    server.answer = (403, {"ok": False, "reason": "young"})
+    await me.service.say("waiting", "en", {})
+    server.answer = None
+    server.registrar.required = True
+    with pytest.raises(RegistrationError) as e:
+        await me.service.say("hello", "en", {})
+    assert e.value.code == "registration.needed" and registration.state == "none"
+    assert me.rows() == [(-1, "user", "waiting", "sent")], "the new line is not kept: the page keeps it in its box"
+    chat = me.service
+    told = NeoState.of(chat.state, chat.can_say, chat.lines(), chat.pending(), registration.state)
+    assert NeoState.model_validate(told).registration == "none"
+    me.clock.now += RETRY_SEC * 10
+    await me.service.retry()
+    await me.service.retry()
+    assert len(server.posted) == 3 and me.rows() == [(-1, "user", "waiting", "sent")], "posted once more, then held"
+    server.registrar.states[IDENT] = "approved"
+    await me.service.say("hello", "en", {})
+    assert registration.state is None and (1, "user", "hello", "queued") in me.rows()
+
+
+async def _ident() -> str:
+    return IDENT

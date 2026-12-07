@@ -6,6 +6,8 @@ from typing import Any, Protocol
 from neoaprs.clock import iso
 from neoaprs.skeds import Sked
 
+from .wirebase import with_registration
+
 
 class SkedSource(Protocol):
     @property
@@ -19,7 +21,7 @@ class SkedSource(Protocol):
     def past(self) -> list[Sked]: ...
 
 
-def skeds_state(skeds: SkedSource) -> dict[str, Any]:
+def skeds_state(skeds: SkedSource, registration: str | None = None) -> dict[str, Any]:
     """Return the topic value; `from` and `to` are the wire names of the start and end."""
     ours = skeds.ours
     return {
@@ -41,4 +43,4 @@ def skeds_state(skeds: SkedSource) -> dict[str, Any]:
             {"id": s.id, "call": s.call, "from": iso(s.start), "to": iso(s.end), "dial": s.dial, "note": s.note}
             for s in skeds.past()
         ],
-    }
+    } | with_registration(registration)

@@ -11,7 +11,7 @@ from pydantic import ConfigDict, Field, field_validator, model_validator
 from neoaprs.skeds import ID, MAX_LENGTH, MAX_NOTE, MAX_PAST_ROWS, when
 from neoaprs.versions import DIAL_PATTERN, is_dial
 
-from .wirebase import Iso, _Command, _Model
+from .wirebase import REGISTRATION, REGISTRATION_TEXT, Iso, _Command, _Model
 
 ID_PATTERN = ID.pattern
 
@@ -60,6 +60,7 @@ class SkedsState(_Model):
         description="`ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off "
         "(`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form"
     )
+    registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)
     fetched_at: Iso | None = Field(
         description="when the board was last read from the server (or when the one kept from the last run was); null before the first"
     )

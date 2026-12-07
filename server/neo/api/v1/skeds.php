@@ -57,7 +57,7 @@
  * and the board say "closed": true; `blocked.txt` holds a call per line whose adds answer `closed` and
  * whose skeds, past ones too, are removed (the chat, api/v1/chat.php, reads the same list). Removing a
  * file there and posting a refresh makes the board again. What the endpoints share is in
- * private/endpoint.php. */
+ * private/endpoint.php; the registration the owner may require for an add, 403 register, in private/registration.php. */
 declare(strict_types=1);
 
 ini_set('display_errors', '0');
@@ -68,6 +68,7 @@ if (!is_file(__DIR__ . '/../../private/endpoint.php')) {
     exit('{"ok":false,"reason":"storage"}');
 }
 require __DIR__ . '/../../private/endpoint.php';
+if (is_file(__DIR__ . '/../../private/registration.php')) require __DIR__ . '/../../private/registration.php';
 neo_headers();
 
 const BOARD            = SITE_ROOT . '/skeds.json';
@@ -292,6 +293,7 @@ function skeds_add(string $dir, array $in, int $now): never
     if ($to - $from > MAX_LENGTH_SEC) neo_refuse(422, 'too_long');
     if ($from > $now + MAX_AHEAD_SEC) neo_refuse(422, 'too_far');
     if (!skeds_allowed($dir, neo_address(), $now)) neo_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
+    if (function_exists('reg_require')) reg_require($installation);
 
     $lock = neo_lock($dir);
     $stored = skeds_stored($dir, $now);

@@ -44,7 +44,7 @@
  * `closed` and the chat say "closed": true; `removed.txt` there holds an id per line that is taken
  * out; the board's private/skeds/blocked.txt holds the calls whose lines are refused and taken out.
  * A refresh after a change writes the chat again. What the endpoints share is in
- * private/endpoint.php. */
+ * private/endpoint.php; the registration the owner may require, 403 register, in private/registration.php. */
 declare(strict_types=1);
 
 ini_set('display_errors', '0');
@@ -55,6 +55,7 @@ if (!is_file(__DIR__ . '/../../private/endpoint.php')) {
     exit('{"ok":false,"reason":"storage"}');
 }
 require __DIR__ . '/../../private/endpoint.php';
+if (is_file(__DIR__ . '/../../private/registration.php')) require __DIR__ . '/../../private/registration.php';
 neo_headers();
 
 const CHAT             = SITE_ROOT . '/chat.json';
@@ -173,6 +174,7 @@ function chat_say(string $dir, array $in, int $now): never
     if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, RATE_WINDOW_SEC)) {
         neo_refuse(429, 'rate', ['Retry-After: ' . RATE_WINDOW_SEC]);
     }
+    if (function_exists('reg_require')) reg_require($hash);
     $lock = neo_lock($dir);
     [$lines, $next] = chat_stored($dir);
     $again = chat_said_again($lines, $hash, $key, $text, $now);

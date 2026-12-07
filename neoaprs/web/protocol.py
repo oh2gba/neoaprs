@@ -95,7 +95,7 @@ from .radiowire import (
 )
 from .replaywire import PositionHistory, PositionHistoryMsg
 from .prefwire import ClearStationPath, SetStationAlert, SetStationPath, SetStationRfOnly, StationAlertMsg, StationPref
-from .chatwire import ChatFreshMsg, ChatLineRow, ChatSay, ChatState
+from .chatwire import ChatFreshMsg, ChatLineRow, ChatSay, ChatState, Register, RegistrationLook
 from .neowire import NeoLook, NeoSay, NeoState
 from .skedwire import SkedDelete, SkedPastDelete, SkedPost, SkedsState, SkedsWanted
 from .digiwire import DigiLogRow
@@ -175,6 +175,8 @@ AnyCommand = Union[
     SkedPastDelete,
     NeoSay,
     NeoLook,
+    Register,
+    RegistrationLook,
     PageError,
     RadioAdd,
     RadioRemove,

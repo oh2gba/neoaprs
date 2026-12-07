@@ -1417,6 +1417,8 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "chat_say": {"cmd": "chat_say", "text": "QRV on 7.0541 USB, anyone?"},
     "neo_say": {"cmd": "neo_say", "text": "How do I add a second radio?", "lang": "en", "page": {"build": "x"}},
     "neo_look": {"cmd": "neo_look"},
+    "register": {"cmd": "register"},
+    "registration_look": {"cmd": "registration_look"},
     "email_person_add": {"cmd": "email_person_add", "name": "john", "address": "john@example.org"},
     "email_person_remove": {"cmd": "email_person_remove", "name": "john"},
     "email_people_take": {

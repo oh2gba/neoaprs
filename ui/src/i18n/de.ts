@@ -165,6 +165,9 @@ export const de: Catalogue = {
   "error.chat.unreachable": "der Chat war gerade nicht erreichbar; versuche es später noch einmal",
   "error.neo.off": "diese NeoAPRS-Version kann keine Zeilen an Neo senden",
   "error.neo.day": "heute wurden zwanzig Zeilen an Neo gesendet; versuch es morgen wieder",
+  "error.registration.needed": "der Server des Projekts nimmt Zeilen nur von einer freigegebenen Installation an",
+  "error.registration.unreachable":
+    "der Server des Projekts war gerade nicht erreichbar; versuche es später noch einmal",
   "error.radio.busy": "die Suche nach dem Funkgerät läuft bereits",
   "error.radio.last_enabled": "mindestens ein Funkgerät bleibt an: schalte zuerst ein anderes an",
   "error.radio.name_form":
@@ -413,6 +416,9 @@ export const de: Catalogue = {
   "messages.neo_example.idea": "Es wäre hilfreich, wenn die Karte meine eigene Spur zeigte.",
   "messages.neo_label": "Eine Zeile an Neo",
   "messages.neo_send": "Senden",
+  "messages.register": "{call} registrieren",
+  "messages.register_asked": "Wartet auf Freigabe",
+  "messages.register_refused": "Nicht freigegeben",
   "messages.neo_state.sent": "Gesendet",
   "messages.neo_state.queued": "In der Warteschlange",
   "messages.neo_state.working": "In Arbeit",

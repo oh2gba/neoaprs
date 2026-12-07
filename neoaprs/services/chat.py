@@ -29,6 +29,7 @@ from neoaprs.chat import (
 from neoaprs.coded import CodedError
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.memory import Memory
+from neoaprs.services.registration import Registration, needed
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.signal import Signal
 from neoaprs.skeds import our_call
@@ -78,9 +79,11 @@ class ChatRoom:
         draw: Callable[[float, float], float] = random.uniform,
         every_sec: float = EVERY_SEC,
         monotonic: Callable[[], float] = time.monotonic,
+        registration: Registration | None = None,
     ) -> None:
         self.version, self.platform = version, platform
         self._config, self._token = config, token
+        self._registration = registration
         self._fetch, self._post = fetch, post
         self._environ, self._memory, self._draw = environ, memory, draw
         self.every_sec = every_sec
@@ -330,6 +333,8 @@ class ChatRoom:
         data = _json(got[1])
         if data.get("ok") is True:
             self._unsure.pop(line, None)
+            if self._registration is not None:
+                self._registration.taken()
             ident = data.get("id")
             if isinstance(ident, int) and 0 < ident < MAX_ID:
                 self._ours.add(ident)
@@ -339,6 +344,8 @@ class ChatRoom:
             else:
                 await self._take(chat)
             return
+        if self._registration is not None and self._registration.heard(data):
+            raise needed()
         await self._refused(data.get("reason"), got[0], call)
 
     async def _refused(self, reason: object, status: int, call: str) -> None:

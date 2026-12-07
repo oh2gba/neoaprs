@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 from tests.support.env import remember_stop
+from tests.support.fakeregister import REGISTER_PATH, FakeRegistrar
 from tests.support.loopbackserver import LoopbackServer
 
 WRITTEN = "2026-11-28T12:00:00Z"
@@ -30,6 +31,7 @@ class FakeChat(LoopbackServer):
         # a 200 answer that is not the chat at all (a captive portal's page, an empty file), in place of it
         self.instead: bytes | None = None
         self.posts: list[dict[str, Any]] = []
+        self.registrar = FakeRegistrar()  # register.php beside the chat, and its refusal of a line
         self.gets: list[dict[str, str]] = []
 
     @property
@@ -60,6 +62,8 @@ class FakeChat(LoopbackServer):
             return self.refuse[1], {"ok": False, "reason": self.refuse[0]}
         if body.get("action") != "say":
             return 400, {"ok": False, "reason": "bad_request"}
+        if (refused := self.registrar.write(body.get("token"))) is not None:
+            return refused
         if "key" in body and body["key"] in self.keys:
             return 200, {"ok": True, "id": self.keys[body["key"]], "chat": self.chat()}
         ident = self.add(body["call"], body["text"])
@@ -89,7 +93,10 @@ class FakeChat(LoopbackServer):
             if self.down:
                 return
             extra: dict[str, str] = {}
-            if head[0].startswith("POST "):
+            if head[0].startswith(f"POST {REGISTER_PATH} "):
+                status, data = self.registrar.answer(json.loads(body))
+                sent = json.dumps(data).encode()
+            elif head[0].startswith("POST "):
                 status, data = self._answer(json.loads(body))
                 if self.lose:
                     self.lose -= 1

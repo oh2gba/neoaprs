@@ -11,7 +11,7 @@ from collections.abc import Sequence
 
 from neoaprs.neo import LANG, MAX_LINES, MAX_REPLY, MAX_TEXT, Line, Pending
 
-from .wirebase import Iso, _Command, _Model
+from .wirebase import REGISTRATION, REGISTRATION_TEXT, Iso, _Command, _Model, with_registration
 
 
 class NeoLineRow(_Model):
@@ -68,20 +68,28 @@ class NeoState(_Model):
         description="`off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known"
     )
     can_say: bool = Field(description="a line can be said (`neo_say`): false while `state` is `off`")
+    registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)
     lines: list[NeoLineRow] = Field(
         max_length=MAX_LINES + 50,
         description="the lines oldest first: the server's, then those said here that it has not taken yet",
     )
 
     @classmethod
-    def of(cls, state: str, can_say: bool, lines: Sequence[Line], pending: Sequence[Pending]) -> dict[str, Any]:
+    def of(
+        cls,
+        state: str,
+        can_say: bool,
+        lines: Sequence[Line],
+        pending: Sequence[Pending],
+        registration: str | None = None,
+    ) -> dict[str, Any]:
         rows = [NeoLineRow.of(line) for line in lines] + [NeoLineRow.waiting(line) for line in pending]
-        return {"state": state, "can_say": can_say, "lines": rows}
+        return {"state": state, "can_say": can_say, "lines": rows} | with_registration(registration)
 
 
 class NeoSay(_Command):
     """Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is).
-    The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`) or twenty lines were said today (`neo.day`): the line is then not kept."""
+    The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`) or the server takes lines only from an approved installation (`registration.needed`; the topics then say `registration`): the line is then not kept."""
 
     cmd: Literal["neo_say"]
     text: str = Field(

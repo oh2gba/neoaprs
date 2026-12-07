@@ -8,7 +8,8 @@
 // while its line is still on its way. New lines of others (`chat_fresh`, which the daemon sends only while its notification
 // is on) go to the browser's alert unless the chat is in front. `mark` is what the chat's head shows
 // of the connection to the server: "ok" after a read went well, "offline" while trying or failing,
-// null while the chat is off or closed.
+// null while the chat is off or closed. `registration` is where this installation stands while the server
+// takes lines only from approved ones (null when it does not).
 import { computed, onScopeDispose, getCurrentScope, ref, watch, type Ref } from "vue";
 import type { Toast } from "@/composables/useDaemon";
 import { chatLines, chatText, newestId, unseenCount } from "@/lib/chat";
@@ -41,6 +42,7 @@ export function useChat(
 ) {
   const lines = computed(() => chatLines(parts.chatLines.value?.values() ?? []));
   const state = computed(() => parts.chatState.value?.state ?? null);
+  const registration = computed(() => parts.chatState.value?.registration ?? null);
   const mark = computed<"ok" | "offline" | null>(() =>
     state.value === "ok" ? "ok" : state.value === "offline" || state.value === "connecting" ? "offline" : null,
   );
@@ -107,7 +109,7 @@ export function useChat(
   watch(parts.chatFresh, (message) => message && !viewing.value && announce(message));
   if (getCurrentScope()) onScopeDispose(() => clearTimeout(timer));
 
-  return { lines, state, mark, draft, busy, unread, say };
+  return { lines, state, registration, mark, draft, busy, unread, say };
 }
 
 export type ChatModel = ReturnType<typeof useChat>;

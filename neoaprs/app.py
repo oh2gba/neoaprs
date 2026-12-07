@@ -73,6 +73,7 @@ from .services.frequencies import Frequencies
 from .services.chat import ChatRoom
 from .services.skeds import Skeds
 from .services.neo import NeoChat
+from .services.registration import Registration
 from .services.updatecheck import NOT_COUNTED_ID, UpdateCheck
 from .signal import Signal
 from .stationbook import StationBook, carries_path
@@ -346,15 +347,26 @@ class Services:
             developer=install.kind == "source",
         )
         self.frequencies = Frequencies(VERSION, where, memory=self.store)
+        self.registration = Registration(
+            VERSION, where, lambda: self.config, self.updatecheck.install_id, lambda: self.chat.url
+        )
         self.chat = ChatRoom(
             VERSION,
             where,
             lambda: self.config,
             self.updatecheck.install_id,
             memory=self.store,
+            registration=self.registration,
         )
-        self.skeds = Skeds(VERSION, where, lambda: self.config, self.updatecheck.install_id, memory=self.store)
-        self.neo = NeoChat(VERSION, where, self._neo_id)
+        self.skeds = Skeds(
+            VERSION,
+            where,
+            lambda: self.config,
+            self.updatecheck.install_id,
+            memory=self.store,
+            registration=self.registration,
+        )
+        self.neo = NeoChat(VERSION, where, self._neo_id, registration=self.registration)
         self.layers = Layers(
             lambda: self.config,
             lambda: self.stationbook.me_position,

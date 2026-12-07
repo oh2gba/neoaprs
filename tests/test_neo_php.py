@@ -83,7 +83,7 @@ class Server:
     def __init__(self, folder: Path) -> None:
         self.folder = folder
         self.site = folder / "site"
-        self.private = folder / "neo-private"
+        self.private = folder / "keep"
         self.store = self.site / "private" / "neo"
         self.process: subprocess.Popen[bytes] | None = None
         self.port = free_port()
@@ -815,28 +815,72 @@ async def test_the_daemon_takes_a_line_into_a_chat_longer_than_its_answer_could_
     assert neo.pending() == [] and [line.text for line in neo.lines() if line.sender == "user"][-1] == "One more"
 
 
-def test_the_key_and_the_pack_are_looked_for_beside_the_web_root_of_the_host(tmp_path: Path) -> None:
+def neo_private(private: Path, file: str, home: Path) -> str:
+    """What neo_private(FILE) of the code in PRIVATE answers, with HOME as the account's home."""
     assert PHP is not None
-    private = tmp_path / "home" / "public_html" / "neo" / "private"
-    private.mkdir(parents=True)
-    for name in ("endpoint.php", "neo.php"):
-        shutil.copy(ROOT / "server" / "neo" / "private" / name, private / name)
-    code = f"require '{private}/endpoint.php'; require '{private}/neo.php'; echo neo_private();"
-    done = subprocess.run(
-        [PHP, "-r", code], capture_output=True, text=True, env={"PATH": os.environ["PATH"]}, timeout=30
-    )
-    assert done.stdout == str(tmp_path / "home" / "neo-private"), done.stderr
-    # the host shows the web root at another path than the home: the folder in the home wins
-    (tmp_path / "account" / "neo-private").mkdir(parents=True)
-    environment = {"PATH": os.environ["PATH"], "HOME": str(tmp_path / "account")}
+    code = f"require '{private}/endpoint.php'; require '{private}/neo.php'; echo neo_private('{file}');"
     done = subprocess.run(
         [PHP, "-d", "disable_functions=posix_getpwuid", "-r", code],
         capture_output=True,
         text=True,
-        env=environment,
+        env={"PATH": os.environ["PATH"], "HOME": str(home)},
         timeout=30,
     )
-    assert done.stdout == str(tmp_path / "account" / "neo-private"), done.stderr
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+@pytest.fixture
+def hosted(tmp_path: Path) -> Path:
+    """The code of private/ where the host has it, three folders down from the account's home."""
+    private = tmp_path / "home" / "web" / "site" / "private"
+    private.mkdir(parents=True)
+    for name in ("endpoint.php", "neo.php"):
+        shutil.copy(ROOT / "server" / "neo" / "private" / name, private / name)
+    return private
+
+
+def test_the_key_and_the_pack_are_looked_for_in_the_closed_folder_of_the_site_first(
+    hosted: Path, tmp_path: Path
+) -> None:
+    keep = hosted / "keep"
+    keep.mkdir()
+    (keep / "pack.txt").write_text("THE PACK\n")
+    (keep / "claude.key").write_text("sk-made-up\n")
+    older = tmp_path / "home" / "older"
+    older.mkdir()
+    (older / "pack.txt").write_text("AN OLDER PACK\n")
+    (older / "claude.key").write_text("sk-older\n")
+    for name in ("pack.txt", "claude.key"):
+        assert neo_private(hosted, name, tmp_path / "home") == str(keep / name)
+
+
+def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home_is_used(
+    hosted: Path, tmp_path: Path
+) -> None:
+    """The code may go up before the key and the pack: the folder an older deploy kept them in serves meanwhile."""
+    home = tmp_path / "home"
+    (home / "notes").mkdir()
+    (home / "notes" / "claude.key").write_text("not Neo's\n")
+    older = home / "older"
+    older.mkdir()
+    (older / "pack.txt").write_text("AN OLDER PACK\n")
+    (older / "claude.key").write_text("sk-older\n")
+    assert neo_private(hosted, "claude.key", home) == str(older / "claude.key")
+    assert neo_private(hosted, "pack.txt", home) == str(older / "pack.txt")
+    # the host may show the web root at another path than the home: the home it names is asked first
+    account = tmp_path / "account"
+    (account / "kept").mkdir(parents=True)
+    (account / "kept" / "pack.txt").write_text("P\n")
+    assert neo_private(hosted, "pack.txt", account) == str(account / "kept" / "pack.txt")
+    (hosted / "keep").mkdir()
+    (hosted / "keep" / "pack.txt").write_text("THE PACK\n")
+    assert neo_private(hosted, "pack.txt", home) == str(hosted / "keep" / "pack.txt")
+    assert neo_private(hosted, "claude.key", home) == str(older / "claude.key"), "each file by itself"
+
+
+def test_with_neither_place_the_closed_folder_is_named(hosted: Path, tmp_path: Path) -> None:
+    assert neo_private(hosted, "claude.key", tmp_path / "empty") == str(hosted / "keep" / "claude.key")
 
 
 def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_data_never_spoken_of() -> None:

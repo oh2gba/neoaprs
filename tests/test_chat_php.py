@@ -392,7 +392,7 @@ def test_the_chat_is_where_the_site_wants_it_and_a_deploy_never_touches_it() -> 
 
 def test_the_moderation_script_refuses_what_is_no_id_or_call_before_it_asks_for_any_login(tmp_path: Path) -> None:
     script = ROOT / "server" / "chat.sh"
-    environment = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "SECRETS_FILE": str(tmp_path / "none")}
+    environment = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "NEOAPRS_SERVER_SETTINGS": str(tmp_path / "none")}
     shown = subprocess.run([str(script), "--help"], env=environment, capture_output=True, text=True, timeout=30)
     assert shown.returncode == 0 and all(word in shown.stdout for word in ("--list", "rm", "close", "block"))
     assert "does not bring back the lines" in shown.stdout, "unblock lets new lines in; what was taken out stays out"
@@ -400,7 +400,7 @@ def test_the_moderation_script_refuses_what_is_no_id_or_call_before_it_asks_for_
         done = subprocess.run([str(script), *args], env=environment, capture_output=True, text=True, timeout=30)
         assert done.returncode == 2, (args, done.stdout, done.stderr)
     done = subprocess.run([str(script), "rm", "12"], env=environment, capture_output=True, text=True, timeout=30)
-    assert done.returncode == 1 and "no .secrets file" in done.stderr, "a good id goes on to the login"
+    assert done.returncode == 1 and "no settings file" in done.stderr, "a good id goes on to the login"
 
 
 def test_refreshes_from_many_addresses_have_a_total_too(endpoint: Endpoint) -> None:

@@ -190,7 +190,7 @@ TypeScript types for both unions are in `ui/src/protocol/protocol.ts`, the JSON 
 
 ## Client to server
 
-83 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
+85 commands, each a JSON object with `"cmd"` as the first field. Types: `integer` and `number` are JSON numbers, `time` is UTC ISO 8601 with a `Z`.
 
 ### `ping`
 
@@ -735,7 +735,7 @@ Ends the download of Update now; nothing of it is left. An `error` (`update.not_
 
 Says a line in Sked: the daemon posts it to the project's server with our call (the setting `station/call`, as the board has it) and this installation's token, over the Internet and never by radio. Cleaned as the server cleans it (white space
 becomes single spaces, control and invisible characters go but the joiner (U+200D) between two pictographs and the tag characters of a flag such as England's, at most 200 characters). Answered by the topic `chat_lines`, which then has it with `ours` true. An `error` when no call is set (the interlock's reason; RX only does not matter), too many lines were said from here
-in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), or the project's server could not be reached or would not take it (`chat.unreachable`).
+in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; the topic `chat` then says `closed`), the server did not take the line (`chat.refused`), the server takes lines only from an approved installation (`registration.needed`; the topics then say `registration`), or the project's server could not be reached or would not take it (`chat.unreachable`).
 
 | field | type | | description |
 |---|---|---|---|
@@ -779,7 +779,7 @@ Takes a past test off this installation's list, by the ids of its rows: `past` o
 ### `neo_say`
 
 Says a line to Neo: the daemon posts it to the project's server, over the Internet and never by radio, with this installation's id, the version, the page's language, the logs and the radio traffic of the last hours as text, and the support bundle (made from `page`, as the download of the logs is).
-The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`) or twenty lines were said today (`neo.day`): the line is then not kept.
+The line shows at once in the topic `neo` as `sent`; one the server cannot take yet (no connection, the installation too new to it) stays `sent` and is posted again every minute. One the server refuses for good stays `sent` and is not posted again. An `error` when this copy has no installation id (`neo.off`), twenty lines were said today (`neo.day`) or the server takes lines only from an approved installation (`registration.needed`; the topics then say `registration`): the line is then not kept.
 
 | field | type | | description |
 |---|---|---|---|
@@ -790,6 +790,14 @@ The line shows at once in the topic `neo` as `sent`; one the server cannot take 
 ### `neo_look`
 
 The page opened Neo's conversation: the daemon reads the chat from the server now (else it reads every 5 seconds for 5 minutes after a line was said, and once an hour).
+
+### `register`
+
+Asks the project's owner to approve this installation for Sked and Neo, under our call (the setting `station/call`), over the Internet: the daemon posts the installation id, the call and the version to the server. Answered by the topics `chat`, `skeds` and `neo`, whose `registration` then says where it stands. An `error` when no call is set (the interlock's reason) or the server could not be asked (`registration.unreachable`).
+
+### `registration_look`
+
+The page shows a conversation whose `registration` is `asked`: the daemon asks the server where it stands, at most once a minute, so that an approval shows. Nothing is answered; the topics tell what came.
 
 ### `page_error`
 
@@ -1837,6 +1845,7 @@ Where the chat stands. The value of the topic `chat`, told whole as it changes.
 | field | type | | description |
 |---|---|---|---|
 | `state` | "connecting" \| "ok" \| "offline" \| "off" \| "closed" |  | `connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown |
+| `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 
 ### DfBearingValues
 
@@ -2263,6 +2272,7 @@ Neo's conversation for this installation, as the project's server keeps it, and 
 |---|---|---|---|
 | `state` | "off" \| "connecting" \| "ok" \| "offline" |  | `off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known |
 | `can_say` | boolean |  | a line can be said (`neo_say`): false while `state` is `off` |
+| `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 | `lines` | NeoLineRow[] |  | the lines oldest first: the server's, then those said here that it has not taken yet (max 250 items) |
 
 ### NoteSection
@@ -2747,6 +2757,7 @@ The test board of Sked: where it stands, the skeds to come, the nearest first, a
 | field | type | | description |
 |---|---|---|---|
 | `state` | "ok" \| "offline" \| "off" \| "closed" |  | `ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form |
+| `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 | `fetched_at` | time \| null |  | when the board was last read from the server (or when the one kept from the last run was); null before the first |
 | `rows` | SkedRow[] |  | the skeds to come by the daemon's clock, the nearest start first; empty when there are none (max 100 items) |
 | `past` | SkedPast[] | optional | the tests that have ended in the last 30 days: those the server lists (`skeds-past.json` beside the board) and the board's own that have ended by the daemon's clock since. Rows with the same `from`, `to` and `dial` are one test; the 20 newest tests by their end come first, then by their start and dial, each test's rows by id. Kept in memory only, so empty after a start until the board is read; empty when the check is off (max 100 items) |

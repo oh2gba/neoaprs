@@ -395,6 +395,7 @@ class Topics:
             (ctl.chat.fresh, self._chat_fresh),
             (ctl.skeds.changed, partial(self.hub.changed, "skeds")),
             (ctl.neo.changed, self._neo_changed),
+            *((ctl.registration.changed, partial(self.hub.changed, n)) for n in ("chat", "skeds", "neo")),
             (ctl.digipeater.digi_log.changed, self._digi_log_changed),
             (ctl.mapfetch.changed, self._map_changed),
             (ctl.aloha.changed, self._map_changed),

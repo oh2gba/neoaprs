@@ -25,6 +25,7 @@ from neoaprs.chat import clean_text
 from neoaprs.clock import utcnow
 from neoaprs.coded import CodedError
 from neoaprs.neo import LANG, MAX_TEXT, NEO_URL, SAY_PATH, Line, Pending, chat_name, parse_chat
+from neoaprs.services.registration import Registration, needed
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet
@@ -71,9 +72,11 @@ class NeoChat:
         monotonic: Callable[[], float] = time.monotonic,
         draw: Callable[[float, float], float] = random.uniform,
         now: Callable[[], datetime] = utcnow,
+        registration: Registration | None = None,
     ) -> None:
         self.version, self.platform = version, platform
         self._install_id = install_id
+        self._registration = registration
         self._fetch, self._send = fetch, send
         self._environ, self._monotonic, self._draw, self._now = environ, monotonic, draw, now
         self.report: Report | None = None
@@ -272,6 +275,8 @@ class NeoChat:
             status, body = got
             data = _json(body)
             if data.get("ok") is True:
+                if self._registration is not None:
+                    self._registration.taken()
                 self._fast_until = self._monotonic() + FAST_FOR_SEC
                 await self.poll()
                 if waiting in self._pending:
@@ -281,7 +286,21 @@ class NeoChat:
                 return
         finally:
             waiting.sending = False
+        if self._registration is not None and self._registration.heard(data):
+            self._unregistered(waiting, first)
+            return
         self._refused(waiting, data.get("reason"), status, first)
+
+    def _unregistered(self, waiting: Pending, first: bool) -> None:
+        """The operator's line goes back to the page's box; one that waited here stays as sent."""
+        if not first:
+            waiting.stuck = True
+            self.changed.emit()
+            return
+        if waiting in self._pending:
+            self._pending.remove(waiting)
+        self.changed.emit()
+        raise needed()
 
     def _refused(self, waiting: Pending, reason: object, status: int, first: bool) -> None:
         if reason in LATER or status >= 500 or (reason == "day" and not first):  # a waiting line goes another day

@@ -6,7 +6,9 @@
 // the lines of the first read count as seen. Send goes with the page's
 // language and facts, and keeps the text until the topic has the line (one more line of the user); a
 // refusal or a closed socket leaves it as it was. A refusal is no toast (lib/settinglinks.ts): past the day's
-// lines (`neo.day`) a line of ours says so in the conversation (`full`) until a line is taken again.
+// lines (`neo.day`) a line of ours says so in the conversation (`full`) until a line is taken again. A line
+// refused because the server takes lines only from approved installations (`registration.needed`) goes back
+// into the box; `registration` is where this installation stands then (null when nothing is in the way).
 import { computed, ref, watch, type Ref } from "vue";
 import type { Toast } from "@/composables/useDaemon";
 import { locale } from "@/i18n";
@@ -45,7 +47,9 @@ export function useNeo(
 ) {
   const lines = computed<readonly NeoLineRow[]>(() => parts.neoState.value?.lines ?? []);
   const canSay = computed(() => parts.neoState.value?.can_say === true);
+  const registration = computed(() => parts.neoState.value?.registration ?? null);
   const draft = ref("");
+  let typed = "";
   // the line on its way until the topic has it, the daemon refuses it, or the socket closes
   const pending = ref<string | null>(null);
   const busy = computed(() => pending.value !== null);
@@ -95,6 +99,7 @@ export function useNeo(
     const text = neoText(draft.value);
     if (text === "" || busy.value || !canSay.value) return false;
     usersBefore = userLines(lines.value);
+    typed = draft.value;
     if (!parts.send({ cmd: "neo_say", text: draft.value, lang: locale.value, page: page() })) return false;
     pending.value = text;
     return true;
@@ -111,12 +116,13 @@ export function useNeo(
     if (toast?.cmd !== "neo_say") return;
     pending.value = null;
     if (toast.code === "neo.day") full.value = true;
+    if (toast.code === "registration.needed" && draft.value === "") draft.value = typed;
   });
   watch(parts.connection, (now) => {
     if (now !== "open") pending.value = null;
   });
 
-  return { lines, canSay, draft, busy, full, unread, say };
+  return { lines, canSay, registration, draft, busy, full, unread, say };
 }
 
 export type NeoModel = ReturnType<typeof useNeo>;
