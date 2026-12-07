@@ -149,9 +149,10 @@ def group_environment(record: MessageRecord, base: dict[str, str] | None = None)
 
 
 def neo_environment(lines: list[NeoLine], base: dict[str, str] | None = None) -> dict[str, str]:
-    """Return the command environment for a reply of Neo, told as a message: kind `message`, the newest line."""
+    """Return the command environment for a reply of Neo, told as a message: kind `message`, the newest line, from
+    the owner's call when he wrote it."""
     last = lines[-1]
-    return _environment("message", "Neo", "Neo", last.text, last.at, "", base)
+    return _environment("message", "Neo", last.by or "Neo", last.text, last.at, "", base)
 
 
 def _environment(

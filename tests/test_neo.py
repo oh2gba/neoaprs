@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from neoaprs.neo import MAX_LOGS, chat_name, chat_of, digest_of, line_of
+from neoaprs.services.alerts import neo_environment
 from neoaprs.services.neo import FAST_FOR_SEC, FAST_SEC, RETRY_SEC, SLOW_SEC, NeoChat, NeoError
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.updatefetch import Fresh
@@ -132,6 +133,39 @@ def test_a_line_is_held_to_the_rules_and_a_bad_one_dropped_alone() -> None:
     ]
     assert chat_of({"v": 2, "lines": []}) is None and chat_of([]) is None
     assert line_of(neo(9, "<b>x</b>\x07")) is not None and line_of(neo(9, "<b>x</b>\x07")).text == "<b>x</b>"  # type: ignore[union-attr]
+
+
+def test_a_line_the_owner_wrote_carries_his_call_to_the_page_and_a_by_that_is_no_call_is_neos_own() -> None:
+    lines = chat_of(
+        {
+            "v": 1,
+            "lines": [
+                user(1, state="done"),
+                {**neo(2, "I will look at it tonight."), "by": "OH2GBA"},
+                {**neo(3, "Also Neo"), "by": "<b>"},
+                {**neo(4, "Also Neo"), "by": 5},
+                {**neo(5, "Also Neo"), "by": "oh2gba"},
+                {**neo(6, code="received"), "by": "OH2GBA"},
+                {**user(7, state="done"), "by": "OH2GBA"},
+                neo(8, "Neo again"),
+            ],
+        }
+    )
+    assert lines is not None
+    assert [(x.id, x.sender, x.by) for x in lines] == [
+        (1, "user", ""),
+        (2, "neo", "OH2GBA"),
+        (3, "neo", ""),
+        (4, "neo", ""),
+        (5, "neo", ""),
+        (6, "neo", ""),
+        (7, "user", ""),
+        (8, "neo", ""),
+    ]
+    rows = NeoState.model_validate(NeoState.of("ok", True, lines, [])).lines
+    assert [(row.sender, row.by) for row in rows][:3] == [("user", ""), ("neo", "OH2GBA"), ("neo", "")]
+    assert neo_environment(list(lines[1:2]), {})["NEOAPRS_FROM"] == "OH2GBA", "the alert names him"
+    assert neo_environment(list(lines[-1:]), {})["NEOAPRS_FROM"] == "Neo"
 
 
 def test_the_logs_that_go_with_a_line_are_the_ends_of_the_bundles_members() -> None:

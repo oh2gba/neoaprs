@@ -22,9 +22,13 @@ class NeoLineRow(_Model):
     )
     at: Iso = Field(description="when the server took it (by the server's clock), or when it was said here")
     sender: Literal["user", "neo"] = Field(
-        description="`user`: the operator of this installation; `neo`: Neo or the project"
+        description="`user`: the operator of this installation; `neo`: Neo, or the project's owner (`by`)"
     )
     text: str = Field(max_length=MAX_REPLY, description="what was said; empty for a fixed line of Neo (`code`)")
+    by: str = Field(
+        max_length=9,
+        description="of a line of `neo`: the call of the project's owner when he wrote it himself (`OH2GBA`), shown as its sender; empty for Neo's own line and a line of the user",
+    )
     code: Literal["", "received", "update"] = Field(
         description="a fixed line of Neo the page says in its own words: `received` (thank you, received), `update` (update NeoAPRS first); empty for a line with a text"
     )
@@ -39,13 +43,22 @@ class NeoLineRow(_Model):
             "at": iso(line.at),
             "sender": line.sender,
             "text": line.text,
+            "by": line.by,
             "code": line.code,
             "state": line.state,
         }
 
     @classmethod
     def waiting(cls, line: Pending) -> dict[str, Any]:
-        return {"id": line.id, "at": iso(line.at), "sender": "user", "text": line.text, "code": "", "state": "sent"}
+        return {
+            "id": line.id,
+            "at": iso(line.at),
+            "sender": "user",
+            "text": line.text,
+            "by": "",
+            "code": "",
+            "state": "sent",
+        }
 
 
 class NeoState(_Model):

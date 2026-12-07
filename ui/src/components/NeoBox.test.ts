@@ -9,6 +9,7 @@ const user = (id: number, state: NeoLineRow["state"], text = "How do I set my ca
   at: "2026-12-06T12:00:00Z",
   sender: "user",
   text,
+  by: "",
   code: "",
   state,
 });
@@ -17,6 +18,7 @@ const neo = (id: number, over: Partial<NeoLineRow> = {}): NeoLineRow => ({
   at: "2026-12-06T12:01:00Z",
   sender: "neo",
   text: "Settings, My station.\nThen Save.",
+  by: "",
   code: "",
   state: "done",
   ...over,
@@ -68,6 +70,24 @@ describe("NeoBox", () => {
     expect(faces(0)).toEqual(["Sent", "Queued", "Working"]);
     expect(on(0)).toEqual([]);
     expect(bubbles[1]?.find(".msg-state").exists()).toBe(false);
+  });
+
+  it("names the project's owner over a line he wrote himself, as an overheard message's sender, and Neo's own by none", async () => {
+    const wrapper = box();
+    await tell(daemon, {
+      neoState: state([user(1, "done"), neo(2), neo(3, { text: "I will look at it tonight.", by: "OH2GBA" })]),
+    });
+    const bubbles = wrapper.findAll(".bubble.in:not(.neo-first)");
+    expect(bubbles.map((b) => b.find(".bubble-from").exists())).toEqual([false, true]);
+    expect(bubbles[1]?.find(".bubble-from").text()).toBe("OH2GBA");
+    expect(bubbles[1]?.find(".neo-text").text()).toBe("I will look at it tonight.");
+  });
+
+  it("shows a line of an older daemon, which has no by, as Neo's", async () => {
+    const wrapper = box();
+    const { by: _, ...old } = neo(1);
+    await tell(daemon, { neoState: state([old as NeoLineRow]) });
+    expect(wrapper.find(".bubble.in:not(.neo-first) .bubble-from").exists()).toBe(false);
   });
 
   it("says a fixed line of Neo in the page's words", async () => {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The conversation Neo of the Messages tab, for questions and feedback (useNeo, held by the shell). A
 // head as a conversation's with Download logs at its end, the lines as bubbles (the first one made by the page, with a few examples;
-// Neo's at the left, the user's at the right with its state where a message's state is: Sent, Queued,
+// Neo's at the left (one the project's owner wrote himself under his call, as an overheard message's), the user's
+// at the right with its state where a message's state is: Sent, Queued,
 // Working, every word in one cell so that nothing moves as it changes), and the line to write with
 // Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
 // lines. The field is off while a line cannot be said.
@@ -81,6 +82,7 @@ onMounted(() => {
         :class="line.sender === 'user' ? 'out' : 'in'"
         :data-id="line.id"
       >
+        <p v-if="line.by" class="bubble-from">{{ line.by }}</p>
         <p class="bubble-text neo-text">{{ neoLineText(line) }}</p>
         <p class="bubble-meta muted">
           <span :title="dateTimeText(line.at)">{{ clockText(line.at) }}</span>

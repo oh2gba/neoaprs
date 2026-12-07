@@ -75,7 +75,7 @@ const SAME_WORD: Record<string, string> = {
   ja: "flrig km mac skywarn ack",
   nl: `flrig chat doppler downlink uplink mode ack ambulance app bits bulletin bulletins bus code details digipeater digipeaters direct eyeball feedback filter fix gateway gateways help hops hotel igates in item items
   jeep km laptop locator mac monitor node object omni radio restaurant route rover school simplex skywarn spectrum station stations status storm tanker terminal test tests third-party timer
-  tornado type update via violet wind chats ping link contrast`,
+  tornado type update via violet wind chats ping link contrast fill-in wide`,
   "pt-BR": `flrig chat doppler downlink uplink altitude beacon beacons bits digipeater digipeaters dir eyeball feedback gateway gateways hospital hotel igates item km latitude locator longitude mac monitor
   normal omni rover simplex skywarn status terminal tornado van via ack beta chats ping link`,
 };

@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from neoaprs.chat import clean_text
-from neoaprs.skeds import when
+from neoaprs.skeds import our_call, when
 
 NEO_URL = "https://neo.oh2gba.eu/neo/"
 SAY_PATH = "say.php"
@@ -44,6 +44,8 @@ class Line:
     text: str = ""
     code: Code = ""
     state: ServerState = "done"
+    # the call of the project's owner on a line of Neo he wrote himself; empty for Neo's own
+    by: str = ""
 
 
 @dataclass
@@ -86,8 +88,12 @@ def line_of(entry: object) -> Line | None:
     if sender == "neo" and code in CODES:
         return Line(ident, at, "neo", code=code)
     if sender == "neo" and isinstance(text, str):
-        shown = _reply_text(text)
-        return Line(ident, at, "neo", shown) if shown else None
+        shown, by = _reply_text(text), entry.get("by", "")
+        return (
+            Line(ident, at, "neo", shown, by=by if isinstance(by, str) and our_call(by) == by else "")
+            if shown
+            else None
+        )
     return None
 
 

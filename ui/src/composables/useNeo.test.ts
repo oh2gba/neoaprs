@@ -9,6 +9,7 @@ const user = (id: number, text = "How do I set my call?", state: NeoLineRow["sta
   at: "2026-12-06T12:00:00Z",
   sender: "user",
   text,
+  by: "",
   code: "",
   state,
 });
@@ -17,6 +18,7 @@ const neo = (id: number, over: Partial<NeoLineRow> = {}): NeoLineRow => ({
   at: "2026-12-06T12:01:00Z",
   sender: "neo",
   text: "Settings, My station.",
+  by: "",
   code: "",
   state: "done",
   ...over,

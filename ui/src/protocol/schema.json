@@ -4467,7 +4467,7 @@
           "type": "string"
         },
         "sender": {
-          "description": "`user`: the operator of this installation; `neo`: Neo or the project",
+          "description": "`user`: the operator of this installation; `neo`: Neo, or the project's owner (`by`)",
           "enum": [
             "user",
             "neo"
@@ -4477,6 +4477,11 @@
         "text": {
           "description": "what was said; empty for a fixed line of Neo (`code`)",
           "maxLength": 4000,
+          "type": "string"
+        },
+        "by": {
+          "description": "of a line of `neo`: the call of the project's owner when he wrote it himself (`OH2GBA`), shown as its sender; empty for Neo's own line and a line of the user",
+          "maxLength": 9,
           "type": "string"
         },
         "code": {
@@ -4504,6 +4509,7 @@
         "at",
         "sender",
         "text",
+        "by",
         "code",
         "state"
       ],

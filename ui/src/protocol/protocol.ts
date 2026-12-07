@@ -1121,10 +1121,12 @@ export interface NeoLineRow {
   id: number;
   /** when the server took it (by the server's clock), or when it was said here */
   at: string;
-  /** `user`: the operator of this installation; `neo`: Neo or the project */
+  /** `user`: the operator of this installation; `neo`: Neo, or the project's owner (`by`) */
   sender: "user" | "neo";
   /** what was said; empty for a fixed line of Neo (`code`) */
   text: string;
+  /** of a line of `neo`: the call of the project's owner when he wrote it himself (`OH2GBA`), shown as its sender; empty for Neo's own line and a line of the user */
+  by: string;
   /** a fixed line of Neo the page says in its own words: `received` (thank you, received), `update` (update NeoAPRS first); empty for a line with a text */
   code: "" | "received" | "update";
   /** of a line of the user: `sent` (the daemon has it and is getting it to the server, or the server cannot be reached), `queued` (on the server's queue), `working` (being answered), `done`; `done` for a line of Neo */

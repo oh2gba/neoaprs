@@ -224,6 +224,7 @@ NAME = {
     "SkedPost.dial",
     "SkedRow.call",
     "ChatLineRow.call",
+    "NeoLineRow.by",
     "DigiLogRow.gateway",
     "DigiLogRow.params",
     "DigiLogRow.source",
