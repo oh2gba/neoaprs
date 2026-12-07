@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.40.4
+
+- Fixes.
+- [EA8EE] **Messages:** a station only ever worked on one radio is written to on that radio again.
+- **Logs:** every list of packets runs newest last and follows its end.
+- **E-mail:** the box to write in comes first.
+
 ## 0.40.3
 
 - UI fixes.
