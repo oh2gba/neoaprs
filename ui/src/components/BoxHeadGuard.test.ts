@@ -17,7 +17,6 @@ describe("the head of a box", () => {
     const counts = legends.filter(({ legend }) => legend.includes("boxcount"));
     expect([...new Set(counts.map(({ file }) => file))].sort()).toEqual([
       "BulletinsPane.vue",
-      "ConversationList.vue",
       "NearbyPane.vue",
       "ObjectsPane.vue",
       "ObjectsQru.vue",

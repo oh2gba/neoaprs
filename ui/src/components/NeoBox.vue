@@ -1,16 +1,20 @@
 <script setup lang="ts">
 // The conversation Neo of the Messages tab, for questions and feedback (useNeo, held by the shell). A
 // head as a conversation's with Download logs at its end, the lines as bubbles (the first one made by the page, with a few examples;
-// Neo's at the left (one the project's owner wrote himself under his call, as an overheard message's), the user's
+// Neo's at the left under the name of who wrote it (Neo, or the call of the project's owner for one he wrote
+// himself), the user's
 // at the right with its state where a message's state is: Sent, Queued,
 // Working, every word in one cell so that nothing moves as it changes), and the line to write with
 // Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
 // lines. The field is off while a line cannot be said. While the server takes lines only from approved
 // installations and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
+// Right-click copies a line's text (CopyMenu).
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
+import CopyMenu from "@/components/CopyMenu.vue";
 import DownloadLogs from "@/components/DownloadLogs.vue";
 import RegisterLine from "@/components/RegisterLine.vue";
+import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
@@ -37,6 +41,14 @@ const ready = computed(
   () => neo.canSay.value && socketOpen.value && !neo.busy.value && neoText(neo.draft.value) !== "" && left.value >= 0,
 );
 const toNewest = useToNewest(log, () => neo.lines.value.at(-1)?.id, { keepReading: true });
+
+/** The copy menu of a line: its text and, of one the owner wrote himself, his call. */
+const copy = useCopyMenu((bubble) => {
+  const line = neo.lines.value.find((l) => String(l.id) === bubble.dataset["id"]);
+  if (line === undefined) return [];
+  const text = { kind: "message", text: neoLineText(line) } as const;
+  return line.by ? [text, { kind: "call", text: line.by }] : [text];
+});
 
 function typed(event: Event): void {
   neo.draft.value = typedInto(event, neo.draft.value, limit);
@@ -72,6 +84,7 @@ onMounted(() => {
     </header>
     <div ref="log" class="bubbles" role="log" tabindex="0" :aria-label="t('messages.neo_title')">
       <div class="bubble in neo-first">
+        <p class="bubble-from">{{ t("messages.neo_title") }}</p>
         <p class="bubble-text">{{ t("messages.neo_first") }}</p>
         <ul class="neo-examples">
           <li v-for="example in NEO_EXAMPLES" :key="example">{{ t(example) }}</li>
@@ -80,11 +93,13 @@ onMounted(() => {
       <div
         v-for="line in neo.lines.value"
         :key="line.id"
-        class="bubble"
+        class="bubble copysource"
+        tabindex="0"
         :class="line.sender === 'user' ? 'out' : 'in'"
         :data-id="line.id"
+        v-on="copy.on.value"
       >
-        <p v-if="line.by" class="bubble-from">{{ line.by }}</p>
+        <p v-if="line.sender !== 'user'" class="bubble-from">{{ line.by || t("messages.neo_title") }}</p>
         <p class="bubble-text neo-text">{{ neoLineText(line) }}</p>
         <p class="bubble-meta muted">
           <span :title="dateTimeText(line.at)">{{ clockText(line.at) }}</span>
@@ -100,9 +115,11 @@ onMounted(() => {
         </p>
       </div>
       <div v-if="neo.full.value" class="bubble in neo-day">
+        <p class="bubble-from">{{ t("messages.neo_title") }}</p>
         <p class="bubble-text">{{ t("messages.neo_day") }}</p>
       </div>
     </div>
+    <CopyMenu v-if="copy.menu.value" :key="copy.key.value" v-bind="copy.menu.value" @close="copy.close()" />
     <RegisterLine v-if="neo.registration.value" :state="neo.registration.value" :label="t('messages.neo_label')" />
     <ComposeBar
       v-else

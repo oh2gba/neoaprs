@@ -1,4 +1,4 @@
-// The menu of a tab whose boxes fold: a right-click on the tab's page opens it at the pointer with Collapse all and
+// The menu of the Settings tab, whose boxes fold (SidePanel gives it to no other tab): a right-click on the tab's page opens it at the pointer with Collapse all and
 // Expand all for the boxes of that tab (the folding legends, `.groupfold`). A text field, a link, a picture and
 // selected text keep the usual menu, and so does a tab without a folding box. `on` are the page's listeners, `menu`
 // is what the owner gives FoldMenu, and `key` makes a reopened menu a new one.

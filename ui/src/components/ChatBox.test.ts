@@ -144,34 +144,45 @@ describe("ChatBox", () => {
     expect(lines.scrollTop).toBe(900);
   });
 
-  it("marks Connected after a read went well and Not connected while trying or failing, in one cell kept in every state", async () => {
+  it("says Connected after a read went well and Not connected while trying or failing, as a plain word in one cell kept in every state", async () => {
     const wrapper = box();
-    const mark = () => wrapper.find(".chat-mark");
+    const mark = () => wrapper.find("button.chat-mark");
     const shown = () =>
       mark()
-        .findAll(".tag:not(.unseen)")
-        .map((tag) => tag.text());
+        .findAll("span:not(.unseen)")
+        .map((word) => word.text());
     expect(
       mark()
-        .findAll(".tag")
-        .map((tag) => tag.text()),
+        .findAll("span")
+        .map((word) => word.text()),
     ).toEqual(["Connected", "Not connected"]);
     expect(shown()).toEqual(["Connected"]);
-    expect(mark().attributes("aria-label")).toBe("Connected");
+    expect(mark().find(".tag").exists()).toBe(false);
     expect(mark().attributes("title")).toBeUndefined();
-    expect(mark().find(".tag-ok").exists()).toBe(true);
     for (const now of ["connecting", "offline"] as const) {
       await tell(daemon, { chatState: { state: now } });
       expect(shown()).toEqual(["Not connected"]);
-      expect(mark().find(".tag-neutral:not(.unseen)").exists()).toBe(true);
-      expect(mark().attributes("aria-label")).toBe("Not connected");
     }
     for (const now of ["off", "closed"] as const) {
       await tell(daemon, { chatState: { state: now } });
-      expect(shown()).toEqual([]);
-      expect(mark().findAll(".tag")).toHaveLength(2);
-      expect(mark().attributes("aria-label")).toBeUndefined();
+      expect(mark().classes()).toContain("unseen");
+      expect(mark().attributes("disabled")).toBeDefined();
+      expect(mark().findAll("span")).toHaveLength(2);
     }
+  });
+
+  it("opens on the word a dialog that names the server and says where the connection stands", async () => {
+    const wrapper = box();
+    const line = () => document.querySelector(".explaindialog .chat-link")?.textContent;
+    await wrapper.find("button.chat-mark").trigger("click");
+    expect(line()).toBe("Connected to neo.oh2gba.eu.");
+    await tell(daemon, { chatState: { state: "offline" } });
+    expect(line()).toBe("No answer from neo.oh2gba.eu. NeoAPRS keeps trying.");
+    await tell(daemon, { chatState: { state: "connecting" } });
+    expect(line()).toBe("Connecting to neo.oh2gba.eu…");
+    document.querySelector<HTMLElement>(".explaindialog button")?.click();
+    await nextTick();
+    expect(document.querySelector(".explaindialog")).toBeNull();
   });
 
   describe("the calls offered after an @", () => {

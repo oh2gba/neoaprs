@@ -45,7 +45,7 @@ describe("ConversationList", () => {
     expect(wrapper.text()).not.toContain("New message");
     expect(wrapper.findAll(".convlist-overheard input").map((i) => i.attributes("type"))).toEqual(["checkbox"]);
     expect(wrapper.find(".convlist-overheard .info-toggle").attributes("aria-label")).toBe("What overheard means");
-    expect(wrapper.find(".convlist-servicesfold .convlist-services button").text()).toBe("Write");
+    expect(wrapper.find(".convlist-services").exists()).toBe(false);
   });
 
   it("marks the selected row, and only that one", () => {
@@ -198,16 +198,10 @@ describe("ConversationList: the chats and the foot line", () => {
     ]);
   });
 
-  it("has the title Messages, the tab's (i) beside it, the count after them and the + at the end of the box's head", () => {
+  it("has the title Messages, the tab's (i) beside it and the + at the end of the box's head", () => {
     const head = list().find(".convlist > fieldset.convbox-main > legend");
-    expect([...head.element.children].map((child) => child.className.split(" ")[0])).toEqual([
-      "",
-      "infotip",
-      "boxcount",
-      "xbtn",
-    ]);
-    expect(head.find(".boxcount").text()).toMatch(/^\d+$/);
-    expect(head.find(".boxcount").attributes("aria-label")).toMatch(/^\d+ conversations?$/);
+    expect([...head.element.children].map((child) => child.className.split(" ")[0])).toEqual(["", "infotip", "xbtn"]);
+    expect(head.find(".boxcount").exists()).toBe(false);
     expect(cssRule(".convlist-head")).toMatch(/max-width:\s*calc\(100% - 48px\)/);
     expect(head.find("#convbox-main-title").text()).toBe("Messages");
     expect(head.find(".info-toggle").attributes("aria-label")).toBe("About messages");
@@ -230,15 +224,25 @@ describe("ConversationList: the chats and the foot line", () => {
   describe("Services", () => {
     beforeEach(() => localStorage.clear());
 
-    it("is folded at first and opens, which this browser remembers", async () => {
+    it("is folded at first and opens above its heading, which this browser remembers", async () => {
       const wrapper = list();
       const fold = wrapper.find<HTMLDetailsElement>("details.convlist-servicesfold");
       expect(fold.find("summary").text()).toBe("Services");
       expect(fold.element.open).toBe(false);
-      expect(fold.find(".convlist-services select").exists()).toBe(true);
+      expect(wrapper.find(".convlist-services").exists()).toBe(false);
       fold.element.open = true;
       await fold.trigger("toggle");
       expect(fold.element.open).toBe(true);
+      const main = wrapper.find("fieldset.convbox-main");
+      expect([...main.element.children].map((child) => child.className.split(" ")[0])).toEqual([
+        "boxhead",
+        "convs",
+        "convlist-overheard",
+        "convlist-services",
+        "disclosure",
+        "foot",
+      ]);
+      expect(wrapper.find(".convlist-services button").text()).toBe("Write");
       wrapper.unmount();
       expect(list().find<HTMLDetailsElement>("details.convlist-servicesfold").element.open).toBe(true);
     });
@@ -262,9 +266,8 @@ describe("ConversationList: the chats and the foot line", () => {
     expect(wrapper.emitted("clearChat")).toEqual([["CQ:1"]]);
   });
 
-  it("has the count at the left of the foot line and Delete all, which asks once more before it deletes", async () => {
+  it("has Delete all at the foot, which asks once more before it deletes", async () => {
     const wrapper = list({ fixed: [sked] });
-    expect(wrapper.find("legend .boxcount").text()).toBe("2");
     expect(wrapper.find(".convs-foot .footcount").exists()).toBe(false);
     const button = wrapper.find(".convs-foot .deleteall");
     expect(button.text()).toContain("Delete all");
@@ -278,7 +281,6 @@ describe("ConversationList: the chats and the foot line", () => {
   it("offers Delete all only while there is something to delete, a CQ line too", () => {
     const empty = list({ conversations: [], pinned: [cq(1)], fixed: [sked] });
     expect(empty.find(".convs-foot .deleteall").attributes("disabled")).toBeDefined();
-    expect(empty.find("legend .boxcount").text()).toBe("0");
     const lines = list({ conversations: [], pinned: [cq(1, { clearable: true })] });
     expect(lines.find(".convs-foot .deleteall").attributes("disabled")).toBeUndefined();
     const hidden = list({ conversations: [], overheardHidden: true });

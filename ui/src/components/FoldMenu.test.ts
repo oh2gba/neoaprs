@@ -1,5 +1,5 @@
-// A right-click on a tab with folding boxes offers Collapse all and Expand all for that tab's boxes; a text field
-// keeps its usual menu and a tab without a folding box has none.
+// A right-click on the Settings tab offers Collapse all and Expand all for its boxes; a text field keeps its usual
+// menu and no other tab has the menu.
 import "@/test/mockmap";
 import { flushPromises } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
@@ -40,6 +40,16 @@ describe("the menu of a tab with folding boxes", () => {
     item("expand")?.click();
     await flushPromises();
     expect(new Set(expanded(pane as HTMLElement))).toEqual(new Set(["true"]));
+  });
+
+  it("is the Settings tab's only: Repeating, with folding boxes too, keeps the usual menu", async () => {
+    const { wrapper } = await open();
+    await tabButton(wrapper, "Repeating")?.trigger("click");
+    const pane = document.querySelector<HTMLElement>("#pane-digipeater");
+    expect(folds(pane as HTMLElement).length).toBeGreaterThan(0);
+    expect(rightClick((pane as HTMLElement).querySelector("legend") as Element).defaultPrevented).toBe(false);
+    await flushPromises();
+    expect(document.querySelector(".foldmenu")).toBeNull();
   });
 
   it("opens in the app's window too, where the engine's own menu is kept to text", async () => {

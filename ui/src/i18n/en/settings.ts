@@ -277,6 +277,7 @@ export const settings = {
   "settings.digipeater.tip2":
     "Wide repeats WIDE2-1 and the later hops too. Leave it disabled unless your spot has poor coverage.",
   "settings.digipeater.off": "Disabled",
+  "settings.digipeater.on": "Enabled",
   "settings.digipeater.fillin": "Fill-in",
   "settings.digipeater.wide": "Wide",
 

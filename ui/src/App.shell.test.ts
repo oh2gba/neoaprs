@@ -36,7 +36,10 @@ describe("App", () => {
     socket.say({ type: "state", topic: "config", rev: 0, value: configValues() });
     await flushPromises();
     expect(wrapper.find(".appheader h1").text()).toBe("NeoAPRSbeta");
-    expect(wrapper.findAll(".appheader .headpills .tag").map((m) => m.text())).toEqual(["NeoAPRS", "Packet"]);
+    expect(wrapper.findAll(".appheader .headpills .tag:not(.headmail)").map((m) => m.text())).toEqual([
+      "NeoAPRS",
+      "Packet",
+    ]);
     expect(wrapper.find(".appheader").text()).not.toContain("OH2GBA");
     expect(wrapper.find(".appheader a").attributes("href")).toBe("https://neo.oh2gba.eu/");
     expect(wrapper.find(".panelfoot").exists()).toBe(false);
@@ -64,7 +67,10 @@ describe("App", () => {
     socket.say({ type: "state", topic: "radios", rev: 2, value: radiosValue(fmRow()) });
     await flushPromises();
     expect(mark().text()).toBe("Packet");
-    expect(wrapper.findAll(".appheader .headpills .tag").map((m) => m.text())).toEqual(["NeoAPRS", "Packet"]);
+    expect(wrapper.findAll(".appheader .headpills .tag:not(.headmail)").map((m) => m.text())).toEqual([
+      "NeoAPRS",
+      "Packet",
+    ]);
   });
 
   it("says Daemon: offline in orange when the socket closes, with the radio unknown meanwhile, and connects again", async () => {

@@ -10,7 +10,8 @@ export const SKED = "sked";
 export const NEO = "neo";
 
 /** The id of Neo's name where the page shows it: on its row in the list, or at the head of the conversation
- * when the list is not beside it (only one of them is drawn at a time). Help & feedback flashes it. */
+ * when the list is not beside it (only one of them is drawn at a time). Help & feedback flashes the box it is in
+ * (On the Internet), as a link to a setting flashes its group. */
 export const NEO_NAME_ID = "neo-name";
 
 /** The conversations fixed at the foot of the list, under the separator, in order. */

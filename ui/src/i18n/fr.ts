@@ -397,7 +397,6 @@ export const fr: Catalogue = {
   "messages.cq_what": "Chat pour tous",
   "messages.cq_label": "Une ligne pour CQ",
   "messages.cq_empty": "Aucune ligne pour CQ pour l'instant.",
-  "messages.count": { one: "{n} conversation", other: "{n} conversations" },
   "messages.delete_all": "Tout supprimer",
   "messages.delete_all_sure": "Vraiment tout supprimer ?",
   "messages.delete_conversation": "Supprimer la conversation avec {call}",
@@ -658,6 +657,7 @@ export const fr: Catalogue = {
   "skeds.frequency_other": "Autre",
   "skeds.dial": "Fréquence affichée",
   "skeds.chat_title": "Sked",
+  "skeds.chat_box": "Discussion",
   "skeds.chat_what": "Chat des opérateurs NeoAPRS par Internet, pour convenir d'essais",
   "skeds.chat_label": "Une ligne pour Sked",
   "skeds.chat_send": "Envoyer",
@@ -665,6 +665,10 @@ export const fr: Catalogue = {
   "skeds.chat_closed": "Sked est fermé.",
   "skeds.chat_connected": "Connecté",
   "skeds.chat_offline": "Non connecté",
+  "skeds.link_ok": "Connecté à {host}.",
+  "skeds.link_connecting": "Connexion à {host}…",
+  "skeds.link_offline": "Pas de réponse de {host}. NeoAPRS réessaie.",
+  "skeds.link_label": "À propos de la connexion",
   "skeds.chat_mentions": "Indicatifs dans Sked",
   "skeds.chat_popup": "Sked : {call}",
   "skeds.chat_popup_more": {
@@ -1867,6 +1871,7 @@ export const fr: Catalogue = {
   "settings.digipeater.tip2":
     "Large répète aussi WIDE2-1 et les sauts suivants. Laissez-le désactivé sauf si votre endroit est mal couvert.",
   "settings.digipeater.off": "Désactivé",
+  "settings.digipeater.on": "Activé",
   "settings.digipeater.fillin": "Proximité",
   "settings.digipeater.wide": "Large",
 

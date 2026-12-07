@@ -289,6 +289,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip2":
     "Wide herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
   "settings.digipeater.off": "Uit",
+  "settings.digipeater.on": "Aan",
   "settings.digipeater.fillin": "Fill-in",
   "settings.digipeater.wide": "Wide",
 

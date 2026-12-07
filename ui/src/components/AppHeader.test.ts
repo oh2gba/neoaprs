@@ -57,7 +57,7 @@ describe("AppHeader", () => {
     expect(wrapper.find(".call").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("OH2GBA");
     expect(wrapper.text()).not.toMatch(/radio|daemon|update|v\d/i);
-    expect(wrapper.find(".headpills").exists()).toBe(false);
+    expect(wrapper.findAll(".headpills > :not(.headmail)")).toHaveLength(0);
     expect(wrapper.find(".status").exists()).toBe(false);
     expect(wrapper.find(".version").exists()).toBe(false);
     expect(wrapper.find(".update").exists()).toBe(false);
@@ -69,7 +69,7 @@ describe("AppHeader", () => {
     expect(mail.text()).toContain("2");
     expect(mail.attributes("title")).toBe("2 messages not seen yet: open the messages");
     expect(mail.find(".sr-only").text()).toBe("2 messages not seen yet");
-    expect(mail.element.parentElement).toBe(wrapper.element);
+    expect(mail.element.parentElement).toBe(wrapper.find(".headpills").element);
     await mail.trigger("click");
     expect(wrapper.emitted("messages")).toHaveLength(1);
   });
@@ -104,8 +104,12 @@ describe("AppHeader", () => {
     }
   });
 
-  it("puts the badge at the right of the line, away from the title", () => {
-    expect(cssRule(".headmail.badge")).toMatch(/margin:\s*0 0 0 auto/);
+  it("puts the count first in the marks' row, which stands at the right of the line, away from the title", () => {
+    const row = header({ unread: 2 }).find(".headpills");
+    expect(row.element.lastElementChild?.classList.contains("headmail")).toBe(true);
+    expect(cssRule(".headmail.badge")).toMatch(/order:\s*-1/);
+    expect(cssRule(".headpills")).toMatch(/justify-content:\s*flex-end/);
+    expect(cssRule(".headmail.badge")).toMatch(/margin:\s*0/);
   });
 
   it('shows a button "no call set" on the warn plate while the call is empty, and a click asks for the setup guide', async () => {
@@ -129,18 +133,18 @@ describe("AppHeader", () => {
       unread: 2,
       pills: pills({ "station/transmit": "false", "gps/source": "gpsd" }, null, igateState()),
     });
-    const marks = wrapper.findAll(".headpills .tag");
+    const marks = wrapper.findAll(".headpills .tag:not(.headmail)");
     expect(marks.map((m) => m.text())).toEqual(["GPS", "Internet"]);
     expect(marks.every((m) => m.element.tagName === "BUTTON" && m.classes().includes("tag"))).toBe(true);
     expect(marks.every((m) => (m.attributes("title") ?? "") !== "")).toBe(true);
-    expect(wrapper.find(".headpills").element.nextElementSibling?.classList.contains("headmail")).toBe(true);
+    expect(wrapper.find(".headpills").element.lastElementChild?.classList.contains("headmail")).toBe(true);
     expect(wrapper.find(".headpills").element.previousElementSibling?.classList.contains("headmasterclass")).toBe(true);
   });
 
   it("shows the Daemon mark as a mark that says and does not open, and the Radio mark as a button that opens Settings → Radio with its group flashed", async () => {
     const link = { connection: "closed", now: 0, inApp: false, radios: [], told: false } as const;
     const wrapper = header({ pills: headerPills({}, null, null, null, link) });
-    const [daemon, radio] = wrapper.findAll(".headpills .tag");
+    const [daemon, radio] = wrapper.findAll(".headpills .tag:not(.headmail)");
     expect([
       daemon?.element.tagName,
       daemon?.text(),
@@ -157,7 +161,7 @@ describe("AppHeader", () => {
   it("has no RX only mark, and the others as they are: Beacon off neutral whatever RX only is, Internet info, GPS ok with a fix and warn without", () => {
     for (const transmit of ["false", "true"]) {
       const off = header({ pills: pills({ "station/transmit": transmit, "beacon/interval_min": "0" }) }).findAll(
-        ".headpills .tag",
+        ".headpills .tag:not(.headmail)",
       );
       expect(off.map((m) => m.text())).toEqual(["Beacon off"]);
       expect(off[0]?.classes()).toContain("tag-neutral");
@@ -167,7 +171,7 @@ describe("AppHeader", () => {
         .find(".rxonly")
         .exists(),
     ).toBe(false);
-    const net = header({ pills: pills({}, null, igateState()) }).findAll(".headpills .tag");
+    const net = header({ pills: pills({}, null, igateState()) }).findAll(".headpills .tag:not(.headmail)");
     expect(net.map((m) => [m.text(), m.classes().includes("tag-info")])).toEqual([["Internet", true]]);
     const fix = header({ pills: pills({ "gps/source": "gpsd" }, gpsState({ state: "fix" })) }).find(
       ".headpills .pill-gps",
@@ -177,12 +181,12 @@ describe("AppHeader", () => {
       ".headpills .pill-gps",
     );
     expect(none.classes()).toContain("tag-warn");
-    expect(header({ pills: [] }).find(".headpills").exists()).toBe(false);
+    expect(header({ pills: [] }).findAll(".headpills > :not(.headmail)")).toHaveLength(0);
   });
 
   it("opens the place where a mark is set when it is clicked, and says the control to flash: Settings for Internet, the My station tab for GPS", async () => {
     const wrapper = header({ pills: pills({ "station/transmit": "false", "gps/source": "gpsd" }, null, igateState()) });
-    for (const mark of wrapper.findAll(".headpills .tag")) await mark.trigger("click");
+    for (const mark of wrapper.findAll(".headpills .tag:not(.headmail)")) await mark.trigger("click");
     expect(wrapper.emitted("open")).toEqual([
       ["beacon", "set-gps-source"],
       ["settings", "set-igate-enabled"],
@@ -221,7 +225,7 @@ describe("AppHeader", () => {
       return -parseFloat(four[side === "left" ? 3 : 1] ?? "0");
     };
     const gap = parseFloat(/gap:\s*(\d+)px/.exec(cssRule(".size-phone .appheader"))?.[1] ?? "0");
-    expect(cssRule(".appheader .headmail ~ .headhelp")).toMatch(/margin-left:\s*0/);
+    expect(cssRule(".appheader .headpills ~ .headhelp")).toMatch(/margin-left:\s*0/);
     expect(cssRule(".appheader .rxswitch ~ .headhelp")).toMatch(/margin-left:\s*0/);
     expect(cssRule(".appheader .headword ~ .rxswitch")).toBe("");
     expect(mediaRule("(pointer: coarse)", ".headword::after")).toMatch(/inset:\s*-12px 0;?/);
@@ -241,10 +245,11 @@ describe("AppHeader", () => {
     expect(wrapper.find(".appheader").element.lastElementChild?.classList.contains("headhelp")).toBe(true);
     // (the switch's spoken state stands just before it)
     const before = button.element.previousElementSibling?.previousElementSibling;
-    expect(before?.classList.contains("headmail")).toBe(true);
+    expect(before?.classList.contains("headpills")).toBe(true);
+    expect(before?.lastElementChild?.classList.contains("headmail")).toBe(true);
     expect(wrapper.find(".headpills #rx-switch").exists()).toBe(false);
     expect(cssRule(".rxswitch")).toMatch(/flex:\s*none/);
-    expect(cssRule(".headmail ~ .rxswitch")).toMatch(/margin-left:\s*6px/);
+    expect(cssRule(".headpills ~ .rxswitch")).toMatch(/margin-left:\s*6px/);
     expect(mediaRule("(pointer: coarse)", ".rxswitch::after")).toContain("inset");
     await button.trigger("click");
     expect(wrapper.emitted("transmit")).toEqual([[false]]);
@@ -288,7 +293,7 @@ describe("AppHeader", () => {
     expect(help.element.parentElement).toBe(wrapper.element);
     expect(help.element.previousElementSibling?.id).toBe("rx-switch");
     expect(help.element.nextElementSibling).toBeNull();
-    expect(header({ unread: 2 }).get(".headhelp").element.previousElementSibling?.classList.contains("headmail")).toBe(
+    expect(header({ unread: 2 }).get(".headhelp").element.previousElementSibling?.classList.contains("headpills")).toBe(
       true,
     );
     await help.trigger("click");
@@ -438,7 +443,7 @@ describe("the marks on a narrow row", () => {
         ? room - words * word
         : this.classList.contains("headword")
           ? word
-          : this.classList.contains("tag")
+          : this.classList.contains("tag") && !this.classList.contains("headmail")
             ? 80
             : 0;
       return { width, height: 32, top: 0, left: 0, right: width, bottom: 32, x: 0, y: 0, toJSON: () => ({}) };

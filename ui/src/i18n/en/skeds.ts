@@ -6,6 +6,7 @@ export const skeds = {
   "skeds.frequency_other": "Other",
   "skeds.dial": "Dial",
   "skeds.chat_title": "Sked",
+  "skeds.chat_box": "Chat",
   "skeds.chat_what": "Chat of NeoAPRS operators over the Internet, to arrange tests",
   "skeds.chat_label": "A line for Sked",
   "skeds.chat_send": "Send",
@@ -13,6 +14,10 @@ export const skeds = {
   "skeds.chat_closed": "Sked is closed.",
   "skeds.chat_connected": "Connected",
   "skeds.chat_offline": "Not connected",
+  "skeds.link_ok": "Connected to {host}.",
+  "skeds.link_connecting": "Connecting to {host}…",
+  "skeds.link_offline": "No answer from {host}. NeoAPRS keeps trying.",
+  "skeds.link_label": "About the connection",
   "skeds.chat_mentions": "Calls in Sked",
   "skeds.chat_popup": "Sked: {call}",
   "skeds.chat_popup_more": {

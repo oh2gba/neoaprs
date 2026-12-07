@@ -10,24 +10,25 @@ fieldset {
   border: 2px solid var(--border);
   border-radius: var(--radius-box);
 }
+/* as wide as its words in every browser: WebKit stretches the legend of a flex box over the whole line */
 legend {
+  align-self: flex-start;
+  width: fit-content;
   padding: 0 6px;
   font-weight: 600;
 }
-/* a box's legend: the title, the tab's (i) beside it, then the count (.boxcount); `boxhead-end` is an action at the
-   right end on the box's line (Messages' +), which it covers as the legend does (its box is `position: relative`) */
+/* a box's legend: the title, the tab's (i) beside it, then the count (.boxcount) and last, where the box has one, its
+   action (`boxhead-end`, Messages' +): part of the legend, so the box's line runs whole from it to the corner */
 .boxhead {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .boxhead-end {
-  position: absolute;
-  right: 8px;
-  background: var(--panel);
+  flex: none;
 }
 /* the count of what is in a box, in its head after the title and its (i): every box's the same, growing to the
-   right into the free room of the line, so that nothing moves; the right end of a head is for an action only */
+   right into the free room of the line, so that nothing moves */
 .boxcount {
   min-width: 0;
   overflow: hidden;

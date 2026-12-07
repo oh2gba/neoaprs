@@ -7,7 +7,7 @@
 // remembered width that is too large is shown clamped. Tab contents stay mounted so that filters
 // and scroll positions survive, and the unsent texts of its boxes survive folding (useDrafts). By
 // page size (lib/layout.ts): a tablet has a CSS width and a fold button; a phone has neither and its
-// tab bar starts with a Map button, so the map and the open tab take turns (`view`). A right-click on a tab with folding boxes opens FoldMenu (Collapse all, Expand all).
+// tab bar starts with a Map button, so the map and the open tab take turns (`view`). A right-click on the Settings tab opens FoldMenu (Collapse all, Expand all).
 import TagMark from "@/components/TagMark.vue";
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import FoldMenu from "@/components/FoldMenu.vue";
@@ -287,7 +287,7 @@ function nudge(event: KeyboardEvent): void {
           class="pane"
           role="tabpanel"
           :aria-labelledby="`tab-${id}`"
-          v-on="foldMenu.on"
+          v-on="id === 'settings' ? foldMenu.on : {}"
         >
           <slot :name="id"></slot>
         </div>

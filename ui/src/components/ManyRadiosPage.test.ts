@@ -813,11 +813,11 @@ describe("the Digipeater group (the Repeating tab) of a station of several radio
         .map((i) => [i.attributes("id"), i.element.tagName]),
     ).toEqual([
       ["set-radio-1-digipeat", "SELECT"],
-      ["set-radio-2-digipeat", "INPUT"],
+      ["set-radio-2-digipeat", "SELECT"],
       ["set-radio-3-digipeat", "SELECT"],
-      ["set-radio-4-digipeat", "INPUT"],
+      ["set-radio-4-digipeat", "SELECT"],
       ["set-radio-5-digipeat", "SELECT"],
-      ["set-radio-6-digipeat", "INPUT"],
+      ["set-radio-6-digipeat", "SELECT"],
     ]);
     expect(digi(wrapper)?.findAll(".statusfold")).toHaveLength(0);
   });

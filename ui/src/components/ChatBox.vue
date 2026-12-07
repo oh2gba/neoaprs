@@ -1,24 +1,26 @@
 <script setup lang="ts">
 // The conversation Sked of the Messages tab: the Internet chat of NeoAPRS's stations (useChat, held
 // by the shell). A head as a conversation's (the back arrow on a narrow page, the name, and whether
-// the chat reaches the server, both words in one cell so that the head keeps its size), the box Tests of
-// the test board (SkedTests, not while the board is off), the lines (ChatLog) and the line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its
+// the chat reaches the server: a plain word, both words in one cell so that the head keeps its size, which opens
+// a dialog that names the server and says where the connection stands), the box Tests of
+// the test board (SkedTests, not while the board is off), the lines in the box Chat (ChatLog) and the line to write with Send (ComposeBar inline: Enter sends, an IME's Enter is its
 // own). The one quiet line above the input is kept, empty or not, so that a closed chat moves nothing.
 // Without a call the line is off. An @ typed at the start or after a space offers the calls of the
 // lines (lib/mention.ts) over the lines above. While the server takes lines only from approved installations
 // and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
 import { computed, nextTick, onMounted, ref } from "vue";
 import ChatLog from "@/components/ChatLog.vue";
+import ExplainDialog from "@/components/ExplainDialog.vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import RegisterLine from "@/components/RegisterLine.vue";
 import SkedTests from "@/components/SkedTests.vue";
-import TagMark from "@/components/TagMark.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useFieldId } from "@/composables/useFieldId";
 import { useSocketOpen } from "@/composables/useInFlight";
 import { t } from "@/i18n";
 import { chatText, mayPostAs } from "@/lib/chat";
 import { leftTitle } from "@/lib/compose";
+import { PROJECT_URL } from "@/lib/links";
 import { confirms } from "@/lib/ime";
 import { mentionAt, mentionCalls, putMention, type Mention } from "@/lib/mention";
 import { characters, leftOf, type TextLimit, typedInto } from "@/lib/textlimit";
@@ -35,6 +37,14 @@ const field = ref<HTMLInputElement | null>(null);
 const limit: TextLimit = { max: LIMITS.chat.textMax, measure: characters, kind: "characters" };
 const left = computed(() => leftOf(chat.draft.value, limit));
 const state = computed(() => chat.state.value);
+/** The word in the head opens a dialog that names the server and says where the connection stands. */
+const markButton = ref<HTMLButtonElement | null>(null);
+const linkOpen = ref(false);
+const linkLine = computed(() => {
+  const host = new URL(PROJECT_URL).host;
+  if (state.value === "ok") return t("skeds.link_ok", { host });
+  return t(state.value === "connecting" ? "skeds.link_connecting" : "skeds.link_offline", { host });
+});
 const board = computed(() => skeds.value !== null && skeds.value.state !== "off");
 const usable = computed(() => mayPostAs(call.value) && state.value !== "off" && state.value !== "closed");
 const ready = computed(
@@ -123,26 +133,34 @@ onMounted(() => {
       </button>
       <h3 class="convo-title named">{{ t("skeds.chat_title") }}</h3>
       <p class="convo-what">{{ t("skeds.chat_what") }}</p>
-      <span
+      <button
+        ref="markButton"
+        type="button"
         class="chat-mark"
-        role="status"
-        :aria-label="
-          chat.mark.value ? t(chat.mark.value === 'ok' ? 'skeds.chat_connected' : 'skeds.chat_offline') : undefined
-        "
+        :class="{ unseen: chat.mark.value === null }"
+        :disabled="chat.mark.value === null"
+        :aria-label="chat.mark.value ? t('skeds.link_label') : undefined"
+        @click="linkOpen = true"
       >
-        <TagMark tone="ok" :class="{ unseen: chat.mark.value !== 'ok' }">{{ t("skeds.chat_connected") }}</TagMark>
-        <TagMark tone="neutral" :class="{ unseen: chat.mark.value !== 'offline' }">{{
-          t("skeds.chat_offline")
-        }}</TagMark>
-      </span>
+        <span :class="{ unseen: chat.mark.value !== 'ok' }">{{ t("skeds.chat_connected") }}</span>
+        <span :class="{ unseen: chat.mark.value !== 'offline' }">{{ t("skeds.chat_offline") }}</span>
+      </button>
+      <Teleport v-if="linkOpen" to="body">
+        <ExplainDialog :title="t('skeds.chat_title')" :opener="markButton" @close="linkOpen = false">
+          <p class="chat-link">{{ linkLine }}</p>
+        </ExplainDialog>
+      </Teleport>
     </header>
     <SkedTests v-if="board" />
-    <ChatLog
-      ref="log"
-      :lines="chat.lines.value"
-      :label="t('skeds.chat_title')"
-      :empty="state === 'ok' || state === 'closed' ? t('skeds.chat_empty') : null"
-    />
+    <fieldset class="chatbox-lines">
+      <legend>{{ t("skeds.chat_box") }}</legend>
+      <ChatLog
+        ref="log"
+        :lines="chat.lines.value"
+        :label="t('skeds.chat_title')"
+        :empty="state === 'ok' || state === 'closed' ? t('skeds.chat_empty') : null"
+      />
+    </fieldset>
     <p class="chat-state muted">{{ state === "closed" ? t("skeds.chat_closed") : "" }}</p>
     <RegisterLine v-if="chat.registration.value" :state="chat.registration.value" :label="t('skeds.chat_label')" />
     <ComposeBar

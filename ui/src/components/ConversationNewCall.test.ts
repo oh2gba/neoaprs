@@ -118,11 +118,12 @@ describe("the + of the conversation list", () => {
   });
 
   it("has no field of its own in the head: Services stays as it is while the dialog is open", async () => {
+    localStorage.setItem("NeoAPRS.settings.fold.messages-services", "open");
     const wrapper = list();
     await wrapper.find("button.convlist-add").trigger("click");
     expect(wrapper.find(".convlist-head #msg-new-call").exists()).toBe(false);
     expect(wrapper.find(".convlist-head form").exists()).toBe(false);
-    const services = wrapper.find(".convlist-servicesfold .convlist-services");
+    const services = wrapper.find(".convbox-main > .convlist-services");
     expect([services.exists(), services.classes("held"), services.attributes("inert")]).toEqual([
       true,
       false,

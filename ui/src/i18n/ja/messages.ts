@@ -35,7 +35,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.cq_what": "みんなのチャット",
   "messages.cq_label": "CQへの一行",
   "messages.cq_empty": "CQへの行はまだありません。",
-  "messages.count": { other: "会話{n}件" },
   "messages.delete_all": "すべて削除",
   "messages.delete_all_sure": "本当にすべて削除しますか?",
   "messages.delete_conversation": "{call}との会話を削除",

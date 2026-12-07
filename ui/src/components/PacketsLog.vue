@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The packets, newest last and followed to the end unless scrolled up (useToNewest), as lines (PacketLines): each in its parts, or with Show raw (remembered
-// on this device) as the raw text. A filter box narrows the list; the filter text is shared with the
+// on this device) as the raw text. A filter box narrows the list (what is typed on the tab goes to it,
+// useTypeToSearch); the filter text is shared with the
 // Packets card (usePacketFilter). Columns chooses the columns shown (PacketColumns) and a column's edge
 // in the head sets its width; both are remembered on this device. The layout follows the width of the
 // tab itself: a table when wide enough, else one block per packet. Nothing sorts it. Two group boxes:
@@ -10,6 +11,7 @@
 import { computed, ref, useId } from "vue";
 import { useElementWidth } from "@/composables/useElementWidth";
 import { useToNewest } from "@/composables/useToNewest";
+import { useTypeToSearch } from "@/composables/useTypeToSearch";
 import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { t } from "@/i18n";
 import PacketColumns from "@/components/PacketColumns.vue";
@@ -51,6 +53,9 @@ const rows = computed(() => {
 const scroll = ref<HTMLElement | null>(null);
 useToNewest(scroll, rows, { keepReading: true, rows: () => scroll.value?.querySelector("tbody") ?? null });
 const count = computed(() => t("packets.count", { shown: rows.value.length, n: props.packets.size }));
+/** What is typed on the tab goes to the filter; a card on the map leaves the keys alone. */
+const search = ref<HTMLInputElement | null>(null);
+useTypeToSearch(search, () => !props.inCard);
 </script>
 
 <template>
@@ -66,6 +71,7 @@ const count = computed(() => t("packets.count", { shown: rows.value.length, n: p
       </legend>
       <div class="toolbar">
         <input
+          ref="search"
           v-model="filter"
           class="input grow"
           type="search"

@@ -280,6 +280,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip2":
     "Amplo repete também WIDE2-1 e os saltos seguintes. Deixe desativado, a menos que o seu local tenha cobertura fraca.",
   "settings.digipeater.off": "Desativado",
+  "settings.digipeater.on": "Ativado",
   "settings.digipeater.fillin": "Preenchimento",
   "settings.digipeater.wide": "Amplo",
 

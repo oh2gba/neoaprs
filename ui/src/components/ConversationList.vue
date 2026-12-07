@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // The Messages tab's conversation list, in two group boxes. The box Messages has in its legend the
-// tab's (i), the count of conversations and at its right end the + that asks for the call and the radio of a new conversation (NewMessageDialog);
+// tab's (i) and at its right end the + that asks for the call and the radio of a new conversation (NewMessageDialog);
 // in it the pinned chats (`pinned`, the CQ chat of each radio that can send), a line, the
-// conversations newest first, Show overheard, Services folded (MessageServices, closed until opened,
-// remembered by this browser) and the foot line with Delete all at its right (pressed twice, as
+// conversations newest first, Show overheard, Services (MessageServices, which opens above its heading so that the heading stays in
+// place; closed until opened, remembered by this browser) and the foot line with Delete all at its right (pressed twice, as
 // Forget all on the Stations tab). The box On the Internet holds the chats fixed at the
 // foot (`fixed`: Sked and Neo, lib/chats.ts FIXED_BOTTOM), which stay in sight. Where cards may be
 // made (`cards`) a row dragged onto the map is a card there (useDragToMap.ts), and so is one
@@ -140,9 +140,6 @@ function remove(call: string): void {
           <span class="info-line">{{ t("messages.about1") }}</span>
           <span class="info-line">{{ t("messages.about2") }}</span>
         </InfoTip>
-        <span class="boxcount" :aria-label="t('messages.count', { n: conversations.length })">{{
-          conversations.length
-        }}</span>
         <IconButton kind="add" class="boxhead-end convlist-add" :label="t('messages.new_label')" @click="add" />
       </legend>
       <ul class="convs">
@@ -230,14 +227,13 @@ function remove(call: string): void {
         >
         <InfoTip :label="t('messages.overheard_help_label')">{{ t("messages.overheard_help") }}</InfoTip>
       </div>
+      <MessageServices v-if="servicesOpen" @write="(to, text) => emit('write', to, text)" />
       <DisclosureBox
         class="convlist-servicesfold"
         :title="t('messages.services')"
         :open="servicesOpen"
         @folded="servicesOpen = $event"
-      >
-        <MessageServices @write="(to, text) => emit('write', to, text)" />
-      </DisclosureBox>
+      />
       <div class="foot footbar convs-foot muted">
         <span class="footaction">
           <button
@@ -269,10 +265,7 @@ function remove(call: string): void {
             @click="choose($event, c.id)"
             @keydown.enter="cardKey($event, c.id)"
           >
-            <span
-              :id="c.id === NEO ? NEO_NAME_ID : undefined"
-              class="conv-call"
-              :class="{ 'attend-self': c.id === NEO }"
+            <span :id="c.id === NEO ? NEO_NAME_ID : undefined" class="conv-call"
               >{{ c.name
               }}<TagMark v-if="c.radio !== null" class="conv-radio" tone="outline">{{ c.radio }}</TagMark></span
             >

@@ -271,6 +271,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip2":
     "ワイドはWIDE2-1とその先のホップも中継します。電波の届きにくい場所でない限り、無効のままにしてください。",
   "settings.digipeater.off": "無効",
+  "settings.digipeater.on": "有効",
   "settings.digipeater.fillin": "フィルイン",
   "settings.digipeater.wide": "ワイド",
 

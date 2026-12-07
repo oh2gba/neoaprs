@@ -283,6 +283,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.digipeater.tip2":
     "Ampio ripete anche WIDE2-1 e i salti successivi. Lascialo disattivato a meno che il tuo posto non abbia scarsa copertura.",
   "settings.digipeater.off": "Disattivato",
+  "settings.digipeater.on": "Attivato",
   "settings.digipeater.fillin": "Riempimento",
   "settings.digipeater.wide": "Ampio",
 

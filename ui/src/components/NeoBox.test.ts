@@ -72,14 +72,15 @@ describe("NeoBox", () => {
     expect(bubbles[1]?.find(".msg-state").exists()).toBe(false);
   });
 
-  it("names the project's owner over a line he wrote himself, as an overheard message's sender, and Neo's own by none", async () => {
+  it("names who wrote each line at the left: Neo, or the project's owner over one he wrote himself", async () => {
     const wrapper = box();
     await tell(daemon, {
       neoState: state([user(1, "done"), neo(2), neo(3, { text: "I will look at it tonight.", by: "OH2GBA" })]),
     });
     const bubbles = wrapper.findAll(".bubble.in:not(.neo-first)");
-    expect(bubbles.map((b) => b.find(".bubble-from").exists())).toEqual([false, true]);
-    expect(bubbles[1]?.find(".bubble-from").text()).toBe("OH2GBA");
+    expect(bubbles.map((b) => b.find(".bubble-from").text())).toEqual(["Neo", "OH2GBA"]);
+    expect(wrapper.find(".bubble.neo-first .bubble-from").text()).toBe("Neo");
+    expect(wrapper.find(".bubble.out .bubble-from").exists()).toBe(false);
     expect(bubbles[1]?.find(".neo-text").text()).toBe("I will look at it tonight.");
   });
 
@@ -87,7 +88,16 @@ describe("NeoBox", () => {
     const wrapper = box();
     const { by: _, ...old } = neo(1);
     await tell(daemon, { neoState: state([old as NeoLineRow]) });
-    expect(wrapper.find(".bubble.in:not(.neo-first) .bubble-from").exists()).toBe(false);
+    expect(wrapper.find(".bubble.in:not(.neo-first) .bubble-from").text()).toBe("Neo");
+  });
+
+  it("copies a line's text by a right-click, and the owner's call of one he wrote", async () => {
+    const wrapper = box();
+    await tell(daemon, { neoState: state([user(1, "done"), neo(2, { text: "Noted.", by: "OH2GBA" })]) });
+    await wrapper.find(".bubble.out").trigger("contextmenu");
+    expect(wrapper.findAll('[role="menuitem"]')).toHaveLength(1);
+    await wrapper.find(".bubble.in:not(.neo-first)").trigger("contextmenu");
+    expect(wrapper.findAll('[role="menuitem"]')).toHaveLength(2);
   });
 
   it("says a fixed line of Neo in the page's words", async () => {
@@ -108,7 +118,7 @@ describe("NeoBox", () => {
     await tell(daemon, {
       lastError: { cmd: "neo_say", key: null, code: "neo.day", params: {}, text: "", id: null, n: 1 },
     });
-    expect(wrapper.get(".bubble.in.neo-day").text()).toBe("That is all for today. Write again tomorrow.");
+    expect(wrapper.get(".bubble.in.neo-day .bubble-text").text()).toBe("That is all for today. Write again tomorrow.");
     expect(field(wrapper).element.value).toBe("One more");
   });
 

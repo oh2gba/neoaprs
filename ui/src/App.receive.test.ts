@@ -229,7 +229,7 @@ describe("App: the RX only switch", () => {
       const { wrapper, socket } = await open();
       await say(socket, 1, { "beacon/interval_min": beacon });
       const element = wrapper.find("#rx-switch").element;
-      const marks = () => wrapper.findAll(".appheader .headpills .tag").map((m) => m.text());
+      const marks = () => wrapper.findAll(".appheader .headpills .tag:not(.headmail)").map((m) => m.text());
       const before = marks();
       expect(before.includes("Beacon off"), beacon).toBe(beacon === "0");
       await press(wrapper);
@@ -283,13 +283,13 @@ describe("App: RX only elsewhere on the page", () => {
     await say(socket, 1, { "gps/source": "gpsd" });
     socket.say({ type: "state", topic: "gps", rev: 1, value: gpsState({ state: "no_fix" }) });
     await flushPromises();
-    const marks = wrapper.findAll(".appheader .headpills .tag");
+    const marks = wrapper.findAll(".appheader .headpills .tag:not(.headmail)");
     expect(marks.map((m) => m.text())).toEqual(["NeoAPRS", "Packet", "GPS", "Internet"]);
     expect(marks[2]?.classes()).toContain("tag-warn");
     socket.say({ type: "state", topic: "gps", rev: 2, value: gpsState({ state: "fix" }) });
     await flushPromises();
     expect(wrapper.find(".appheader .pill-gps").classes()).toContain("tag-ok");
-    expect(wrapper.find(".appheader .headpills").element.nextElementSibling?.classList.contains("headmail")).toBe(true);
+    expect(wrapper.find(".appheader .headpills").element.lastElementChild?.classList.contains("headmail")).toBe(true);
   });
 
   it("greys the beacon's fields as with Beacon Off and turns every button that sends off with the title RX only: nothing is sent", async () => {

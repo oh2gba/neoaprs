@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The group box over the Stations table that narrows it: the filter box (Esc clears it; when
-// empty Esc goes on to close the newest card), the tickboxes "hide timed out", "direct only"
+// empty Esc goes on to close the newest card; what is typed anywhere on the page while the
+// box is in sight goes to it, useTypeToSearch), the tickboxes "hide timed out", "direct only"
 // and "heard by radio only" (shown once an internet-only station has been received), and
 // "On map for" [3 h], the daemon's setting for how long a station stays on the map, changed at
 // once with an Undo. Text and tickboxes belong to the table (StationsTable); the slot `info` puts the tab's (i)
 // beside the box's title.
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import { useTypeToSearch } from "@/composables/useTypeToSearch";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
 import { STATION_HOURS_KEY, stationHours } from "@/lib/aging";
@@ -33,6 +35,9 @@ function chooseHours(event: Event): void {
   settings.change({ [STATION_HOURS_KEY]: (event.target as HTMLSelectElement).value });
 }
 
+const box = ref<HTMLInputElement | null>(null);
+useTypeToSearch(box);
+
 function clearFilter(event: KeyboardEvent): void {
   if (filter.value === "") return;
   filter.value = "";
@@ -47,6 +52,7 @@ function clearFilter(event: KeyboardEvent): void {
     </legend>
     <div class="toolbar">
       <input
+        ref="box"
         v-model="filter"
         class="input filterbox"
         type="search"

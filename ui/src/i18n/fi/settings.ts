@@ -277,6 +277,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.tip2":
     "Laaja toistaa myös WIDE2-1:n ja sitä seuraavat hypyt. Pidä se pois käytöstä, ellei paikallasi ole heikko kuuluvuus.",
   "settings.digipeater.off": "Pois käytöstä",
+  "settings.digipeater.on": "Käytössä",
   "settings.digipeater.fillin": "Täydentävä",
   "settings.digipeater.wide": "Laaja",
 

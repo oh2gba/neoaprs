@@ -78,6 +78,8 @@ async function write(wrapper: VueWrapper): Promise<void> {
 }
 
 describe("Services in the Messages tab", () => {
+  beforeEach(() => localStorage.setItem("NeoAPRS.settings.fold.messages-services", "open"));
+
   it("opens the service's conversation with the start of the text in the box, the cursor after it", async () => {
     const daemon = fakeDaemon({ connected: true });
     const wrapper: VueWrapper = mount(MessagesPane, {

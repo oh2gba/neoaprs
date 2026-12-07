@@ -27,7 +27,10 @@ const switchFlashed = () => document.getElementById("rx-switch")?.classList.cont
 describe("the Daemon mark", () => {
   it("is in a browser, between Update and the radio", async () => {
     const { wrapper } = await open();
-    expect(wrapper.findAll(".appheader .headpills .tag").map((m) => m.text())).toEqual(["NeoAPRS", "Packet"]);
+    expect(wrapper.findAll(".appheader .headpills .tag:not(.headmail)").map((m) => m.text())).toEqual([
+      "NeoAPRS",
+      "Packet",
+    ]);
   });
 
   it("is not in the desktop app, whose window loads the page with the fragment #app; the radio's mark is", async () => {
@@ -47,12 +50,13 @@ describe("the Daemon mark", () => {
     const { wrapper, socket } = await open();
     await say(socket, 1, { [KEY]: "false", "beacon/interval_min": "0" });
     const header = wrapper.find(".appheader").element;
-    const mail = header.querySelector(".headmail");
+    const mail = header.querySelector(".headpills");
+    expect(mail?.lastElementChild?.classList.contains("headmail")).toBe(true);
     expect(header.lastElementChild?.classList.contains("headhelp")).toBe(true);
     expect(mail?.nextElementSibling?.nextElementSibling?.id).toBe("rx-switch");
     expect(mail?.nextElementSibling?.nextElementSibling?.nextElementSibling).toBe(header.lastElementChild);
     expect(header.querySelector("h1")?.nextElementSibling?.classList.contains("headmasterclass")).toBe(true);
-    expect(mail?.previousElementSibling?.classList.contains("headpills")).toBe(true);
+    expect(mail?.previousElementSibling?.classList.contains("headmasterclass")).toBe(true);
   });
 });
 
@@ -107,15 +111,14 @@ describe("a text that says RX only", () => {
 });
 
 describe("Help & feedback", () => {
-  it("opens Neo's conversation in Messages and flashes the name on Neo's row only, as a link to a setting flashes", async () => {
+  it("opens Neo's conversation in Messages and flashes the box Neo's row is in, as a link to a setting flashes its group", async () => {
     const { wrapper } = await open();
     await wrapper.get(".appheader .headhelp").trigger("click");
     expect(wrapper.find("[aria-selected='true']").text()).toContain("Messages");
     expect(wrapper.find(".neoconvo").exists()).toBe(true);
-    const name = () => document.getElementById("neo-name");
-    await vi.waitFor(() => expect(name()?.classList.contains("attend")).toBe(true));
-    expect(name()?.classList.contains("conv-call")).toBe(true);
-    expect(name()?.closest(".conv")?.getAttribute("data-call")).toBe("neo");
+    const box = () => document.getElementById("neo-name")?.closest("fieldset");
+    await vi.waitFor(() => expect(box()?.classList.contains("attend")).toBe(true));
+    expect(box()?.classList.contains("convbox-internet")).toBe(true);
     expect(document.querySelectorAll(".attend")).toHaveLength(1);
   });
 });
@@ -130,7 +133,7 @@ describe("a station with no radio, on a phone that opens the page by the code", 
     config.urls = ["http://192.168.1.20:7303/"];
     socket.say({ type: "state", topic: "config", rev: 1, value: config });
     await flushPromises();
-    expect(wrapper.findAll(".appheader .headpills .tag").map((m) => m.text())).toEqual(["NeoAPRS"]);
+    expect(wrapper.findAll(".appheader .headpills .tag:not(.headmail)").map((m) => m.text())).toEqual(["NeoAPRS"]);
     expect(wrapper.find(".appheader").text()).not.toContain("waiting");
     await tabButton(wrapper, "Settings")?.trigger("click");
     await flushPromises();

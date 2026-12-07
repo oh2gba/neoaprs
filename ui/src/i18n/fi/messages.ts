@@ -35,7 +35,6 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.cq_what": "Chat kaikille",
   "messages.cq_label": "Rivi CQ-chattiin",
   "messages.cq_empty": "CQ-chatissa ei ole vielä rivejä.",
-  "messages.count": { one: "{n} keskustelu", other: "{n} keskustelua" },
   "messages.delete_all": "Poista kaikki",
   "messages.delete_all_sure": "Poistetaanko kaikki varmasti?",
   "messages.delete_conversation": "Poista keskustelu asemalle {call}",

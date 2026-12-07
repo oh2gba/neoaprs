@@ -168,7 +168,6 @@ h4,
   height: var(--tag-h);
 }
 .appheader .headpills ~ .headhelp,
-.appheader .headmail ~ .headhelp,
 .appheader .rxswitch ~ .headhelp {
   margin-left: 0;
 }

@@ -52,6 +52,18 @@ describe("PacketsLog", () => {
     );
   });
 
+  it("takes what is typed on the tab into the filter, as the Stations tab does, but not in a card", () => {
+    const key = (): boolean => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }));
+    const card = mount(PacketsLog, { props: { packets, inCard: true }, attachTo: document.body });
+    key();
+    expect(document.activeElement).not.toBe(card.find("input[type='search']").element);
+    card.unmount();
+    const tab = mount(PacketsLog, { props: { packets }, attachTo: document.body });
+    key();
+    expect(document.activeElement).toBe(tab.find("input[type='search']").element);
+    tab.unmount();
+  });
+
   it("has the filter in a group box with the legend Filter, as the Stations tab has its filters", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
     const box = wrapper.find(".tablepane > fieldset.filters");
@@ -275,7 +287,7 @@ describe("PacketsLog", () => {
     expect(box.find(".scroll .packet-row").exists()).toBe(true);
     expect(wrapper.find(".foot").exists()).toBe(false);
     expect(box.attributes("aria-labelledby")).toBe(box.find("legend > span").attributes("id"));
-    expect(cssRule(".boxhead-end")).toMatch(/position:\s*absolute/);
+    expect(cssRule(".boxhead-end")).not.toMatch(/position:\s*absolute/);
     expect(cssRule(".tablepane fieldset.listbox")).toMatch(/position:\s*relative/);
   });
 

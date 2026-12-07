@@ -38,7 +38,7 @@
 .convbox-internet {
   flex: none;
 }
-/* the legend of Messages (.boxhead): the + at its right end, which the title, the (i) and the count leave free; the
+/* the legend of Messages (.boxhead): the + at its right end, which the title and the (i) leave free; the
    box starts lower by what the + is taller */
 .convlist .convbox-main {
   padding-top: 10px;
@@ -59,13 +59,19 @@
   color: var(--muted);
   font-size: 12px;
 }
+/* Services opens above its heading (ConversationList), which so stays where it is; its own body is empty */
 .convlist-servicesfold {
   flex: none;
+}
+.convlist-servicesfold > .disclosure-body {
+  display: none;
 }
 /* the select as wide as its longest entry, whichever is chosen; Write goes under it where the
    column is narrower */
 .convlist-services {
   display: flex;
+  flex: none;
+  padding-top: 6px;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
@@ -636,6 +642,20 @@
 }
 /* a chat (ChatBox, CqChat): its lines fill the conversation's room, ours tinted as our messages are;
    long words wrap */
+/* the lines of Sked in a group box of their own (ChatBox), as its tests are in one: it takes the height left and
+   the lines scroll inside it */
+.chatbox-lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 6px 10px 2px;
+  padding: 0 0 4px;
+}
+.chatbox-lines > .chat-lines {
+  padding: 4px 9px;
+}
 .chat-lines {
   display: flex;
   flex: 1;
@@ -693,10 +713,19 @@
    unseen, so that the head keeps its size in every state */
 .chat-mark {
   display: inline-grid;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
-.chat-mark > .tag {
+.chat-mark > span {
   grid-area: 1 / 1;
+  text-align: right;
 }
+.chat-mark.unseen,
 .chat-mark > .unseen {
   visibility: hidden;
 }
@@ -862,4 +891,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+/* the count of tests keeps two digits' room, so that the + after it stays where it is */
+.sked-tests > legend .boxcount {
+  min-width: 2ch;
 }

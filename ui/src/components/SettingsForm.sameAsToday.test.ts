@@ -181,7 +181,7 @@ describe("the header with the Packet radio alone", () => {
     const wrapper = mount(AppHeader, {
       props: { call: "OH2GBA", unread: 0, pills: headerPills(values, null, null, null, link) },
     });
-    return wrapper.findAll(".headpills .tag").map((m) => [
+    return wrapper.findAll(".headpills .tag:not(.headmail)").map((m) => [
       m.element.tagName,
       m.text(),
       m.attributes("title"),

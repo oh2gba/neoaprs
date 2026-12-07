@@ -9,6 +9,11 @@
   font: inherit;
   min-width: 0;
 }
+/* the entries of a dropdown in the page's own font, also where the browser draws the open list itself */
+option,
+optgroup {
+  font: inherit;
+}
 /* the grey text of an empty field (placeholder) in the muted word colour, readable on the field in both themes */
 .input::placeholder {
   color: var(--muted);

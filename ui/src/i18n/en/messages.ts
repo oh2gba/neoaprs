@@ -33,7 +33,6 @@ export const messages = {
   "messages.cq_what": "Chat for everyone",
   "messages.cq_label": "A line to CQ",
   "messages.cq_empty": "No line to CQ yet.",
-  "messages.count": { one: "{n} conversation", other: "{n} conversations" },
   "messages.delete_all": "Delete all",
   "messages.delete_all_sure": "Really delete all?",
   "messages.delete_conversation": "Delete the conversation with {call}",

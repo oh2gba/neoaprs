@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The top line: the title link and the Masterclass link beside it, the "no call set" button, the status
-// marks (lib/pills.ts, each a button that opens where it is set), the count of unseen messages (not on a
-// phone, whose tab bar always carries it on the Messages and Email tabs or More; its room is kept while
-// there are none, two digits wide, so that the marks do not move when it comes), the RX only switch and,
+// marks (lib/pills.ts, each a button that opens where it is set) with the count of unseen messages in their row,
+// drawn before them (not on a phone, whose tab bar always carries it on the Messages and Email tabs or More; its room is
+// kept while there are none, two digits wide, at the row's free side, so that nothing moves when it comes and no
+// gap shows), the RX only switch and,
 // last, Help & feedback (a button with the word, opening Neo's conversation in Messages); on a phone
 // those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`), and so they are wherever they
 // would cost a mark (`wordsFolded`). The switch never folds. The call and the version are shown in Settings,
@@ -81,7 +82,9 @@ function marksRoom(
     const drawn = [...header.querySelectorAll<HTMLElement>(":scope > .headword")];
     wordRoom.value = drawn.reduce((sum, word) => sum + word.getBoundingClientRect().width + between, 0);
   }
-  const room = line.getBoundingClientRect().width + 0.01 + (words.value ? wordRoom.value : 0);
+  const count = line.querySelector<HTMLElement>(":scope > .headmail");
+  const countRoom = count === null ? 0 : count.getBoundingClientRect().width + gap;
+  const room = line.getBoundingClientRect().width + 0.01 - countRoom + (words.value ? wordRoom.value : 0);
   const give = roomy.value && wordRoom.value > 0 && foldAway(marks, widths, room - wordRoom.value, gap).hidden.size > 0;
   if (give !== wordsFolded.value) wordsFolded.value = give;
   return room - (roomy.value && !give ? wordRoom.value : 0);
@@ -144,8 +147,8 @@ onBeforeUnmount(() => sizes?.disconnect());
     <button v-if="call === ''" type="button" class="nocall" :title="t('header.no_call_title')" @click="emit('setup')">
       <span class="nocall-text">{{ t("header.no_call") }}</span>
     </button>
-    <span v-if="pills?.length" ref="row" class="headpills">
-      <template v-for="pill in pills.filter((one) => !folded.has(one.id))" :key="pill.id">
+    <span v-if="pills?.length || size !== 'phone'" ref="row" class="headpills">
+      <template v-for="pill in (pills ?? []).filter((one) => !folded.has(one.id))" :key="pill.id">
         <DialMark
           v-if="pill.dials?.length"
           :pill="pill"
@@ -169,23 +172,23 @@ onBeforeUnmount(() => sizes?.disconnect());
           >{{ t(pill.text, pill.textValues) }}</TagMark
         >
       </template>
+      <TagMark
+        v-if="size !== 'phone'"
+        as="button"
+        class="badge headmail"
+        :class="{ 'headmail-off': unread === 0 }"
+        :title="unread > 0 ? t('header.unread_open', { n: unread }) : undefined"
+        :aria-hidden="unread === 0 || undefined"
+        :tabindex="unread === 0 ? -1 : undefined"
+        @click="unread > 0 && emit('messages')"
+      >
+        <MessageGlyph :size="16" />
+        <span class="twowords"
+          ><span>{{ unread }}</span
+          ><span class="twowords-off" aria-hidden="true">{{ COUNT_ROOM }}</span></span
+        ><span v-if="unread > 0" class="sr-only"> {{ unreadText(unread) }}</span>
+      </TagMark>
     </span>
-    <TagMark
-      v-if="size !== 'phone'"
-      as="button"
-      class="badge headmail"
-      :class="{ 'headmail-off': unread === 0 }"
-      :title="unread > 0 ? t('header.unread_open', { n: unread }) : undefined"
-      :aria-hidden="unread === 0 || undefined"
-      :tabindex="unread === 0 ? -1 : undefined"
-      @click="unread > 0 && emit('messages')"
-    >
-      <MessageGlyph :size="16" />
-      <span class="twowords"
-        ><span>{{ unread }}</span
-        ><span class="twowords-off" aria-hidden="true">{{ COUNT_ROOM }}</span></span
-      ><span v-if="unread > 0" class="sr-only"> {{ unreadText(unread) }}</span>
-    </TagMark>
     <RxSwitch
       v-if="rx"
       :rx="rx"

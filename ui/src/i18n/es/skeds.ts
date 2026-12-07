@@ -7,6 +7,7 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.frequency_other": "Otra",
   "skeds.dial": "Frecuencia del dial",
   "skeds.chat_title": "Sked",
+  "skeds.chat_box": "Chat",
   "skeds.chat_what": "Chat de los operadores de NeoAPRS por Internet, para acordar pruebas",
   "skeds.chat_label": "Una línea para Sked",
   "skeds.chat_send": "Enviar",
@@ -14,6 +15,10 @@ export const skeds: Record<keyof typeof source, Message> = {
   "skeds.chat_closed": "Sked está cerrado.",
   "skeds.chat_connected": "Conectado",
   "skeds.chat_offline": "Sin conexión",
+  "skeds.link_ok": "Conectado a {host}.",
+  "skeds.link_connecting": "Conectando a {host}…",
+  "skeds.link_offline": "Sin respuesta de {host}. NeoAPRS sigue intentándolo.",
+  "skeds.link_label": "Sobre la conexión",
   "skeds.chat_mentions": "Indicativos en Sked",
   "skeds.chat_popup": "Sked: {call}",
   "skeds.chat_popup_more": {

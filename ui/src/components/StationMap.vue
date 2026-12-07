@@ -409,13 +409,10 @@ onBeforeUnmount(() => {
     v-on="mapMenu.on"
   >
     <div ref="host" class="mapbox" role="application" :aria-label="t('map.label')"></div>
-    <MapMenu
-      v-if="mapMenu.menu.value"
-      :key="mapMenu.key.value"
-      v-bind="mapMenu.menu.value"
-      :trigger="host"
-      v-on="menuEvents"
-    />
+    <!-- in the body, so that it lies over the tabs when it opens beside them -->
+    <Teleport v-if="mapMenu.menu.value" to="body">
+      <MapMenu :key="mapMenu.key.value" v-bind="mapMenu.menu.value" :trigger="host" v-on="menuEvents" />
+    </Teleport>
     <ReplayBar v-if="props.replay" :replay="replay.clock" @close="emit('replay', false)" />
     <button
       v-if="canFollow"

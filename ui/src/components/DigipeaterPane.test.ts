@@ -70,12 +70,12 @@ describe("the Digipeater group", () => {
       ["fillin", "Fill-in"],
       ["wide", "Wide"],
     ]);
-    expect(wrapper.find<HTMLInputElement>("#set-radio-2-digipeat").attributes("type")).toBe("checkbox");
+    expect(wrapper.find("#set-radio-2-digipeat").element.tagName).toBe("SELECT");
     // the row has no (i) of its own: the group's is in its legend
     expect(group()?.find(".field .info-toggle").exists()).toBe(false);
   });
 
-  it("has a tick for a Mercury, LoRa or HF Packet radio: ticked saves Fill-in, unticked Disabled", async () => {
+  it("has a dropdown for a Mercury, LoRa or HF Packet radio too: Enabled saves Fill-in, Disabled off", async () => {
     const slow = radiosTopic(
       radioRow(2, "mercury"),
       radioRow(3, "lora-tcp"),
@@ -83,24 +83,32 @@ describe("the Digipeater group", () => {
       radioRow(5, "kiss", { allowed: { ...radioRow(5, "kiss").allowed, digipeat_wide: false } }),
     );
     const { wrapper, send } = make({ "radio/4/digipeat": "fillin" }, { radios: slow });
-    const tick = (id: number) => wrapper.find<HTMLInputElement>(`#set-radio-${id}-digipeat`);
-    expect([2, 3, 4, 5].map((id) => [tick(id).attributes("type"), tick(id).element.checked])).toEqual([
-      ["checkbox", false],
-      ["checkbox", false],
-      ["checkbox", true],
-      ["checkbox", false],
+    const tick = (id: number) => wrapper.find<HTMLSelectElement>(`#set-radio-${id}-digipeat`);
+    expect([2, 3, 4, 5].map((id) => [tick(id).element.tagName, tick(id).element.value])).toEqual([
+      ["SELECT", "off"],
+      ["SELECT", "off"],
+      ["SELECT", "fillin"],
+      ["SELECT", "off"],
     ]);
-    await tick(3).setValue(true);
+    expect(
+      tick(2)
+        .findAll("option")
+        .map((o) => [o.element.value, o.text()]),
+    ).toEqual([
+      ["off", "Disabled"],
+      ["fillin", "Enabled"],
+    ]);
+    await tick(3).setValue("fillin");
     expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/3/digipeat": "fillin" } });
     expect(document.querySelector(".widecaution")).toBeNull();
     const again = make({ "radio/4/digipeat": "fillin" }, { radios: slow });
-    await again.wrapper.find<HTMLInputElement>("#set-radio-4-digipeat").setValue(false);
+    await again.wrapper.find<HTMLSelectElement>("#set-radio-4-digipeat").setValue("off");
     expect(again.send).toHaveBeenCalledWith({ cmd: "set_config", values: { "radio/4/digipeat": "off" } });
   });
 
-  it("shows a Wide stored on a radio without Wide as ticked", () => {
+  it("shows a Wide stored on a radio without Wide as Enabled", () => {
     const { wrapper } = make({ "radio/2/digipeat": "wide" }, { radios: radiosTopic(radioRow(2, "mercury")) });
-    expect(wrapper.find<HTMLInputElement>("#set-radio-2-digipeat").element.checked).toBe(true);
+    expect(wrapper.find<HTMLSelectElement>("#set-radio-2-digipeat").element.value).toBe("fillin");
   });
 
   it("has no status row under a radio's digipeater or the gateway", () => {
