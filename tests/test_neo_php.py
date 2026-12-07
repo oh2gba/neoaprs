@@ -371,13 +371,11 @@ def test_the_status_page_beside_the_site_is_told_of_each_line_a_user_writes_and_
         + json.dumps(str(told))
         + ", 'x', FILE_APPEND); throw new RuntimeException('down'); }"
     )
-    assert server.say(ident, text="Second line")[1]["state"] == "queued"
-    assert server.say(ident, text="Third line", version="0.36.0")[1]["state"] == "done"
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline and (not told.exists() or told.read_text() != "xx"):
-        time.sleep(0.05)
+    assert server.say(ident, text="Second line", version="0.36.0")[1]["state"] == "done"
+    assert server.say(ident, text="Third line")[1]["state"] == "queued"
+    chat = server.answered(ident, 6)
     assert told.read_text() == "xx", "once for each line of the user, none for Neo's answers"
-    assert [line["from"] for line in server.served(ident)["lines"]].count("user") == 3
+    assert [line["from"] for line in chat["lines"]].count("user") == 3
 
 
 def test_only_an_installation_the_update_check_saw_ten_minutes_ago_may_write(server: Server) -> None:
