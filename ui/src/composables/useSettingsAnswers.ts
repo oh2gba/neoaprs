@@ -56,6 +56,7 @@ export function useSettingsAnswers(
       if (!now) return;
       const request = queue.inflight.value ?? landed;
       landed = null;
+      queue.arrived();
       const moved = (key: string): boolean => (now.values[key] ?? "") !== (before?.values[key] ?? "");
       for (const [key, text] of Object.entries(now.values)) {
         const own = request !== null && draft[key] === request.values[key] && moved(key);
@@ -68,7 +69,7 @@ export function useSettingsAnswers(
 
   watch(link.saved, (message) => {
     if (!message) return;
-    const request = queue.settle(message.id);
+    const request = queue.settle(message.id, true);
     if (request === null) return;
     landed = request;
     feedback.saved();

@@ -37,15 +37,20 @@ export function useSettingsQueue(
 ) {
   const queue = ref<Request[]>([]);
   const inflight = shallowRef<Request | null>(null);
+  /** The request answered as saved whose values the daemon's settings have not brought yet. */
+  const stored = shallowRef<Request | null>(null);
   const saving = computed(() => inflight.value !== null || queue.value.length > 0);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let out = 0;
+  /** Whether the daemon's settings came while the request in flight was out. */
+  let told = false;
 
   function pump(): void {
     const next = queue.value[0];
     if (inflight.value || !next) return;
     queue.value.shift();
     inflight.value = next;
+    told = false;
     out = saveId();
     timer = setTimeout(() => give(next, t("settings.no_answer")), ANSWER_MS);
     if (!send({ cmd: "set_config", values: { ...next.values }, id: out })) give(next, t("settings.not_sent"));
@@ -65,9 +70,20 @@ export function useSettingsQueue(
     return request;
   }
 
-  /** The request in flight, released, if `id` is its number (or the answer has none); null for another's. */
-  function settle(id: number | null | undefined): Request | null {
-    return inflight.value !== null && (id === undefined || id === null || id === out) ? release() : null;
+  /**
+   * The request in flight, released, if `id` is its number (or the answer has none); null for another's.
+   * `saved`: its values are the expected ones until the daemon's settings come (`arrived`).
+   */
+  function settle(id: number | null | undefined, saved = false): Request | null {
+    const request = inflight.value !== null && (id === undefined || id === null || id === out) ? release() : null;
+    if (request && saved && !told) stored.value = request;
+    return request;
+  }
+
+  /** The daemon's settings came: they are what is in force, also for the request that is out. */
+  function arrived(): void {
+    stored.value = null;
+    told = inflight.value !== null;
   }
 
   /** Refuse the request in flight with the reason; each waiting one is then sent, and refused the same way. */
@@ -92,10 +108,23 @@ export function useSettingsQueue(
   function expected(key: string): string {
     for (const request of [...queue.value].reverse()) if (key in request.values) return request.values[key] ?? "";
     const out = inflight.value;
-    return out && key in out.values ? (out.values[key] ?? "") : (inForce()[key] ?? "");
+    if (out && key in out.values) return out.values[key] ?? "";
+    const kept = stored.value;
+    return kept && key in kept.values ? (kept.values[key] ?? "") : (inForce()[key] ?? "");
   }
 
   const waiting = (key: string): boolean => queue.value.some((request) => key in request.values);
 
-  return { saving, inflight, enqueue, pump, settle, giveUp, expected, waiting, dispose: () => clearTimeout(timer) };
+  return {
+    saving,
+    inflight,
+    enqueue,
+    pump,
+    settle,
+    arrived,
+    giveUp,
+    expected,
+    waiting,
+    dispose: () => clearTimeout(timer),
+  };
 }

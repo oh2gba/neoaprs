@@ -112,6 +112,21 @@ describe("useSettings: when a change applies", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it("puts back a choice that was saved a moment ago, before the daemon has told its settings again", async () => {
+    const { settings, saved, lastId, config } = setUp();
+    const before = settings.expected("station/transmit");
+    const now = before === "true" ? "false" : "true";
+    settings.change({ "station/transmit": now });
+    saved.value = { type: "saved", id: lastId() };
+    await nextTick();
+    settings.edit("station/transmit", before);
+    settings.cancel("station/transmit");
+    expect(settings.draft["station/transmit"]).toBe(now);
+    config.value = configValues({ ...config.value?.values, "station/transmit": now });
+    await nextTick();
+    expect(settings.expected("station/transmit")).toBe(now);
+  });
+
   it("sends the fields that belong together in one set_config", () => {
     const { settings, sets } = setUp();
     settings.change({ "station/lat": "61.5", "station/lon": "25.5" });
