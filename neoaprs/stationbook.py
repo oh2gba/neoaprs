@@ -121,6 +121,8 @@ class StationBook:
         # `changed` passes the live station: read it, do not keep it
         self.changed: Signal[[Station]] = Signal("stationbook.changed")
         self.removed: Signal[[str]] = Signal("stationbook.removed")
+        # the operator forgot the station (not the daily prune)
+        self.forgotten: Signal[[str]] = Signal("stationbook.forgotten")
         # a station's last hour became fewer; not saved, told to the page
         self.recounted: Signal[[Station]] = Signal("stationbook.recounted")
         # every station but ours was forgotten at once; the caller clears the database
@@ -244,6 +246,7 @@ class StationBook:
         if station is None or station.is_me or station.own:
             return False
         del self._stations[call]
+        self.forgotten.emit(call)
         self.removed.emit(call)
         return True
 

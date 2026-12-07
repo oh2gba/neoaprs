@@ -180,7 +180,7 @@ async def test_a_call_never_heard_gets_its_radio_and_its_path_there_told_back_un
 
 def test_a_station_the_book_lets_go_takes_its_radio_along_and_a_restart_does_not_bring_it_back() -> None:
     r, book, kept = radios()
-    book.removed.connect(r.forget)  # (as wiring.py connects them)
+    book.forgotten.connect(r.forget)  # (as wiring.py connects them)
     book.cleared.connect(r.forget_all)
     assert r.choose("OH2GAX-2", HF_ID) and r.choose("OH2FAR", FM_ID)
     assert book.forget("OH2GAX-2"), "the operator forgets the station (Forget on its card)"
@@ -191,6 +191,52 @@ def test_a_station_the_book_lets_go_takes_its_radio_along_and_a_restart_does_not
     assert (again.choice("OH2GAX-2"), again.choice("OH2FAR")) == (None, FM_ID)
     book.forget_all()
     assert json.loads(kept[-1]) == {}, "Forget all forgets the choices too"
+
+
+def test_a_station_the_daily_prune_lets_go_keeps_the_radio_the_operator_chose() -> None:
+    r, book, kept = radios()
+    book.forgotten.connect(r.forget)  # (as wiring.py connects them)
+    assert r.choose("OH2NEAR", HF_ID)
+    assert book.prune(T0 + timedelta(days=1)) != [] and book.get("OH2NEAR") is None
+    assert id_for(r, "OH2NEAR") == HF_ID and json.loads(kept[-1]) == {"OH2NEAR": HF_ID}, (
+        "not heard for a week is not forgotten: the next message goes where the operator said"
+    )
+
+
+@pytest.mark.parametrize("restart", [False, True], ids=["running", "restarted"])
+async def test_a_station_only_ever_talked_to_on_mercury_is_written_to_there_after_the_book_let_it_go(
+    tmp_path: Path, restart: bool
+) -> None:
+    """Heard on Mercury alone, a message acked there, then not heard for a week (the daily prune):
+    the next message goes on Mercury, not on the first radio. A station nobody wrote with goes on
+    the first radio as before, and a message only tried, never answered, counts after one that worked."""
+    rig, air = await over_the_registry(tmp_path, OH2FAR={HF_ID: 3}, OH2TRY={HF_ID: 1})
+    air.registry.talked_on = lambda call: rig.m.talked_on(call)  # (as wiring.py sets it)
+    first = await rig.m.send("OH2FAR", "over the sea")
+    await rig.pass_time(1)
+    rig.m.on_packet(replace(rig.heard("OH2FAR", "OH2GBA", ack=first.msg_id), radio_id=HF_ID))
+    tried = await rig.m.send("OH2TRY", "anyone")
+    for _ in range(8):
+        await rig.pass_time(15)
+    rig.m.cancel(tried.id)
+    assert (rig.m.get(first.id).state, radio_ids(rig, first.id)[-1], radio_ids(rig, tried.id)[-1]) == (
+        "acked",
+        HF_ID,
+        HF_ID,
+    )
+    rig.clock.advance(8 * 86400)
+    assert sorted(air.book.prune(rig.clock() - timedelta(days=7))) == ["OH2FAR", "OH2TRY"]
+    if restart:
+        rig = await registry_restarted(rig, air)
+    assert [id_for(air.registry, call) for call in ("OH2FAR", "OH2TRY", "OH2NEW")] == [HF_ID, HF_ID, FM_ID]
+    again = await rig.m.send("OH2FAR", "still there?")
+    await rig.pass_time(15)
+    assert radio_ids(rig, again.id)[:1] == [HF_ID]
+    switch(air, hf=False)
+    assert id_for(air.registry, "OH2FAR") == FM_ID, "that radio is off: the one that can send"
+    switch(air, hf=True)
+    seen(air, OH2FAR={FM_ID: 1})
+    assert id_for(air.registry, "OH2FAR") == FM_ID, "heard again: what the radios hear decides"
 
 
 # ---- messaging on the radios by id (services/radioset.py RadioPick)

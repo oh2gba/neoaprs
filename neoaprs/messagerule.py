@@ -1,7 +1,8 @@
 """The radio a message of ours to a station goes out on (plan rule 3.2). No I/O.
 
 Order: the only sender, the operator's choice, the radio the station's latest message to us came on
-(within the reply window), the radios that heard it direct, those that heard it at all, else the first sender.
+(within the reply window), the radios that heard it direct, those that heard it at all, the radio the
+conversation with it last worked on, else the first sender.
 """
 
 from collections.abc import Callable, Iterable, Mapping
@@ -24,10 +25,12 @@ def message_radio(
     specs: Iterable[RadioSpec],
     now: datetime,
     reply: tuple[RadioId | None, datetime | None] = (None, None),
+    talked: RadioId | None = None,
 ) -> RadioId | None:
     """Return the id of the radio the message goes out on; None if no enabled radio can send.
 
-    `reply` is the radio the station's latest message to us came on direct, and when."""
+    `reply` is the radio the station's latest message to us came on direct, and when; `talked` the
+    radio of the latest message with it, for a station no radio has heard (the book let it go)."""
     pool = list(specs)
     on = senders(pool)
     # one radio that sends: that one; else the operator's choice while it names one
@@ -37,7 +40,7 @@ def message_radio(
         (order, spec, found) for order, spec in enumerate(on) if (found := heard.get(spec.id, NOT_HEARD)).count > 0
     ]
     if not heard_on:
-        return unheard_radio(pool)
+        return talked if any(spec.id == talked for spec in on) else unheard_radio(pool)
     direct = [entry for entry in heard_on if entry[2].direct_at is not None]
     if direct:
         replied, at = reply

@@ -24,8 +24,7 @@ class StationChoices:
         # keep the choices (the state row); wait for it
         self._remember, self._wait_written = remember, flush
         self._known = known  # whether a radio can be chosen: one the registry has
-        # the choices in force, by call: what the row says (a station the book lets go takes its
-        # choice with it)
+        # the choices in force, by call: what the row says (a forgotten station takes its choice with it)
         self._choices: dict[str, RadioId] = {}
 
     def choice(self, call: str) -> RadioId | None:
@@ -56,7 +55,7 @@ class StationChoices:
         return True
 
     def forget(self, call: str) -> None:
-        """The book let the station go (Forget, the daily prune): its choice goes too."""
+        """The operator forgot the station: its choice goes too (the daily prune keeps it)."""
         if self._choices.pop(call, None) is not None:
             self._remember(self.choices_text())
 

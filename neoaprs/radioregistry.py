@@ -272,6 +272,8 @@ class RadioRegistry(StationChoices, Generic[B]):
         self.search_lock = asyncio.Lock()
         self._make_driver, self._make_beacon = make_driver, make_beacon
         self._config, self._clock, self._run = config, clock, run
+        # the radio the conversation with a station last worked on (the messages know)
+        self.talked_on: Callable[[str], RadioId | None] = lambda call: None
         self._radios: dict[RadioId, LiveRadio[B]] = {}
         # radios the settings no longer have, until their restart has stopped them
         self._leaving: dict[RadioId, LiveRadio[B]] = {}
@@ -313,8 +315,11 @@ class RadioRegistry(StationChoices, Generic[B]):
     def for_station(self, call: str) -> LiveRadio[B] | None:
         """Return the radio a message to the station goes out on."""
         config, station = self._config(), self._book.get(call)
+        talked = self.talked_on(call)
         if station is None:
-            return self._of(messagerule.message_radio(self.choice(call), {}, config.radios, self._clock()))
+            return self._of(
+                messagerule.message_radio(self.choice(call), {}, config.radios, self._clock(), talked=talked)
+            )
         return self._of(
             messagerule.message_radio(
                 self.choice(call),
@@ -322,6 +327,7 @@ class RadioRegistry(StationChoices, Generic[B]):
                 config.radios,
                 self._clock(),
                 (station.reply_radio, station.reply_at),
+                talked,
             )
         )
 

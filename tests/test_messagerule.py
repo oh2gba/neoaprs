@@ -261,3 +261,15 @@ def test_outside_the_reply_window_the_message_radio_does_not_count() -> None:
     assert message_radio(None, {FM_ID: direct(0.2)}, FM_HF, NOW, (HF_ID, NOW)) == FM_ID, (
         "a radio that never heard it direct is no reply radio"
     )
+
+
+def test_a_station_no_radio_heard_goes_on_the_radio_last_talked_on_if_it_can_send() -> None:
+    heard = {FM_ID: RadioHeard(4, ago(1))}
+    assert message_radio(None, {}, radios(), NOW, talked=HF_ID) == HF_ID
+    assert message_radio(None, {}, radios(), NOW) == FM_ID == unheard_radio(radios())
+    assert message_radio(None, {}, radios(HF_ID), NOW, talked=HF_ID) == FM_ID, "that radio is off"
+    assert message_radio(None, {}, radios(order=(FM_ID, HF_ID, MONITOR)), NOW, talked=MONITOR) == FM_ID, (
+        "a radio that only receives"
+    )
+    assert message_radio(FM2, {}, radios(), NOW, talked=HF_ID) == FM2, "the operator's choice comes first"
+    assert message_radio(None, heard, radios(), NOW, talked=HF_ID) == FM_ID, "a radio hears it: that decides"
