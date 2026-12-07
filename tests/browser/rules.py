@@ -59,6 +59,8 @@ REVEALS: dict[str, str] = {
     "set-status-source": "each source of the status has fields of its own",
     "set-beacon-interval_min": "a beacon that is off greys what it does not time",
     r"set-radio-\d+-path": "Custom shows the field for the path's calls",
+    r"set-map-(aircraft|ships)": "a map layer's rows under Source show only while a source is chosen: no empty room "
+    "there (the owner, item 210)",
 }
 
 # Controls whose choice gives other groups under them fields of another kind by design: nothing above them

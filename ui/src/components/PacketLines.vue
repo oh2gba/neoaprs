@@ -9,12 +9,13 @@
 // arrow keys, which sets the widths of the columns before it (`resize`, all of them at once, so that the
 // table then lays out by them, the last column taking the rest); a double click on an edge forgets them.
 import TagMark from "@/components/TagMark.vue";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import PacketDetail from "@/components/PacketDetail.vue";
 import PacketPath from "@/components/PacketPath.vue";
 import RouteText from "@/components/RouteText.vue";
 import { useCopyMenu } from "@/composables/useCopyMenu";
+import { useResized } from "@/composables/useResized";
 import { t } from "@/i18n";
 import { packetTag } from "@/lib/channels";
 import { useRadios } from "@/composables/useRadios";
@@ -84,6 +85,14 @@ function current(): Record<string, number> {
     ]),
   );
 }
+/** The widths an edge says it stands at (its `aria-valuenow`), kept as the table is laid out anew. */
+const table = ref<HTMLElement | null>(null);
+const edgeWidths = ref<Record<string, number>>({});
+function measure(): void {
+  if (props.resizable && !props.stacked) edgeWidths.value = current();
+}
+useResized(table, measure);
+watch([() => props.rows.length, shown, sized], measure, { flush: "post" });
 
 /** Dragging an edge: the widths as they are, then the column's following the pointer. */
 function grab(event: PointerEvent, column: PacketColumn): void {
@@ -135,7 +144,7 @@ function toggle(key: string): void {
 </script>
 
 <template>
-  <table role="table" class="grid packets" :class="[form, { stacked, sized }]" :style="tableStyle">
+  <table ref="table" role="table" class="grid packets" :class="[form, { stacked, sized }]" :style="tableStyle">
     <thead role="rowgroup" :class="{ 'sr-only': stacked }">
       <tr role="row">
         <th
@@ -154,7 +163,7 @@ function toggle(key: string): void {
             aria-orientation="vertical"
             tabindex="0"
             :aria-label="t('packets.col.width', { name: t(COLUMN_HEAD[column]) })"
-            :aria-valuenow="sized ? widthOf(column) : undefined"
+            :aria-valuenow="sized ? widthOf(column) : (edgeWidths[column] ?? LEAST_WIDTH)"
             :aria-valuemin="LEAST_WIDTH"
             :aria-valuemax="MOST_WIDTH"
             @pointerdown="grab($event, column)"

@@ -171,12 +171,26 @@ button,
 .size-phone .toolbar .filterbox {
   flex: 1 1 100%;
 }
+/* on a phone the boxes of a list's tab (Stations, Packets) stand closer to the sides, and the list's box gives
+   its table the whole width inside its line: the cells keep the room of their words */
+.size-phone .tablepane fieldset.filters,
+.size-phone .tablepane fieldset.listbox {
+  margin-right: 4px;
+  margin-left: 4px;
+}
+.size-phone .tablepane fieldset.listbox {
+  padding-right: 0;
+  padding-left: 0;
+}
+.size-phone .tablepane fieldset.listbox > legend {
+  margin-left: 9px;
+}
 /* the Stations table on a phone: the row has room for two buttons, Message and the "..." of the
    menu (which has Forget too), so that the table does not scroll sideways */
 .size-phone .grid.stations th,
 .size-phone .grid.stations td {
-  padding-right: 4px;
-  padding-left: 4px;
+  padding-right: 3px;
+  padding-left: 3px;
 }
 .size-phone .grid.stations th {
   white-space: normal;

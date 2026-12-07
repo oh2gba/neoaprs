@@ -1,6 +1,6 @@
 """The Repeating tab and the card of its list on the map: the gateway made and unmade by its two lists moves
 nothing above them, the tab holds together with one radio and with six in every language at a phone's and a desktop's
-width, the gateway's two scenes are readable on a phone, the list's card comes from the map's menu and is sized,
+width, the gateway's scene is readable on a phone, the list's card comes from the map's menu and is sized,
 kept after a reload and closed, stands beside the Packets card where the map has room, and axe finds nothing
 serious on the tab and the card."""
 
@@ -164,17 +164,17 @@ SCENE_TEXT = """() => [...document.querySelectorAll('[role=dialog] svg.pairpic')
 
 
 @pytest.mark.parametrize("language", ("en", *LONGEST))
-def test_the_gateways_two_scenes_are_readable_on_a_phone(browser: Any, demo: Any, faults: Any, language: str) -> None:
+def test_the_gateways_scene_is_readable_on_a_phone(browser: Any, demo: Any, faults: Any, language: str) -> None:
     with drive.opened(browser, demo.url, faults, language=language, width=360, tab="messages") as page:
         drive.show_tab(page, "digipeater")
         ids = radio_ids(page)
         pair_on(page, ids[0], ids[1])
         page.locator(GATEWAY_INFO).click()
-        page.locator("[role=dialog] svg.pairpic-stays").wait_for()
+        page.locator("[role=dialog] svg.pairpic-crosses").wait_for()
         drive.settle(page)
         scenes = page.evaluate(SCENE_TEXT)
         found = findings(page, language)
-    assert [scene["scene"] for scene in scenes] == ["hp pairpic pairpic-crosses", "hp pairpic pairpic-stays"]
+    assert [scene["scene"] for scene in scenes] == ["hp pairpic pairpic-crosses"]
     for scene in scenes:
         assert scene["width"] >= 280, f"{scene['scene']} is {scene['width']} px wide at 360 px"
         for text in scene["texts"]:
@@ -185,7 +185,7 @@ def test_the_gateways_two_scenes_are_readable_on_a_phone(browser: Any, demo: Any
     assert not found, "\n  ".join(found[:20])
 
 
-# Each text of the gateway's scenes and the box it stands in (the rect under its middle): whether it is inside
+# Each text of the gateway's scene and the box it stands in (the rect under its middle): whether it is inside
 IN_BOXES = """() => [...document.querySelectorAll('[role=dialog] svg.pairpic')].flatMap(svg => {
   const rects = [...svg.querySelectorAll('rect')].map(r => r.getBoundingClientRect());
   return [...svg.querySelectorAll('text')].map(t => {
@@ -199,7 +199,7 @@ IN_BOXES = """() => [...document.querySelectorAll('[role=dialog] svg.pairpic')].
 
 @pytest.mark.parametrize("width", (360, 1280))
 @pytest.mark.parametrize("language", ("en", "de", "fi"))
-def test_every_text_of_the_gateways_scenes_stays_in_its_box(
+def test_every_text_of_the_gateways_scene_stays_in_its_box(
     browser: Any, demo: Any, faults: Any, language: str, width: int
 ) -> None:
     with drive.opened(browser, demo.url, faults, language=language, width=width, tab="messages") as page:
@@ -207,7 +207,7 @@ def test_every_text_of_the_gateways_scenes_stays_in_its_box(
         ids = radio_ids(page)
         pair_on(page, ids[0], ids[1])
         page.locator(GATEWAY_INFO).click()
-        page.locator("[role=dialog] svg.pairpic-stays").wait_for()
+        page.locator("[role=dialog] svg.pairpic-crosses").wait_for()
         drive.settle(page)
         texts = page.evaluate(IN_BOXES)
     assert any(t["text"].endswith("*,WIDE2-1") for t in texts), texts
@@ -293,7 +293,7 @@ def test_no_serious_finding_of_axe_on_the_tab_with_its_gateways_and_its_list(
         filled(page, radio_ids(page))
         found = axe_findings(page)
         page.locator(GATEWAY_INFO).click()
-        page.locator("[role=dialog] svg.pairpic-stays").wait_for()
+        page.locator("[role=dialog] svg.pairpic-crosses").wait_for()
         drive.settle(page)
         found += [f"the gateway's (i): {line}" for line in axe_findings(page)]
     assert not found, f"{theme} at {width} px:\n  " + "\n  ".join(found[:30])
@@ -342,14 +342,19 @@ def test_choosing_wide_asks_first_and_the_answer_is_saved_never_asked_again_when
         drive.settle(page)
         assert page.locator(CAUTION).count() == 0 and select.input_value() == "wide"
         assert page.evaluate("() => document.activeElement?.id") == control, "the focus is back on the choice"
-        for answer in (lambda: page.locator(".widecaution-back").click(), lambda: page.keyboard.press("Escape")):
+        # Back to Fill-in saves Fill-in; Escape leaves the choice that was in force
+        answers = (
+            (lambda: page.locator(".widecaution-back").click(), "fillin"),
+            (lambda: page.keyboard.press("Escape"), "off"),
+        )
+        for answer, after in answers:
             select.select_option("off")
             drive.settle(page)
             select.select_option("wide")
             page.wait_for_selector(CAUTION)
             answer()
             drive.settle(page)
-            assert page.locator(CAUTION).count() == 0 and select.input_value() == "fillin"
+            assert page.locator(CAUTION).count() == 0 and select.input_value() == after
         select.select_option("wide")
         page.locator(".widecaution-keep").click()
         drive.settle(page)

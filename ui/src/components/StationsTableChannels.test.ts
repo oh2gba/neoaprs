@@ -130,7 +130,7 @@ describe("how a station was heard, in the Stations table", () => {
     expect(cssRule(".grid.stations td")).toMatch(/width:\s*1%/);
     expect(cssRule(".grid.stations td.heard")).toMatch(/width:\s*auto/);
     // On a phone the extra column still leaves the actions in view: no cell is wider than it needs.
-    expect(cssRule(".size-phone .grid.stations td")).toMatch(/padding-left:\s*4px/);
+    expect(cssRule(".size-phone .grid.stations td")).toMatch(/padding-left:\s*3px/);
     // A table wider than the panel scrolls; a tag is never cut.
     expect(cssRule(".scroll")).toMatch(/overflow:\s*auto/);
     expect(cssRule(".grid.stations tr.internetonly td.heard .via")).toMatch(/font-style:\s*italic/);

@@ -265,6 +265,23 @@
   margin: 0;
   font-size: 12px;
 }
+/* Neo's name is flashed when Help & feedback opens the chat (lib/attention.ts): the flash has room round the
+   letters, the name keeps its place */
+.neoconvo > .convo-head > .convo-title {
+  padding: 0 6px;
+  margin: 0 -6px;
+}
+/* on a phone the name and Download logs share the first row, and what Neo is has a row of its own */
+.size-phone .neoconvo > .convo-head > .convo-title {
+  flex: 1;
+}
+.size-phone .neoconvo > .convo-head > .convo-what {
+  flex-basis: 100%;
+  order: 1;
+}
+.size-phone .neoconvo > .convo-head > .downloadlogs-said {
+  order: 2;
+}
 /* the tag of the radio the messages go on, where radios are named: room for a name of eight
    characters at the tag's size and for the widest name of the radios that are on (their tags
    hidden in the same place, .twowords), the tag at its right, so that Route beside it stays

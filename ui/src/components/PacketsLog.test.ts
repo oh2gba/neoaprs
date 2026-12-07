@@ -791,6 +791,8 @@ describe("PacketsLog columns", () => {
       tabindex: "0",
       "aria-label": "Width of column Time",
     });
+    // a focusable separator says its value even before a width is set: the width as drawn
+    for (const edge of edges) expect(edge.attributes("aria-valuenow")).toMatch(/^\d+$/);
     expect(cssRule(".grid.packets .colgrip")).toMatch(/cursor:\s*col-resize/);
   });
 
