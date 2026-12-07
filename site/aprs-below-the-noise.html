@@ -55,10 +55,10 @@
 
     <div class="note-body">
     <figure id="figure-1">
-      <img src="below-the-noise/figure-1.png" width="1790" height="634" alt="Two waterfalls side by side, audio frequency from 800 to 2200 Hz across and time from 0 to 4 s scrolling down. Left, Mercury DATAC3 (NeoAPRS HF radio): a block of 9 carriers, 562 Hz wide, 3.4 s of audio. Right, classic 300-baud AFSK packet: two tones 200 Hz apart, about 2.6 s.">
+      <img src="below-the-noise/figure-1.png" width="1790" height="634" alt="Two waterfalls side by side, audio frequency from 800 to 2200 Hz across and time from 0 to 4 s scrolling down. Left, Mercury DATAC3 (NeoAPRS Mercury radio): a block of 9 carriers, 562 Hz wide, 3.4 s of audio. Right, classic 300-baud AFSK packet: two tones 200 Hz apart, about 2.6 s.">
       <table class="facts">
         <tbody>
-          <tr><th scope="row">Mercury DATAC3 (NeoAPRS HF radio)</th><td>562 Hz, 9 carriers<br>3.4 s of audio (3.8 s keyed)<br>126 bytes with FEC<br>decodes down to about −4 dB SNR</td></tr>
+          <tr><th scope="row">Mercury DATAC3 (NeoAPRS Mercury radio)</th><td>562 Hz, 9 carriers<br>3.4 s of audio (3.8 s keyed)<br>126 bytes with FEC<br>decodes down to about −4 dB SNR</td></tr>
           <tr><th scope="row">Classic 300-baud AFSK packet</th><td>two tones, 200 Hz<br>≈2.6 s for an 80-byte frame, no error correction<br>one bad bit loses the frame</td></tr>
         </tbody>
       </table>
@@ -97,7 +97,7 @@
       <ul class="article-list">
         <li>An SSB transceiver and a sound-card interface: the rig’s own USB audio, a DigiRig or a SignaLink.</li>
         <li>PTT by RTS or DTR, a CM108 GPIO, or VOX. With VOX, a 150-ms tone ahead of each frame wakes the rig.</li>
-        <li><b>Dial, USB:</b> 3.5850 MHz (80 m), 7.0410 MHz (40 m), 14.1070 MHz (20 m), 50.6200 MHz (6 m). These are proposals for now.</li>
+        <li><b>Dial, USB:</b> 3.5850 MHz (80 m), 7.0410 MHz (40 m), 14.1070 MHz (20 m), 28.1850 MHz (10 m), 50.6200 MHz (6 m). These are proposals for now.</li>
         <li>Press <i>Tune</i> (a 1 kHz tone) and set <i>Transmit level</i> so that the ALC does not move.</li>
         <li>Use your normal SSB receive filter, not a narrow data filter.</li>
         <li>Both rigs within ±50 Hz of each other. On 6 m a TCXO helps.</li>
