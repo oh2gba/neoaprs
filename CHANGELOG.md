@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Internet:** the update check, Sked and Neo no longer run out of time where IPv6 does not get through.
+
 ## 0.41.0
 
 - **Sked:** the test board is back, above the chat: plan a test, join one, see the past ones; times follow the UTC setting.
