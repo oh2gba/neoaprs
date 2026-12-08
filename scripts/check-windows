@@ -1238,6 +1238,9 @@ def install_steps(
         '"the page $url answered $code, $([int]$clock.Elapsed.TotalSeconds) s after the first start of the daemon"',
         fail_unless("$code -eq 200", "the page does not answer"),
         "$request = [Net.HttpWebRequest]::Create($url + 'basemap-world.pmtiles'); $request.AddRange(0, 126)",
+        # the map is this computer's: asked with the secret of the data folder, as a program of this computer does
+        "$secret = (Get-Content -LiteralPath (Join-Path $data 'neoaprs-web.secret') -Raw).Trim()",
+        "$request.Headers.Add('Authorization', 'Bearer ' + $secret)",
         "$answer = $request.GetResponse(); $head = New-Object byte[] 7; $null = $answer.GetResponseStream().Read($head, 0, 7); $status = [int]$answer.StatusCode; $answer.Close()",
         fail_unless(
             "$status -eq 206 -and [Text.Encoding]::ASCII.GetString($head) -eq 'PMTiles'",
@@ -2127,8 +2130,9 @@ def check_migrate(outputs: Mapping[str, str]) -> Checked:
 
 
 # settings a later release took away on purpose: 0.31 the main radio; 0.32 (migrations 40 and 41) the
-# status's rigctld (a radio's control now), the PSK Reporter dial (`dial` in Hz now) and the version page's dial
-DROPPED = frozenset({"station/main_radio", "status/rigctld", "radio/N/psk_dial", "update/hf_dial"})
+# status's rigctld (a radio's control now), the PSK Reporter dial (`dial` in Hz now) and the version page's dial;
+# 0.42.1 (migration 53) the https tick: other devices get https alone
+DROPPED = frozenset({"station/main_radio", "status/rigctld", "radio/N/psk_dial", "update/hf_dial", "web/https"})
 # defaults changed on purpose: setting, default before (None: whatever it was, where each system had its own), default after
 CHANGED: Mapping[str, tuple[str | None, str]] = {
     "radio/N/digipeat": ("false", "off"),  # 0.31.1: a choice, not a tick
