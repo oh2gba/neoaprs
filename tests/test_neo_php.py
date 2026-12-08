@@ -515,6 +515,7 @@ def test_the_status_page_beside_the_site_is_told_of_each_line_a_user_writes_and_
 ) -> None:
     ident = server.seen(install_id())
     assert server.say(ident)[0] == 200, "no status page: nothing to tell"
+    server.answered(ident, 2)  # that request looks for the status page after its answer has gone
     notify = server.site / "status" / "lib" / "notify.php"
     notify.parent.mkdir(parents=True)
     told = server.folder / "told.txt"
