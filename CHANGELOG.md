@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.42.2
+
 - **Linux and macOS:** the window shows the page. 0.42.1 was not published: there it stayed empty.
 
 ## 0.42.1
