@@ -17,6 +17,8 @@ from tests.support.env import remember_stop, until
 from tests.support.fakerig import FakeFlrig, FakeRig, FakeRigctld, end_left
 
 ANSWER_SEC = 0.3
+# for a test that is not about a late answer: a busy runner answers within it
+PATIENT_SEC = 10.0
 
 
 @pytest.fixture(autouse=True)
@@ -359,11 +361,11 @@ async def test_a_rig_that_cannot_read_its_ptt_is_keyed_and_let_go_without_a_comp
 @FAKES
 async def test_a_second_keyer_on_the_address_never_ends_the_first_ones_frame(fake_kind: type) -> None:
     fake = await fake_kind().start()
-    first, _ = await keyer_on(fake)
+    first, _ = await keyer_on(fake, PATIENT_SEC)
     await until(lambda: first.answering)
     first.key(True, 5.0)
     await until(lambda: first.state is True and fake.ptt == 1)
-    second, _ = await keyer_on(fake)
+    second, _ = await keyer_on(fake, PATIENT_SEC)
     await until(lambda: second.answering)
     assert fake.ptt == 1 and [k.on for k in fake.keyed] == [True], "a keyer sends no key-up it does not owe"
     first.key(False)
