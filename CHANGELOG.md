@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.42.1
+
 - Tightened security.
 - **On this computer:** the page opens from NeoAPRS itself: its window, Open in browser, or `neoaprs open`.
 - **Other devices:** the page is reached over https only; the same access key, typed once more. The tick for the secure connection is gone.
