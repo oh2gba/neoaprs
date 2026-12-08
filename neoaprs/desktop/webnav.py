@@ -12,7 +12,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from .links import Route, in_window, open_external, outward
+from .links import Route, asks_again, in_window, open_external, outward
 
 log = logging.getLogger("neoaprs.desktop")
 
@@ -23,10 +23,12 @@ SAVE_TITLE = "global.saveFile"
 
 class Judge:
     """Where a navigation goes: the first one (the loading page) stays in the window, every later one
-    is routed against the page's address at that moment."""
+    is routed against the page's address at that moment. A page that is not let in goes to `links.ASK_AGAIN`:
+    that navigation is not followed, `reopen` loads the page again."""
 
-    def __init__(self, page_url: PageUrl) -> None:
+    def __init__(self, page_url: PageUrl, reopen: Callable[[], None] | None = None) -> None:
         self.page_url = page_url
+        self.reopen = reopen
         self._first = True
         self._lock = threading.Lock()
 
@@ -35,12 +37,19 @@ class Judge:
             if self._first:
                 self._first = False
                 return "window"
+        if asks_again(url, self.page_url()):
+            if self.reopen is not None:
+                # (a thread of its own: asking for the address must not hold the window's loop)
+                threading.Thread(target=self.reopen, name="neoaprs-app-reopen", daemon=True).start()
+            return "block"
         return in_window(url, self.page_url())
 
     def elsewhere(self, url: str, where: Route, clicked: bool) -> None:
         """Hand an address that does not stay in the window to the browser when the operator clicked it,
         else leave it."""
         target = outward(url) if where == "browser" else None
+        if asks_again(url, self.page_url()):
+            return
         if target is None:
             log.info("not opened: %s", url)
         elif not clicked:

@@ -4,6 +4,7 @@ against stand-ins for WebKitGTK's policy decisions, pywebview's GTK and Cocoa vi
 import enum
 import logging
 import sys
+import threading
 import types
 from pathlib import Path
 from typing import Any
@@ -111,6 +112,24 @@ def loaded_once(page: str = PAGE) -> webnav.Judge:
     judge = webnav.Judge(lambda: page)
     assert judge.navigation("file:///opt/neoaprs/") == "window", "the loading page comes first and stays"
     return judge
+
+
+def test_the_window_is_loaded_through_its_one_time_address_and_a_page_shut_out_gets_another(
+    webkit: None, opened: list[str]
+) -> None:
+    asked = threading.Event()
+    judge = webnav.Judge(lambda: PAGE, asked.set)
+    assert judge.navigation("file:///opt/neoaprs/") == "window"
+    decide = webnav.gtk_policy(judge)
+    view = View()
+    once = Decision(PAGE + "open/i8svj4V4g6UGHGm3w3iWRNkywzt9j3Sp#app", NavigationType.OTHER, gesture=False)
+    decide(view, once, Kind.NAVIGATION_ACTION)
+    assert not once.ignored, "the one-time address is how the window gets the page: it is loaded"
+    assert not asked.is_set()
+    again = Decision(PAGE + "open", NavigationType.OTHER, gesture=False)
+    assert decide(view, again, Kind.NAVIGATION_ACTION) is True and again.ignored, "the ask itself is never loaded"
+    assert asked.wait(10), "the page that is not let in is loaded again"
+    assert opened == [], "and nothing of it goes to the browser"
 
 
 def test_a_link_to_another_site_goes_to_the_browser_and_the_window_keeps_its_page(

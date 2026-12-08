@@ -369,7 +369,6 @@ if [ "$expect" = window ] && [ "$desktop_only" = 0 ]; then
     "$run" db --data "$click_data" set serial/pattern "${NO_PORTS:-/dev/neoaprs-smoke-no-such-port}" > /dev/null
     # the certificate to download is there while the page is served on the network over https
     "$run" db --data "$click_data" set web/network true > /dev/null
-    "$run" db --data "$click_data" set web/https true > /dev/null
     extract_and_run=()
     [ "$run" = "$file" ] || extract_and_run=(APPIMAGE_EXTRACT_AND_RUN=1)
     env "${extract_and_run[@]}" APPIMAGE="$file" APPDIR="$work/squashfs-root" NEOAPRS_DATA_DIR="$click_data" \

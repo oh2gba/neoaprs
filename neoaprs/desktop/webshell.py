@@ -300,7 +300,7 @@ def make_window(frame: WebFrame, launch: Launch) -> Any:
             where or "the middle of the screen",
             state.maximized,
         )
-    judge = webnav.Judge(lambda: frame.api.page_url)
+    judge = webnav.Judge(lambda: frame.api.page_url, frame.reopen_page)
     take_over = webnav.mac_take_over if SYSTEM == "darwin" else webnav.gtk_take_over
     if SYSTEM != "win32" and not _routed(lambda: take_over(judge)):
         return None
@@ -564,7 +564,7 @@ def _session(frame: WebFrame, launch: Launch, failed: list[NoPage]) -> None:
             webbrowser.open(frame.opening(ctx.session.url))
         log.info("the web shell runs (tray only)")
         return
-    # A hidden window gets its ticket when its page asks again (LinkApi.reopen), never before it is loaded.
+    # A hidden window gets its ticket when its page asks again (LinkApi.reopen, webnav.Judge), never before it is loaded.
     load_page(frame.window, window_url(ctx.session.url if ctx.hidden else frame.opening(ctx.session.url)))
     log.info("the web shell runs (%s)", "window and tray" if frame.icon is not None else "window, no tray icon")
     if SYSTEM != "win32" and ctx.hidden:

@@ -4,6 +4,7 @@ Everything but the daemon's own page opens in the system browser, because the wi
 address bar. Windows routes link clicks with `route`; the Linux and Mac window every navigation with
 `in_window`."""
 
+import re
 import webbrowser
 from collections.abc import Callable
 from typing import Literal
@@ -19,6 +20,10 @@ EXTERNAL_SCHEMES = ("http", "https", "mailto")
 DEFAULT_PORTS = {"http": 80, "https": 443}
 # What the page downloads from its own address besides blob: (ui/src/lib/httpshelp.ts CERT_PATH)
 PAGE_DOWNLOADS = ("/neoaprs-ca.crt",)
+# Under the page's address: the one-time address the window is loaded through (neoaprs/web/access.py `Opener`),
+# and where a page that is not let in goes to ask for another one (ui/src/lib/access.ts `askWindow`)
+OPEN_ONCE = re.compile(r"open/[A-Za-z0-9_-]{16,64}")
+ASK_AGAIN = "open"
 # The fields of a mail link the mail program is given (RFC 6068); `attach` and the rest are dropped
 MAILTO_FIELDS = ("subject", "body")
 # Longer mail links are not opened: a common limit of URL handlers and of a command line's argument
@@ -72,7 +77,8 @@ def route(url: str, page: str) -> Route:
 
 def in_window(url: str, page: str) -> Route:
     """Return where a navigation of the Linux and Mac window goes: `window` only for the page itself
-    (its path, with any query and fragment) and its downloads; any other address of the daemon is `block`."""
+    (its path, with any query and fragment), the one-time address that opens it and its downloads; any other
+    address of the daemon is `block`."""
     where = route(url, page)
     if where != "window" or url.startswith("blob:"):
         return where
@@ -81,8 +87,23 @@ def in_window(url: str, page: str) -> Route:
     parts = urlsplit(url)
     if parts.username is not None or parts.password is not None:
         return "block"
-    path = parts.path or "/"
-    return "window" if path == (urlsplit(page).path or "/") or path in PAGE_DOWNLOADS else "block"
+    path, base = parts.path or "/", urlsplit(page).path or "/"
+    if path == base or path in PAGE_DOWNLOADS:
+        return "window"
+    return "window" if OPEN_ONCE.fullmatch(_under(path, base)) else "block"
+
+
+def _under(path: str, base: str) -> str:
+    """Return `path` as it stands under the page's path, "" when it is not under it."""
+    base = base if base.endswith("/") else base + "/"
+    return path[len(base) :] if path.startswith(base) else ""
+
+
+def asks_again(url: str, page: str) -> bool:
+    """Whether `url` is where the page goes when it is not let in: the window then loads it through a new address."""
+    if route(url, page) != "window" or url.startswith("blob:") or url in INSIDE:
+        return False
+    return _under(urlsplit(url).path, urlsplit(page).path or "/") == ASK_AGAIN
 
 
 def outward(url: str) -> str | None:

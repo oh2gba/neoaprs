@@ -7,6 +7,7 @@
 // code holds (`#key=...`), and `takeKey` reads the key a phone brings in it: the fragment never
 // reaches the daemon, and it is removed from the address bar and history at once.
 import { t } from "@/i18n";
+import { inApp } from "@/lib/shell";
 
 /**
  * The start of the fragment that carries the access key in the address the phone code holds.
@@ -71,14 +72,21 @@ type Shell = { pywebview?: { api?: { reopen?: () => unknown } } };
 
 /**
  * In NeoAPRS's own window, a page that is not let in asks the window to load it again through a
- * fresh one-time address (neoaprs/desktop/links.py `LinkApi.reopen`), now or once the window's
- * bridge is ready. In a browser nothing happens.
+ * fresh one-time address. On Windows through the window's bridge (neoaprs/desktop/links.py
+ * `LinkApi.reopen`), now or once it is ready; on Linux and macOS, where the window has no bridge, by
+ * going to `open`, which the window does not follow but answers with the new load
+ * (neoaprs/desktop/webnav.py `Judge`). In a browser nothing happens.
  */
-export function askWindow(): void {
+export function askWindow(app: boolean = inApp(), agent: string = navigator.userAgent, go = goTo): void {
   const shell = window as unknown as Shell;
   const ask = () => void shell.pywebview?.api?.reopen?.();
   if (shell.pywebview?.api?.reopen) ask();
+  else if (app && !agent.includes("Windows")) go(endpoint("open"));
   else window.addEventListener("pywebviewready", ask, { once: true });
+}
+
+function goTo(url: string): void {
+  location.assign(url);
 }
 
 async function post(path: string, body: string | undefined, fetcher: typeof fetch): Promise<number> {

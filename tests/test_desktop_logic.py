@@ -69,6 +69,10 @@ def test_links_stay_in_the_window_only_when_they_are_the_daemons_page(url: str, 
         ("http://127.0.0.1:7303/api/v1/support", "block"),
         ("http://127.0.0.1:7303/assets/index-3f6a.js", "block"),
         ("http://127.0.0.1:7303/index.html", "block"),
+        ("http://127.0.0.1:7303/open/i8svj4V4g6UGHGm3w3iWRNkywzt9j3Sp#app", "window"),
+        ("http://127.0.0.1:7303/open/short", "block"),
+        ("http://127.0.0.1:7303/open", "block"),
+        ("http://127.0.0.1:7304/open/i8svj4V4g6UGHGm3w3iWRNkywzt9j3Sp", "browser"),
         ("http://evil@127.0.0.1:7303/", "block"),
         ("about:blank", "block"),
         ("about:srcdoc", "block"),
@@ -87,6 +91,26 @@ def test_the_page_found_under_a_path_is_kept_at_that_path() -> None:
     page = "http://192.168.1.20:7303/neo/"
     assert links.in_window("http://192.168.1.20:7303/neo/#app", page) == "window"
     assert links.in_window("http://192.168.1.20:7303/", page) == "block"
+    assert links.in_window("http://192.168.1.20:7303/neo/open/" + "t" * 32, page) == "window"
+    assert links.in_window("http://192.168.1.20:7303/open/" + "t" * 32, page) == "block"
+    assert links.asks_again("http://192.168.1.20:7303/neo/open", page)
+    assert not links.asks_again("http://192.168.1.20:7303/open", page)
+
+
+@pytest.mark.parametrize(
+    "url, asks",
+    [
+        ("http://127.0.0.1:7303/open", True),
+        ("http://127.0.0.1:7303/open#app", True),
+        ("http://127.0.0.1:7303/", False),
+        ("http://127.0.0.1:7303/open/" + "t" * 32, False),
+        ("http://127.0.0.1:7304/open", False),
+        ("https://neo.oh2gba.eu/open", False),
+        ("about:blank", False),
+    ],
+)
+def test_only_the_pages_own_open_address_asks_the_window_for_another_load(url: str, asks: bool) -> None:
+    assert links.asks_again(url, PAGE) is asks
 
 
 @pytest.mark.parametrize(

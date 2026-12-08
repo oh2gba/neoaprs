@@ -1,6 +1,7 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AccessGate from "@/AccessGate.vue";
+import { askWindow } from "@/lib/access";
 import { FakeFetch } from "@/test/fakefetch";
 
 afterEach(() => {
@@ -8,6 +9,8 @@ afterEach(() => {
   delete (window as { pywebview?: unknown }).pywebview;
   window.dispatchEvent(new Event("pywebviewready")); // (ends what a page left waiting for a window's bridge)
   history.replaceState(null, "", "/");
+  sessionStorage.clear(); // (the window's mark, kept by lib/shell.ts)
+  vi.restoreAllMocks();
 });
 
 function open(status: number) {
@@ -79,6 +82,17 @@ describe("AccessGate", () => {
     expect(reopen).not.toHaveBeenCalled();
   });
 
+  it("asks the Linux and Mac window, which has no bridge, by going to open; a browser and Windows never go there", () => {
+    const go = vi.fn();
+    askWindow(true, "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15", go);
+    expect(go).toHaveBeenCalledWith(new URL("open", document.baseURI).toString());
+    askWindow(true, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15", go);
+    expect(go).toHaveBeenCalledTimes(2);
+    askWindow(false, "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15", go);
+    askWindow(true, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Edg/141.0", go);
+    expect(go).toHaveBeenCalledTimes(2);
+  });
+
   describe("a phone that came by the code, with the key in the address", () => {
     /**
      * The daemon answers each request with the next status; the address fragment at each request is
@@ -135,9 +149,11 @@ describe("AccessGate", () => {
     });
 
     it("leaves the app window's #app in the address, and sends no key", async () => {
+      const asked = vi.spyOn(location, "assign").mockImplementation(() => undefined);
       const { wrapper, daemon } = scanned("/#app", 401);
       await flushPromises();
       expect(location.hash).toBe("#app");
+      expect(asked).toHaveBeenCalledWith(new URL("open", document.baseURI).toString());
       expect(posted(daemon)).toEqual([]);
       expect(wrapper.find(".keyscreen").exists()).toBe(true);
     });

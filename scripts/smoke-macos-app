@@ -188,7 +188,6 @@ app_data="$work/app-data"
 "$run" db --data "$app_data" set serial/pattern "$NO_PORTS" > /dev/null
 # the secure side on, so that the page offers its certificate (the window keeps plain http on loopback)
 "$run" db --data "$app_data" set web/network true > /dev/null
-"$run" db --data "$app_data" set web/https true > /dev/null
 # The page is asked through the web view itself: scripts/windowprobe/neoaprs_window_probe.py, loaded by
 # a .pth file in this copy of the app (its signature was verified above), puts record.js into the page
 # and answers scripts on a socket
