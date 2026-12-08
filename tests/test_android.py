@@ -30,7 +30,7 @@ from neoaprs.radiotypes import ANDROID_TYPES, DEFAULT_TYPE, TYPES, types_of, una
 from neoaprs.serialport import SerialError, SerialPort
 from neoaprs.services.alerts import Alerts
 from neoaprs.versions import platform_name
-from neoaprs.web.access import APP_COOKIE, APP_TOKEN_ENV, Access
+from neoaprs.web.access import APP_COOKIE, APP_TOKEN_ENV, Access, local_cookie
 from tests.conftest import ROOT
 from tests.support.air import on_air
 from tests.support.clock import FixedClock
@@ -39,6 +39,7 @@ from tests.support.fakebridge import ADDRESS, TOKEN, FakeBridge
 from tests.support.webports import next_web_port
 
 PAGE_TOKEN = "f3a9" * 12
+SECRET = "5e" * 32
 JAVA = ROOT / "packaging/android/app/src/main/java/eu/oh2gba/neoaprs"
 
 
@@ -285,14 +286,20 @@ def test_on_android_the_loopback_is_the_operator_only_with_the_token_and_with_no
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     def local(cookie: str | None) -> bool:
-        return Access(lambda: DEFAULTS, FixedClock()).is_local(loopback(cookie))
+        access = Access(lambda: DEFAULTS, FixedClock())
+        access.secret = SECRET
+        return access.is_local(loopback(cookie))
 
-    assert local(None) and local("x=y"), "a desktop's loopback is its operator, as before"
+    given = Access(lambda: DEFAULTS, FixedClock())
+    given.secret = SECRET
+    mine = f"{local_cookie(SECRET)}={given.local_token()}"
+    assert not local(None) and local(mine), "a desktop's loopback is its operator with the cookie a ticket gave"
     monkeypatch.setattr(androidbt, "on_android", lambda: True)
     monkeypatch.setenv(APP_TOKEN_ENV, PAGE_TOKEN)
     assert local(f"{APP_COOKIE}={PAGE_TOKEN}")
     assert not local(None) and not local(f"{APP_COOKIE}={PAGE_TOKEN[:-1]}") and not local(f"{APP_COOKIE}=")
     assert not local(f"neoaprs_session={PAGE_TOKEN}"), "the token counts in its own cookie only"
+    assert not local(mine), "on Android the token alone is the operator's"
     monkeypatch.setenv(APP_TOKEN_ENV, "")
     assert not local(f"{APP_COOKIE}="), "a shell that gave no token has no operator on the loopback"
     monkeypatch.delenv(APP_TOKEN_ENV)

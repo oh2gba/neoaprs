@@ -681,10 +681,14 @@ WARNING = (
 EXAMPLE = """import asyncio
 import json
 import sys
+from pathlib import Path
 
+from tornado.httpclient import HTTPRequest
 from tornado.websocket import websocket_connect  # pip install tornado
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "7303"
+DATA = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / ".local" / "share" / "neoaprs"
+SECRET = (DATA / "neoaprs-web.secret").read_text().strip()
 
 
 def show(packet):
@@ -692,7 +696,8 @@ def show(packet):
 
 
 async def main():
-    ws = await websocket_connect(f"ws://127.0.0.1:{PORT}/ws")
+    url = f"ws://127.0.0.1:{PORT}/ws"
+    ws = await websocket_connect(HTTPRequest(url, headers={"Authorization": f"Bearer {SECRET}"}))
     while (frame := await ws.read_message()) is not None:
         if isinstance(frame, bytes):
             continue  # the waterfall's rows are no messages
@@ -713,8 +718,8 @@ asyncio.run(main())
 
 EXAMPLE_TEXT = f"""## A program of your own
 
-A program on the same computer connects as the page does, with no key. It is sent every packet, station and message, and it can send a message, the beacon or a chat line (the commands below). This one prints
-each packet, the 200 the daemon holds first and then each that comes, and sends one message. Run it with the port of the page (`python client.py 7303`), after `pip install tornado`.
+A program on the same computer connects as the page does, with the secret in the file `neoaprs-web.secret` of the data folder, which only the operator can read. It is sent every packet, station and message, and it can send a message, the beacon or a chat line (the commands below). This one prints
+each packet, the 200 the daemon holds first and then each that comes, and sends one message. Run it with the port of the page and the data folder (`python client.py 7303 ~/.local/share/neoaprs`), after `pip install tornado`.
 
 ```python
 {EXAMPLE}```
@@ -746,10 +751,15 @@ page                                     daemon
 
 ## Connection, the host and the headers
 
-The daemon listens on `web/port` of the settings (default `127.0.0.1:7303`; port 0 is a free one, which the log tells: `web page at http://127.0.0.1:PORT/`). While the setting `web/network` is on it
-listens on every interface instead, and a request from any address but this computer's must carry the session cookie that the access key (`web/key`) bought; a request from this computer asks for
-nothing. The page's files are free (they hold the key screen); the socket and the base map answer `401` without the cookie. `GET /access` answers `204` to a device that is let in and `401` to one that is
-not; `POST /access` with `{"key": "k7m2-x9pq-4hrt"}` logs a device in (`204` and the cookie `neoaprs_session`, HttpOnly and SameSite=Strict, valid for a year; `403` for a wrong key; `429` for five wrong ones
+The daemon listens on `web/port` of the settings on the loopback only (default `127.0.0.1:7303`; port 0 is a free one, which the log tells: `web page at http://127.0.0.1:PORT/`). While the setting `web/network` is on
+it also serves the page over https on every interface, on the first free port after it, with a certificate of NeoAPRS's own authority (`GET /neoaprs-ca.crt` downloads the authority's); plain http is never
+served to the network (in a container the plain port is the one, on every interface). A request from another device must carry the session cookie that the access key (`web/key`) bought. A request from this computer must
+carry the secret of the file `neoaprs-web.secret` in the data folder (64 hexadecimal digits, readable by the operator alone): a program reads the file and sends `Authorization: Bearer <secret>` with every request, the
+socket's upgrade too; a browser is given a one-time address instead: `POST /open` answers `{"path": "/open/<ticket>"}`, and that address, opened once within a minute, sets a cookie (HttpOnly,
+SameSite=Strict, 30 days) that holds a token of its own under the secret, never the secret, and sends the browser to `/`. NeoAPRS's own commands ask `POST /open` with
+`Authorization: NeoAPRS-Proof <port>.<unix time>.<32 hex random>.<HMAC-SHA256 under the secret of "neoaprs-ticket " and the three before it>` rather than the Bearer: the daemon takes it for its own port only, within a
+minute of its clock and once, so whatever answers at a stale address learns nothing it can use. The page's files are free (they hold the key screen); the socket and the base map answer `401` without the secret or the cookie. `GET /access` answers `204` to a device that is let in and `401` to one that is
+not, with `{"key": false}` while no key is taken (network access off); `POST /access` with `{"key": "k7m2-x9pq-4hrt"}` logs a device in (`204` and the cookie `neoaprs_session`, HttpOnly and SameSite=Strict, valid for a year; `403` for a wrong key; `429` for five wrong ones
 in a minute from an address, which is then refused for five minutes); `POST /access/new` makes a new key, which ends every session but the asking device's. A session is an HMAC under the key, so it
 needs no storage and ends with the key. A port that is in use leaves the daemon running without the page.
 

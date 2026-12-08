@@ -4,8 +4,8 @@
 // order, each with its badge; a click picks one and closes the menu (the tab then moves into
 // the row), Esc or a click outside closes it, and Up, Down, Home and End move within it
 // (Down on the button opens it on the first item, Up on the last). With `extras` (a phone, where
-// the header has no room for them) Help & feedback, which opens Neo's conversation, and the Masterclass
-// link follow the tabs.
+// the header has no room for them) Help & feedback, which opens Neo's conversation (while contact with the
+// project's server is off the project's e-mail address in its place), and the Masterclass link follow the tabs.
 import TagMark from "@/components/TagMark.vue";
 import { computed, inject, nextTick, ref } from "vue";
 import TabBadge from "@/components/TabBadge.vue";
@@ -14,6 +14,7 @@ import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { locale, t } from "@/i18n";
 import { tabTitle, type TabId } from "@/lib/layout";
 import { masterclassUrl } from "@/lib/masterclass";
+import { PROJECT_MAIL, PROJECT_MAIL_LINK, helpWay } from "@/lib/projectserver";
 
 const props = withDefaults(
   defineProps<{ tabs: readonly TabId[]; badges: Partial<Record<TabId, number>>; extras?: boolean }>(),
@@ -27,7 +28,9 @@ const button = ref<HTMLElement | null>(null);
 const items = ref<HTMLElement[]>([]);
 const total = computed(() => props.tabs.reduce((sum, id) => sum + (props.badges[id] ?? 0), 0));
 const daemon = inject(DAEMON_KEY, null);
-const count = computed(() => props.tabs.length + (props.extras ? 2 : 0));
+// before the settings are known neither Help & feedback nor the e-mail address
+const help = computed(() => (daemon === null ? "neo" : helpWay(daemon.config.value)));
+const count = computed(() => props.tabs.length + (props.extras ? (help.value === null ? 1 : 2) : 0));
 
 function focusItem(index: number): void {
   items.value[(index + count.value) % count.value]?.focus();
@@ -128,8 +131,19 @@ function menuKey(event: KeyboardEvent): void {
         </button>
       </li>
       <template v-if="extras">
-        <li role="none" class="tabmenu-extra">
+        <li v-if="help !== null" role="none" class="tabmenu-extra">
+          <a
+            v-if="help === 'mail'"
+            :ref="(el) => (items[tabs.length] = el as HTMLElement)"
+            role="menuitem"
+            class="tabmenu-item tabmenu-help"
+            tabindex="-1"
+            :href="PROJECT_MAIL_LINK"
+            @click="close(false)"
+            >{{ PROJECT_MAIL }}</a
+          >
           <button
+            v-else
             :ref="(el) => (items[tabs.length] = el as HTMLElement)"
             type="button"
             role="menuitem"
@@ -140,9 +154,9 @@ function menuKey(event: KeyboardEvent): void {
             {{ t("header.help") }}
           </button>
         </li>
-        <li role="none">
+        <li role="none" :class="{ 'tabmenu-extra': help === null }">
           <a
-            :ref="(el) => (items[tabs.length + 1] = el as HTMLElement)"
+            :ref="(el) => (items[tabs.length + (help === null ? 0 : 1)] = el as HTMLElement)"
             role="menuitem"
             class="tabmenu-item tabmenu-masterclass"
             tabindex="-1"

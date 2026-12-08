@@ -1,4 +1,4 @@
-"""The certificates of the secure connection (`web/https`): a local CA and a server certificate.
+"""The certificates of the secure connection for other devices: a local CA and a server certificate.
 
 Files in `tls/` of the data folder, owner-only: the CA (ten years, kept while its files exist)
 and the server certificate (at most 800 days; Apple's limit is 825). Keys are never served. A new CA may
@@ -9,7 +9,6 @@ is kept as it is, since the devices trust it.
 import hashlib
 import ipaddress
 import logging
-import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -22,6 +21,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.types import PublicKeyTypes
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
+from neoaprs.cli.localsecret import write_private
 from neoaprs.clock import utc
 
 from .addresses import as_address
@@ -172,18 +172,6 @@ def _names_of(cert: x509.Certificate) -> Names:
         *(n.lower() for n in san.get_values_for_type(x509.DNSName)),
         *(str(ip) for ip in san.get_values_for_type(x509.IPAddress)),
     )
-
-
-def _write_private(path: Path, data: bytes) -> None:
-    """Write the file atomically, with the owner-only mode set before any byte is written."""
-    tmp = path.with_name(path.name + ".new")
-    tmp.unlink(missing_ok=True)
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "wb") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
 
 
 def _pem_key(key: ec.EllipticCurvePrivateKey) -> bytes:
@@ -357,8 +345,8 @@ class CertificateStore:
         if not (key_file.is_file() and cert_file.is_file()):
             log.info("making NeoAPRS's certificate authority in %s", self.folder)
             key, cert = make_ca(host, now, names)
-            _write_private(key_file, _pem_key(key))
-            _write_private(cert_file, _pem_cert(cert))
+            write_private(key_file, _pem_key(key))
+            write_private(cert_file, _pem_cert(cert))
             return key, cert
         # A file that exists but cannot be read is not replaced: devices that trust it would not
         # trust a new one.
@@ -382,8 +370,8 @@ class CertificateStore:
                 RENEW_BEFORE_DAYS,
             )
             key, cert = make_ca(host, now, names)
-            _write_private(key_file, _pem_key(key))
-            _write_private(cert_file, _pem_cert(cert))
+            write_private(key_file, _pem_key(key))
+            write_private(cert_file, _pem_cert(cert))
             return key, cert
         return loaded, cert
 
@@ -406,6 +394,6 @@ class CertificateStore:
                 reason = f"it cannot be read ({e})"
         log.info("making the certificate of the page for %s: %s", ", ".join(names), reason)
         key, cert = make_server(ca_key, ca, host, names, now)
-        _write_private(key_file, _pem_key(key))
-        _write_private(cert_file, _pem_cert(cert))
+        write_private(key_file, _pem_key(key))
+        write_private(cert_file, _pem_cert(cert))
         return key, cert

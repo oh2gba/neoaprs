@@ -94,7 +94,8 @@ const SETTINGS_TAB = {
   // the radius, and in a box for each layer its source alone while None is chosen (the rows under it
   // come with a source)
   Map: box(["set-map-radius_km", "set-map-aircraft", "set-map-ships"], 3, ["Map", "Aircraft", "Ships"]),
-  "Update check": only("Update check", ["set-update-now"]),
+  // with the switch of the project's server before Check now
+  "Update check": only("Update check", ["set-update-server", "set-update-now"]),
   Help: box(["set-help-check"], 1, ["Help"]),
   // (Download logs is at the head of Neo's conversation)
   About: box([], 0, ["About"]),

@@ -51,7 +51,7 @@ It checks:
 - **On Linux**, whether you are in the group that owns the serial devices (`dialout`, `uucp` on Arch), whether **brltty** takes a USB serial adapter plugged in now for a braille display (its port vanishes as it is plugged in), and whether **ModemManager** is installed (it probes new ports as modems). It gives the way to remove or stop them.
 - **On Linux with KDE**, whether Firefox is a Flatpak whose notifications can go missing. It prints the two `flatpak override` commands and never runs them ([notifications.md](notifications.md#notifications-do-not-appear)).
 - Whether a daemon holds the data folder, where its page is, and whether it answers.
-- With the secure connection on, the names and addresses the page answers to that its certificate leaves out, and how to have them ([network.md](network.md#the-secure-connection-https)).
+- With network access on, the names and addresses the page answers to that its certificate leaves out, and how to have them ([network.md](network.md#the-secure-connection-https)).
 - The base map files and their sizes.
 - Whether the service is set up, and then whether it starts NeoAPRS at login (`service set up, not enabled: it does not start at login`) and runs. A service that starts another NeoAPRS than this one is a warning. With no service but the desktop app's own **Start at sign-in** ticked (Windows and Linux), the line is ok and says that the app starts at sign-in.
 - **Radio control**: for each radio that is on with a control, whether your rigctld or flrig answers at its address, or, for a radio model, whether this installation has its rigctld and the CAT port is there ([radio-control.md](radio-control.md)). It starts no rigctld: a running NeoAPRS holds the radio.

@@ -1,7 +1,8 @@
 """Whether the project's server takes a line of Sked or Neo from this installation: its owner may require
 that he approves each installation first. The state comes from a write the server refused (`register`),
 from asking (`register`) and, while the owner has not decided, from asking again at most every POLL_SEC
-while a page shows it. An older server never refuses so; the update-check switch turns it all off."""
+while a page shows it. An older server never refuses so; the switch of the project's server
+(neoaprs/projectserver.py) and `NEOAPRS_UPDATE_CHECK=0` turn it all off."""
 
 import json
 import logging
@@ -11,6 +12,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from typing import Any, Literal
 from urllib.parse import urljoin
 
+from neoaprs import projectserver
 from neoaprs.coded import CodedError
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.updatecheck import ENV_SWITCH
@@ -69,7 +71,7 @@ class Registration:
 
     @property
     def enabled(self) -> bool:
-        return self._environ.get(ENV_SWITCH) != "0"
+        return self._environ.get(ENV_SWITCH) != "0" and projectserver.allowed()
 
     @property
     def state(self) -> State | None:

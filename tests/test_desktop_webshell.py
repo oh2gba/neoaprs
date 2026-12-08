@@ -24,6 +24,7 @@ from neoaprs.desktop import (
     appstate,
     gtkenv,
     loading,
+    pageload,
     sizekeep,
     trayicon,
     webdesk,
@@ -448,6 +449,37 @@ def test_a_page_that_the_daemon_serves_at_another_address_is_loaded_there_and_th
     quit_through_the_menu(rig, thread)
     rig.ctx.watch.moved(PAGE)
     assert window.loaded[-1] == "http://127.0.0.1:7310/#app", "a window that Quit destroyed is given nothing to load"
+
+
+def test_the_window_asks_for_its_ticket_as_it_loads_the_page_and_a_page_shut_out_asks_again_a_few_times(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A hidden window loads the plain page; shut out, the page asks the shell again (LinkApi.reopen) once it runs,
+    and a ticket that came late or not at all is asked for again, a bounded number of times."""
+    now = [0.0]
+    monkeypatch.setattr(pageload, "REOPEN_CLOCK", lambda: now[0])
+    rig = Rig(tmp_path, monkeypatch, hidden=True)
+    asked: list[str] = []
+
+    def opener(data: Path, url: str) -> str:
+        asked.append(url)
+        return url if len(asked) == 1 else f"{url}open/t{len(asked)}"
+
+    rig.daemon.opener = opener
+    thread = launch(rig)
+    (window,) = rig.toolkits.windows
+    until(lambda: window.loaded == [PAGE + "#app"])
+    assert asked == [], "no ticket before the page runs"
+    api = window.kwargs["js_api"]
+    for _ in range(pageload.REOPEN_TRIES + 2):
+        api.reopen()
+    assert window.loaded == [PAGE + "#app", PAGE + "#app", f"{PAGE}open/t2#app", f"{PAGE}open/t3#app"], (
+        "the first ask timed out: the plain page again, then a ticket"
+    )
+    now[0] += pageload.REOPEN_SEC
+    api.reopen()
+    assert window.loaded[-1] == f"{PAGE}open/t4#app" and len(asked) == 4
+    quit_through_the_menu(rig, thread)
 
 
 def test_the_window_has_the_size_it_had_is_hidden_in_the_tray_and_starts_on_edge_with_its_storage_in_the_data_folder(

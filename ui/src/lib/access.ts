@@ -1,7 +1,8 @@
 // The page's end of the login a device on the network goes through (neoaprs/web/access.py):
 // `probe` asks whether this device is let in, `login` sends the access key and `renewKey` asks
-// for a new one. The daemon answers 204 for yes, 401 for not logged in, 403 for a wrong key and
-// 429 while this address is shut out; the session is a cookie the browser keeps, so nothing
+// for a new one. The daemon answers 204 for yes, 401 for not logged in (with whether a key is taken
+// now: not while network access is off, when this page must be opened from NeoAPRS itself), 403 for
+// a wrong key and 429 while this address is shut out; the session is a cookie the browser keeps, so nothing
 // here stores anything. `keyLink` writes the address with the key that the Settings, Web page
 // code holds (`#key=...`), and `takeKey` reads the key a phone brings in it: the fragment never
 // reaches the daemon, and it is removed from the address bar and history at once.
@@ -17,7 +18,7 @@ const KEY_FRAGMENT = "#key=";
  */
 const KEY_MOST = 64;
 
-type Access = "open" | "locked";
+type Access = "open" | "locked" | "closed";
 
 export function endpoint(path: string): string {
   return new URL(path, document.baseURI).toString();
@@ -52,15 +53,32 @@ export function takeKey(loc: Location = location, hist: History = history): stri
 }
 
 /**
- * Whether this device is let in. Only a 401 says no: any other answer, or none, leaves the page
- * to show what it cannot reach.
+ * Whether this device is let in. Only a 401 says no: "closed" when it says no key is taken now, else
+ * "locked". Any other answer, or none, leaves the page to show what it cannot reach.
  */
 export async function probe(fetcher: typeof fetch = fetch): Promise<Access> {
   try {
-    return (await fetcher(endpoint("access"), { cache: "no-store" })).status === 401 ? "locked" : "open";
+    const answer = await fetcher(endpoint("access"), { cache: "no-store" });
+    if (answer.status !== 401) return "open";
+    const told: unknown = await answer.json().catch(() => null);
+    return typeof told === "object" && told !== null && (told as { key?: unknown }).key === false ? "closed" : "locked";
   } catch {
     return "open";
   }
+}
+
+type Shell = { pywebview?: { api?: { reopen?: () => unknown } } };
+
+/**
+ * In NeoAPRS's own window, a page that is not let in asks the window to load it again through a
+ * fresh one-time address (neoaprs/desktop/links.py `LinkApi.reopen`), now or once the window's
+ * bridge is ready. In a browser nothing happens.
+ */
+export function askWindow(): void {
+  const shell = window as unknown as Shell;
+  const ask = () => void shell.pywebview?.api?.reopen?.();
+  if (shell.pywebview?.api?.reopen) ask();
+  else window.addEventListener("pywebviewready", ask, { once: true });
 }
 
 async function post(path: string, body: string | undefined, fetcher: typeof fetch): Promise<number> {

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The Help group: Check this computer, whose Check runs the doctor on the daemon's computer (useDoctor)
 // and opens its result in a window (DoctorDialog), Checking… while it runs; the window's Feedback opens
-// Neo's conversation, as the top bar's buttons do.
-import { inject, ref } from "vue";
+// Neo's conversation, as the top bar's buttons do. While contact with the project's server is off there is no Neo:
+// the window has the project's e-mail address.
+import { computed, inject, ref } from "vue";
 import { t } from "@/i18n";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import ActionRow from "@/components/ActionRow.vue";
@@ -11,10 +12,12 @@ import TwoWords from "@/components/TwoWords.vue";
 import { useDoctor } from "@/composables/useDoctor";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import { useSocketOpen } from "@/composables/useInFlight";
+import { helpWay } from "@/lib/projectserver";
 
 const doctor = useDoctor();
 const daemon = inject(DAEMON_KEY, null);
 const connected = useSocketOpen();
+const help = computed(() => helpWay(daemon?.config.value));
 const open = ref(false);
 const checkButton = ref<HTMLElement | null>(null);
 
@@ -50,7 +53,8 @@ function toNeo(): void {
         :report="doctor.report.value"
         :running="doctor.running.value"
         :opener="checkButton"
-        :feedback="daemon !== null"
+        :feedback="help === 'neo'"
+        :mail="help === 'mail'"
         @feedback="toNeo"
         @close="open = false"
       />

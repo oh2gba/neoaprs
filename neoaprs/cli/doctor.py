@@ -416,7 +416,7 @@ def check_proxy(data: Path, config: Config | None) -> Finding | None:
 def check_certificate(data: Path, config: Config | None) -> Finding | None:
     """Warn when the secure connection's authority cannot sign for a name or address the page answers to."""
     ca_file = data / TLS_FOLDER / "ca.crt"
-    if config is None or not config.web_https or not is_file(ca_file):
+    if config is None or not config.web_network or not is_file(ca_file):
         return None
     try:
         from cryptography import x509

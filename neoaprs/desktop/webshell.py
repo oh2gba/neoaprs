@@ -15,6 +15,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from . import appstate, endafter, loading, splash, webdesk, webnav, websound, webzoom
+from .pageload import Reopens, load_page
 from .links import LINK_SCRIPT, LinkApi, window_url
 from .sizekeep import SizeKeeper
 from .trayicon import IcoFile, QuietNotifier, icon_path
@@ -66,7 +67,9 @@ class WebFrame:
         self.actions: AppActions | None = None  # set once the session is there
         self.words: Mapping[str, str] = ENGLISH  # the tray's, before the session is there
         self.zoom: webzoom.Zoom | None = None  # the window's, once it is made
-        self.api = LinkApi(zoom=lambda key: None if self.zoom is None else self.zoom.press(key))
+        self.api = LinkApi(
+            zoom=lambda key: None if self.zoom is None else self.zoom.press(key), reopen=self.reopen_page
+        )
         self.quitting = threading.Event()
         # Set when the app is to end; the main thread waits on it without a window.
         self.done = threading.Event()
@@ -85,6 +88,15 @@ class WebFrame:
         self.before_engine = False  # Quit came before the window engine was up
         self.page_asked = False  # a second app asked for the page before the session, with no window to show
         self.unshown = False  # the window was not routed and there is no tray icon
+        # the page's address -> the one that opens it as this computer's (Daemon.opener, once the session is there)
+        self.opening: Callable[[str], str] = lambda url: url
+        self.reopens = Reopens()
+
+    def reopen_page(self) -> None:
+        """Load the page again through a fresh ticket, as often as `Reopens` lets it."""
+        if self.api.page_url and self.reopens.take():
+            log.info("window: the page was not let in, it is opened again")
+            self.load(self.api.page_url)
 
     def show_window(self) -> None:
         """Show the window, un-minimised, and maximized if it was left so.
@@ -161,7 +173,7 @@ class WebFrame:
         """Record `url` as the page address, against which links are judged, and load it."""
         self.api.page_url = url
         if self.window is not None and not self.quitting.is_set():
-            load_page(self.window, window_url(url))
+            load_page(self.window, window_url(self.opening(url)))
 
 
 def tray_menu(pystray: Any, frame: WebFrame) -> Any:
@@ -405,6 +417,7 @@ def attach(frame: WebFrame, ctx: ShellContext) -> AppActions | None:
             return None
         frame.actions = actions
     frame.api.page_url = ctx.session.url
+    frame.opening = lambda url: ctx.daemon.opener(ctx.session.data, url)
     return actions
 
 
@@ -443,23 +456,6 @@ def early_command(frame: WebFrame, launch: Launch, command: str) -> None:
         frame.page_asked = True
     else:
         frame.show_window()
-
-
-def load_page(window: Any, url: str) -> None:
-    """Load the daemon's page in the window, or at the next `shown` if load_url times out."""
-    done = threading.Event()
-
-    def load() -> None:
-        if not done.is_set():
-            done.set()
-            window.load_url(url)
-
-    try:
-        window.load_url(url)
-        done.set()
-    except Exception as e:
-        log.warning("window: the page is loaded when the window is shown (%s)", e)
-        window.events.shown += load
 
 
 def store_dir(data: Path) -> str | None:
@@ -520,7 +516,7 @@ def _engine_up(frame: WebFrame) -> Callable[[], None]:
             return  # (after Quit the process ends without the window: _leave_after_quit)
         log.info("window: the engine came after the app went on in the tray: the window takes the page")
         if frame.api.page_url:
-            load_page(late, window_url(frame.api.page_url))
+            load_page(late, window_url(frame.opening(frame.api.page_url)))
         frame.refresh()
 
     return started
@@ -565,10 +561,11 @@ def _session(frame: WebFrame, launch: Launch, failed: list[NoPage]) -> None:
         return
     if not frame.engine.is_set() or frame.window is None:
         if not ctx.hidden:
-            webbrowser.open(ctx.session.url)
+            webbrowser.open(frame.opening(ctx.session.url))
         log.info("the web shell runs (tray only)")
         return
-    load_page(frame.window, window_url(ctx.session.url))
+    # A hidden window gets its ticket when its page asks again (LinkApi.reopen), never before it is loaded.
+    load_page(frame.window, window_url(ctx.session.url if ctx.hidden else frame.opening(ctx.session.url)))
     log.info("the web shell runs (%s)", "window and tray" if frame.icon is not None else "window, no tray icon")
     if SYSTEM != "win32" and ctx.hidden:
         webdesk.await_tray(frame)
@@ -603,14 +600,14 @@ def tray_only(frame: WebFrame, launch: Launch, icon: Any) -> int:
         frame.done.wait()
         return 0
     if not ctx.hidden or frame.page_asked:
-        webbrowser.open(ctx.session.url)
+        webbrowser.open(frame.opening(ctx.session.url))
     ctx.ready(actions)
     icon.run_detached()
     log.info("the web shell runs (tray only)")
     if SYSTEM == "linux":
         threading.Thread(
             target=webdesk.nothing_shown,
-            args=(frame, ctx.hidden, launch.fix, lambda: webbrowser.open(ctx.session.url)),
+            args=(frame, ctx.hidden, launch.fix, lambda: webbrowser.open(frame.opening(ctx.session.url))),
             name="neoaprs-app-tray-host",
             daemon=True,
         ).start()

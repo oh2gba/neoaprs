@@ -1,6 +1,7 @@
 """Sked, the chat of the stations, as the project's server keeps it: read every EVERY_SEC while the daemon
 runs, with the fingerprints of the last answer so that an unchanged chat costs no body, and posted to
-only with a line the operator wrote. The update-check switch turns both off. Nothing goes on the air."""
+only with a line the operator wrote. The switch of the project's server (neoaprs/projectserver.py) and
+`NEOAPRS_UPDATE_CHECK=0` turn both off. Nothing goes on the air."""
 
 import asyncio
 import json
@@ -26,6 +27,7 @@ from neoaprs.chat import (
     request_body,
     seen_of,
 )
+from neoaprs import projectserver
 from neoaprs.coded import CodedError
 from neoaprs.services.common import ConfigSource
 from neoaprs.services.memory import Memory
@@ -116,6 +118,11 @@ class ChatRoom:
 
     @property
     def enabled(self) -> bool:
+        return self._environ.get(ENV_SWITCH) != "0" and projectserver.allowed()
+
+    @property
+    def for_this_run(self) -> bool:
+        """Whether this run may ever ask: the setting can turn the asking on later."""
         return self._environ.get(ENV_SWITCH) != "0"
 
     @property
@@ -154,7 +161,7 @@ class ChatRoom:
         return line.id in self._ours or line.call == our_call(self._config().station_call)
 
     async def start(self) -> None:
-        if not self._tasks and self.enabled:
+        if not self._tasks and self.for_this_run:
             self._tasks.spawn(self._run(), "chat")
 
     async def stop(self) -> None:
@@ -188,6 +195,10 @@ class ChatRoom:
         await self._load()
         self.asked += 1
         answer = await self._fetch(self.url, self.version, self.platform, self._etag, self._modified, MAX_BYTES)
+        if not projectserver.allowed():
+            # the switch went off while the answer was on its way: nothing of it is taken
+            self._reached = None
+            return
         if answer is None or answer.status not in (200, 304, 404):
             self._unreached(None if answer is None else answer.status)
             return
@@ -236,7 +247,10 @@ class ChatRoom:
             self.changed.emit()
 
     async def _take(self, chat: Chat, unmarked: bool = False) -> None:
-        """Keep the server's chat; tell the lines that came or went, and the new ones of others once."""
+        """Keep the server's chat; tell the lines that came or went, and the new ones of others once.
+        Nothing is kept while contact with the project's server is off."""
+        if not self.enabled:
+            return
         same = (
             unmarked
             and chat.written is not None
@@ -259,7 +273,7 @@ class ChatRoom:
             self.changed.emit()
         if moved:
             self.lines_changed.emit(moved)
-        if fresh:
+        if fresh and self.enabled:
             self.fresh.emit(fresh)
 
     def _worth_telling(self, fresh: list[Line]) -> list[Line]:
@@ -270,7 +284,7 @@ class ChatRoom:
         return self._due()
 
     def _tell_held(self) -> None:
-        if held := self._due():
+        if self.enabled and (held := self._due()):
             self.fresh.emit(held)
 
     def _due(self) -> list[Line]:

@@ -747,7 +747,7 @@
       "description": "Where the chat stands. The value of the topic `chat`, told whole as it changes.",
       "properties": {
         "state": {
-          "description": "`connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown",
+          "description": "`connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown",
           "enum": [
             "connecting",
             "ok",
@@ -879,7 +879,7 @@
           "type": "object"
         },
         "urls": {
-          "description": "where another device opens the page while `web/network` is on (this computer's address on the network and its name there, with the port); empty while it is off (with `https` on, the https addresses)",
+          "description": "where another device opens the page while `web/network` is on: the https addresses (this computer's address on the network and its name there, with the https port); empty while it is off or the secure connection does not run (in a container: the plain http addresses)",
           "items": {
             "type": "string"
           },
@@ -2291,7 +2291,7 @@
     },
     "Frequencies": {
       "additionalProperties": false,
-      "description": "The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the\nupdate check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list\nwhen it changes.",
+      "description": "The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the\ncontact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list\nwhen it changes.",
       "properties": {
         "cmd": {
           "const": "frequencies",
@@ -2918,10 +2918,10 @@
     },
     "HttpsState": {
       "additionalProperties": false,
-      "description": "The secure connection (`web/https`) as the daemon has it.",
+      "description": "The secure connection other devices open the page over, as the daemon has it.",
       "properties": {
         "on": {
-          "description": "the page is served over https right now (`web/https` and `web/network` are on, and it started)",
+          "description": "the page is served over https right now (`web/network` is on, and it started)",
           "type": "boolean"
         },
         "port": {
@@ -2933,7 +2933,7 @@
           "type": "string"
         },
         "reason": {
-          "description": "why the secure connection could not start or go on, when it was asked for, as a code the page says in its words (the log has the details): `no_library` this installation cannot make it; `clock` the clock of this computer is not set; `certificates` the certificates could not be made, read or loaded; `no_port` no port after the page's own was free for it; empty otherwise",
+          "description": "why the secure connection could not start or go on while `web/network` is on (other devices cannot open the page then), as a code the page says in its words (the log has the details): `no_library` this installation cannot make it; `clock` the clock of this computer is not set; `certificates` the certificates could not be made, read or loaded; `no_port` no port after the page's own was free for it; empty otherwise",
           "enum": [
             "",
             "no_library",
@@ -4602,7 +4602,7 @@
       "description": "Neo's conversation for this installation, as the project's server keeps it, and the lines said here that it has not taken yet. The value of the topic `neo`, told whole as it changes.",
       "properties": {
         "state": {
-          "description": "`off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known",
+          "description": "`off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known",
           "enum": [
             "off",
             "connecting",
@@ -8435,7 +8435,7 @@
     },
     "SetConfig": {
       "additionalProperties": false,
-      "description": "Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is\nleft out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key`) and `web/https` count at once, `station/*` move our own station on the\nmap. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio\nalone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,\n`radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's\nid `held_by`, 0 for the GPS receiver), and the last radio that is on switched off with `radio.last_enabled` (the radio's id, `radio`), each with the key. A key of a radio's setting that does not name the\nradio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `messages/alert_command_on`, `messages/alert_popup`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`.",
+      "description": "Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is\nleft out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key` and the https side) counts at once, `station/*` move our own station on the\nmap. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio\nalone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,\n`radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's\nid `held_by`, 0 for the GPS receiver), and the last radio that is on switched off with `radio.last_enabled` (the radio's id, `radio`), each with the key. A key of a radio's setting that does not name the\nradio (`serial/port`, `hf/enabled`) is refused with `setting.unknown`: the radio's own key is `radio/<id>/<key>`, its type and Enable are `radio_change`'s. A page of another device is refused with `setting.local_only` for `messages/alert_command`, `messages/alert_command_on`, `messages/alert_popup`, `update/url`, `map/source`, `web/allowed_hosts` and `web/proxy`.",
       "properties": {
         "cmd": {
           "const": "set_config",
@@ -8889,7 +8889,7 @@
       "description": "The test board of Sked: where it stands, the skeds to come, the nearest first, and the past tests. The value of the topic `skeds`, told whole as it changes (a read of the board, a post, a delete, a sked that ends).",
       "properties": {
         "state": {
-          "description": "`ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form",
+          "description": "`ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form",
           "enum": [
             "ok",
             "offline",
@@ -8955,7 +8955,7 @@
     },
     "SkedsWanted": {
       "additionalProperties": false,
-      "description": "The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). Nothing is answered; the topic `skeds` tells what came.",
+      "description": "The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run). Nothing is answered; the topic `skeds` tells what came.",
       "properties": {
         "cmd": {
           "const": "skeds_wanted",

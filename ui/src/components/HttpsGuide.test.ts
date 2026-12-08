@@ -111,27 +111,9 @@ describe("the Web page group", () => {
     return mount(SettingsForm, { global: withDaemon(fakeDaemon({ config })) });
   }
 
-  it("has one switch, Secure connection (https), with the (i), where the network is on and not before", async () => {
-    const wrapper = settings(OFF);
-    expect(wrapper.find("label[for='set-web-https']").text()).toBe("Secure connection (https)");
-    const box = wrapper.find<HTMLInputElement>("#set-web-https");
-    expect(box.attributes("type")).toBe("checkbox");
-    expect(box.element.checked).toBe(false);
-    await wrapper.find("button[aria-label='About the secure connection']").trigger("click");
-    expect(wrapper.findAll(".info-text .info-line").map((l) => l.text())).toEqual([
-      "Needed for notifications on phones and to install NeoAPRS as an app.",
-      "The browser warns about the certificate the first time: you can continue past it.",
-    ]);
-    expect(settings(OFF, {}).find("#set-web-https").exists()).toBe(false);
-  });
-
-  it("applies the switch at once, like any setting", async () => {
-    const config = configValues(NETWORK);
-    const daemon = fakeDaemon({ config });
-    const send = daemon.send;
-    const wrapper = mount(SettingsForm, { global: withDaemon(daemon) });
-    await wrapper.find("#set-web-https").setValue(true);
-    expect(send).toHaveBeenCalledWith({ cmd: "set_config", values: { "web/https": "true" } });
+  it("has no switch of its own: the guide comes with network access, under the access key", () => {
+    expect(settings(ON).find("#set-web-https").exists()).toBe(false);
+    expect(settings(ON, {}).find(".httpsguide").exists(), "nothing while the network is off").toBe(false);
   });
 
   it("shows no guide while https is not served, and the reason when it could not start", () => {
@@ -150,7 +132,7 @@ describe("the Web page group", () => {
 
   it("has the guide under a heading while https is served", () => {
     vi.stubGlobal("navigator", { userAgent: ANDROID, maxTouchPoints: 0 });
-    const wrapper = settings(ON, { ...NETWORK, "web/https": "true" });
+    const wrapper = settings(ON);
     const box = wrapper.findAll("details.disclosure").find((d) => d.find(".httpsguide").exists()) ?? wrapper;
     expect(box.find("summary").text()).toBe("Install the certificate on a device");
     expect(box.attributes("open")).toBeUndefined();

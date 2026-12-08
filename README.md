@@ -22,7 +22,7 @@ NeoAPRS is in beta, and we are looking for more users and testers. Try it and [t
 
 Each carries its own Python, the Mercury modem and Hamlib's rigctld for radio control, and on Windows and Linux Direwolf for a packet radio on a sound card: nothing else to install.
 
-Then run `neoaprs open`, or open <http://127.0.0.1:7303/>; a setup guide of four steps (call, position, symbol, radio) starts. Nothing is transmitted until a call is set. No radio yet? A Dummy radio makes up the traffic of a station near you (Packet, Mercury or LoRa), to try NeoAPRS with. Installing, updating and removing: [the manual](docs/manual/install.md).
+Then run `neoaprs open`; a setup guide of four steps (call, position, symbol, radio) starts. Nothing is transmitted until a call is set. No radio yet? A Dummy radio makes up the traffic of a station near you (Packet, Mercury or LoRa), to try NeoAPRS with. Installing, updating and removing: [the manual](docs/manual/install.md).
 
 ## What it does
 

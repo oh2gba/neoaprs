@@ -1943,14 +1943,10 @@ export const de: Catalogue = {
   "settings.key_screen.label": "Zugangsschlüssel",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "Öffnen",
+  "settings.key_screen.from_neoaprs": "Öffne diese Seite aus NeoAPRS auf diesem Computer.",
   "settings.access.wrong": "Falscher Schlüssel.",
   "settings.access.shut_out": "Zu viele Versuche. Ein paar Minuten warten.",
 
-  "settings.https.name": "Sichere Verbindung",
-  "settings.https.label": "Sichere Verbindung (https)",
-  "settings.https.tip_label": "Über die sichere Verbindung",
-  "settings.https.tip1": "Nötig für Benachrichtigungen auf Telefonen und um NeoAPRS als App zu installieren.",
-  "settings.https.tip2": "Der Browser warnt beim ersten Mal vor dem Zertifikat: Du kannst trotzdem fortfahren.",
   "settings.https.reason.no_library": "die sichere Verbindung ist in dieser Installation nicht möglich",
   "settings.https.reason.clock":
     "die Uhr dieses Computers ist nicht gestellt; die sichere Verbindung startet, sobald sie es ist",
@@ -2145,8 +2141,6 @@ export const de: Catalogue = {
   "settings.confirm.yes": "Ja",
   "settings.confirm.cancel": "Abbrechen",
   "settings.confirm.network_off": "Dieses Gerät verliert die Seite. Ausschalten?",
-  "settings.confirm.https_on": "Dieses Gerät verliert die Seite. Einschalten?",
-  "settings.confirm.https_off": "Dieses Gerät verliert die Seite. Ausschalten?",
 
   "settings.check.range": "{min} bis {max}",
   "settings.check.placeholder_call": "{call} ist kein Rufzeichen",
@@ -2378,6 +2372,13 @@ export const de: Catalogue = {
   "settings.update.no_answer": "keine Antwort",
   "settings.update.offline": "keine Antwort vom Update-Server; gibt es eine Verbindung?",
   "settings.update.bad_answer": "der Update-Server gab keine brauchbare Antwort; versuche es später noch einmal",
+  "settings.server.label": "Mit dem NeoAPRS-Server verbinden",
+  "settings.server.name": "NeoAPRS-Server",
+  "settings.server.tip_label": "Über den NeoAPRS-Server",
+  "settings.server.tip1":
+    "Hinweise auf neue Versionen, Sked, Neo, die vom Projekt vorgeschlagenen Frequenzen und die Satelliten auf der Karte kommen über ihn.",
+  "settings.server.confirm_off":
+    "Sked, Neo und Update-Hinweise fallen weg. Bei Problemen schreibe eine E-Mail an {mail}. Ausschalten?",
 
   "settings.help.group": "Hilfe",
   "settings.help.download": "Protokolle herunterladen",
@@ -2404,6 +2405,7 @@ export const de: Catalogue = {
   "settings.about.hamlib": "Die Rig-Steuerung nutzt {program}.",
   "settings.about.thanks": "Danke an alle, die es ausprobiert und Rückmeldungen geschickt haben.",
   "settings.about.feedback_bar": "Ideen, Fragen und Fehlerberichte: {help} oben, auf dem Telefon unter {more}.",
+  "settings.about.feedback_mail": "Ideen, Fragen und Fehlerberichte: schreibe eine E-Mail an {mail}.",
 
   // phone
   "phone.code.label": "Auf einem Telefon öffnen",

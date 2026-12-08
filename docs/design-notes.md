@@ -1957,6 +1957,18 @@ is never put in a cookie and is compared in constant time. A session bought over
 read off the network. Wrong keys are counted per address: five within a minute shut that address out for
 five minutes.
 
+A loopback address alone does not make a request local, since any user or program on the computer can
+reach it. The secret in the data folder is what the operator's own programs share, and it is taken only
+as a Bearer header. The one-time ticket exists because the window and the browser cannot be handed a
+header; it is redeemed only from loopback. Our own commands ask for it with a proof bound to the port,
+the time and a random part, never the secret, because the port they read from the page file or the log
+may by then belong to another program, which could otherwise keep the secret or pass the proof on.
+The cookie is named after a hash of the secret, so two daemons on one computer keep their own.
+
+Known limits: a browser sends a loopback cookie to every port of the loopback, so the cookie is a token
+of its own, under the secret and good for 30 days, never the secret. The one-time address is on the
+browser's command line for a moment when the page is opened in a browser; it works once, for a minute.
+
 Settings in `LOCAL_ONLY` name a program or an address the daemon runs or fetches from. A page on another
 device (a phone, or a cookie read off the network) may operate the radio but not the computer; on a
 headless computer these settings are changed with `neoaprs db set`. `map/aircraft_host` and
@@ -1987,8 +1999,6 @@ the login because the map is data.
 
 Content types of the page's own file kinds are fixed in a table, because the Windows registry may map
 `.js` to `application/javascript` or `text/plain`, and with `nosniff` a browser then runs no script.
-Plain http from another device is redirected with 307, not a permanent redirect, because the secure
-page can be switched off again.
 
 ## neoaprs/web/pagesocket.py
 

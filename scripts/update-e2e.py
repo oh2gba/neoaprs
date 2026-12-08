@@ -33,6 +33,7 @@ from smoke import FIXTURE, Failure, FakeTnc, apply, radio_state
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from neoaprs.cli.localsecret import bearer, read_secret
 from neoaprs.store import DB_NAME
 from neoaprs.updateasset import sign
 
@@ -178,10 +179,14 @@ class Page:
         self.closed = False
 
     @classmethod
-    async def open(cls, port: int) -> "Page":
+    async def open(cls, port: int, data: Path) -> "Page":
+        """Connect with the secret of `data`'s daemon; an older release has none and asks for none."""
+        from tornado.httpclient import HTTPRequest
         from tornado.websocket import websocket_connect
 
-        connection = await websocket_connect(f"ws://127.0.0.1:{port}/ws", connect_timeout=5)
+        secret = read_secret(data)
+        request = HTTPRequest(f"ws://127.0.0.1:{port}/ws", headers=bearer(secret) if secret else {}, connect_timeout=5)
+        connection = await websocket_connect(request)
         raw = await asyncio.wait_for(connection.read_message(), 15)
         hello = json.loads(raw) if raw is not None else {}
         if hello.get("type") != "hello":
@@ -191,7 +196,7 @@ class Page:
 
     @classmethod
     async def among(
-        cls, ports: range, version: str, seconds: float, alive: Callable[[], bool] = lambda: True
+        cls, ports: range, version: str, seconds: float, alive: Callable[[], bool] = lambda: True, *, data: Path
     ) -> tuple["Page", int]:
         """Wait for the page of the daemon of `version` on one of `ports`; return (page, port).
 
@@ -203,7 +208,7 @@ class Page:
         while time.monotonic() < deadline:
             for port in ports:
                 try:
-                    page = await cls.open(port)
+                    page = await cls.open(port, data)
                 except (OSError, TimeoutError, HTTPClientError, Failure):
                     continue
                 if page.hello.get("version") == version:
@@ -1477,7 +1482,11 @@ async def update(
     alive = lambda: daemon.poll() is None  # noqa: E731
     # Not the port the test holds: nothing answers there.
     page, served = await Page.among(
-        install.page_ports(data, range(web_port + 1, web_port + PORT_TRIES + 1), alive), old_version, PAGE_SEC, alive
+        install.page_ports(data, range(web_port + 1, web_port + PORT_TRIES + 1), alive),
+        old_version,
+        PAGE_SEC,
+        alive,
+        data=data,
     )
     install.check_hello(page.hello)
     install.old_runs(daemon)
@@ -1576,6 +1585,7 @@ async def after(
         install.page_ports(data, range(web_port, web_port + PORT_TRIES + 1), lambda: daemon.poll() is None),
         new_version,
         NEW_DAEMON_SEC,
+        data=data,
     )
     try:
         install.check_hello(page.hello)

@@ -124,9 +124,15 @@ LINK_SCRIPT = """(function () {
 class LinkApi:
     """The only API the page's script may call; it opens only what `route` sends to the browser."""
 
-    def __init__(self, page_url: str = "", zoom: Callable[[Key], None] | None = None) -> None:
+    def __init__(
+        self,
+        page_url: str = "",
+        zoom: Callable[[Key], None] | None = None,
+        reopen: Callable[[], None] | None = None,
+    ) -> None:
         self.page_url = page_url
         self._zoom = zoom
+        self._reopen = reopen
 
     def open_external(self, url: str) -> bool:
         return open_external(str(url), self.page_url)
@@ -134,3 +140,8 @@ class LinkApi:
     def zoom(self, key: str) -> None:
         if self._zoom is not None and key in ZOOM_KEYS:
             self._zoom(ZOOM_KEYS[key])
+
+    def reopen(self) -> None:
+        """The page found itself shut out of this computer's data: load it again through a fresh ticket."""
+        if self._reopen is not None:
+            self._reopen()

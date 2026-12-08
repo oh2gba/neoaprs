@@ -50,6 +50,8 @@ async def bundle(
 @pytest.fixture(autouse=True)
 def lan(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("neoaprs.web.server.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("neoaprs.web.secureside.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("neoaprs.cli.doctor.lan_addresses", lambda: ["192.168.1.20"])
 
 
 @pytest.fixture

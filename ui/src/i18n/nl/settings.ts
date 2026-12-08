@@ -244,14 +244,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.key_screen.label": "Toegangssleutel",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "Openen",
+  "settings.key_screen.from_neoaprs": "Open deze pagina vanuit NeoAPRS op deze computer.",
   "settings.access.wrong": "Verkeerde sleutel.",
   "settings.access.shut_out": "Te veel pogingen. Wacht een paar minuten.",
 
-  "settings.https.name": "Beveiligde verbinding",
-  "settings.https.label": "Beveiligde verbinding (https)",
-  "settings.https.tip_label": "Over de beveiligde verbinding",
-  "settings.https.tip1": "Nodig voor meldingen op telefoons en om NeoAPRS als app te installeren.",
-  "settings.https.tip2": "De browser waarschuwt de eerste keer voor het certificaat: je kunt gewoon doorgaan.",
   "settings.https.reason.no_library": "de beveiligde verbinding is in deze installatie niet mogelijk",
   "settings.https.reason.clock":
     "de klok van deze computer staat niet goed; de beveiligde verbinding start zodra hij goed staat",
@@ -442,8 +438,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.confirm.yes": "Ja",
   "settings.confirm.cancel": "Annuleren",
   "settings.confirm.network_off": "Dit apparaat verliest de pagina. Uitzetten?",
-  "settings.confirm.https_on": "Dit apparaat verliest de pagina. Aanzetten?",
-  "settings.confirm.https_off": "Dit apparaat verliest de pagina. Uitzetten?",
 
   "settings.check.range": "{min} tot {max}",
   "settings.check.placeholder_call": "{call} is geen roepnaam",
@@ -634,6 +628,13 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.no_answer": "geen antwoord",
   "settings.update.offline": "geen antwoord van de updateserver; is er een verbinding?",
   "settings.update.bad_answer": "de updateserver gaf geen bruikbaar antwoord; probeer het later opnieuw",
+  "settings.server.label": "Verbinden met de NeoAPRS-server",
+  "settings.server.name": "NeoAPRS-server",
+  "settings.server.tip_label": "Over de NeoAPRS-server",
+  "settings.server.tip1":
+    "Meldingen van nieuwe versies, Sked, Neo, de frequenties die het project voorstelt en de satellieten op de kaart komen via deze server.",
+  "settings.server.confirm_off":
+    "Sked, Neo en meldingen van updates vervallen. Bij problemen: stuur een e-mail naar {mail}. Uitzetten?",
 
   "settings.help.group": "Help",
   "settings.help.download": "Logs downloaden",
@@ -660,4 +661,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.hamlib": "De radiobesturing gebruikt {program}.",
   "settings.about.thanks": "Dank aan iedereen die het uitprobeerde en feedback stuurde.",
   "settings.about.feedback_bar": "Ideeën, vragen en bugmeldingen: {help} bovenaan, op een telefoon onder {more}.",
+  "settings.about.feedback_mail": "Ideeën, vragen en bugmeldingen: stuur een e-mail naar {mail}.",
 };

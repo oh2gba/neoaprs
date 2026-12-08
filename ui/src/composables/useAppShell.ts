@@ -4,7 +4,8 @@
 // itself decides: ports are asked for each time the daemon connects, the guide opens once by
 // itself when the daemon has no call, the update steps are open on purpose and go with the newer
 // version, the notes of the running version open from Settings and from the line shown once
-// after an update, and the header mail opens the tab with unseen messages. What the panes share
+// after an update, and the header mail opens the tab with unseen messages. With contact with the project's
+// server off (lib/projectserver.ts) Sked and Neo are not in the Messages tab. What the panes share
 // is provided (`useDaemonContext`); what only the layout needs is returned.
 import { computed, ref, watch, type Ref, type WritableComputedRef } from "vue";
 import { provideDaemon } from "@/composables/useDaemonContext";
@@ -52,6 +53,7 @@ import { rxSwitch } from "@/lib/rxswitch";
 import { sourcesOf } from "@/lib/alertmode";
 import { attend } from "@/lib/attention";
 import { NEO, NEO_NAME_ID, SKED, cqId } from "@/lib/chats";
+import { helpWay } from "@/lib/projectserver";
 import { pageErrors } from "@/lib/pageerrors";
 import { SAY_PAGE_MAX_BYTES, pageInfo, pageWithin } from "@/lib/support";
 import { digiOffered } from "@/lib/gateways";
@@ -175,8 +177,9 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
   usePageAlerts(messages, daemon.messagesLoaded, alerts.announce, (radio, fresh) => {
     if (!talk.isSeeing(cqId(radio))) alerts.announceCq(radio, fresh);
   });
+  const help = computed(() => helpWay(daemon.config.value));
   const chat = useChat(daemon, talk.seeing(SKED), alerts.announceChat);
-  talk.addChats(() => [{ id: SKED, unread: chat.unread.value }]);
+  talk.addChats(() => (help.value === "neo" ? [{ id: SKED, unread: chat.unread.value }] : []));
   const facts = () =>
     pageWithin(
       pageInfo({
@@ -188,7 +191,15 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
       SAY_PAGE_MAX_BYTES,
     ) as unknown as Record<string, unknown>;
   const neo = useNeo(daemon, talk.seeing(NEO), facts, alerts.announceNeo);
-  talk.addChats(() => [{ id: NEO, unread: neo.unread.value }]);
+  talk.addChats(() => (help.value === "neo" ? [{ id: NEO, unread: neo.unread.value }] : []));
+  watch(
+    () => help.value === "mail",
+    (off) => off && talk.leaveChats([SKED, NEO]),
+  );
+  /** The conversations on the map: Sked and Neo only once the settings say contact with the server is on. */
+  const chatCards = computed(() =>
+    talk.cardsShown.value.filter((card) => help.value === "neo" || (card.id !== SKED && card.id !== NEO)),
+  );
   const openNeo = (): void => {
     talk.writeTo(NEO);
     void attend(NEO_NAME_ID);
@@ -211,7 +222,7 @@ function useTabs(daemon: ReturnType<typeof useDaemon>, panel: ReturnType<typeof 
     if (talk.unread.value > 0 || mail.unread.value === 0) talk.openMessages();
     else panel.show("email");
   }
-  return { talk, mail, board, chat, neo, openNeo, cq, alerts, unread, openUnread };
+  return { talk, mail, board, chat, neo, openNeo, cq, alerts, unread, openUnread, help, chatCards };
 }
 
 /**

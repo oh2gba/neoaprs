@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from neoaprs import projectserver
 from neoaprs.coded import CodedError
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet
@@ -117,7 +118,8 @@ class SelfUpdate:
             # the page words it without the folder; the log has the detail
             log.warning("Update now: %s", why)
             raise UpdateNowError(f"NeoAPRS cannot update itself here: {why}", "update.blocked")
-        if version != self._latest():
+        if not projectserver.allowed() or version != self._latest():
+            # with contact to the project's server off no version is announced
             raise UpdateNowError(
                 f"{version} is not the version the update check announced", "update.not_announced", version=version
             )

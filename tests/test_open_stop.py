@@ -204,7 +204,9 @@ def test_open_asks_the_browser_for_the_address_the_daemon_logged(
     asked: list[str] = []
     monkeypatch.setattr(opencmd.webbrowser, "open", lambda address: asked.append(address) or True)
     assert opencmd.main(["--data", str(data)]) == 0
-    assert asked == [url] and capsys.readouterr().out.strip() == url
+    assert len(asked) == 1 and asked[0].startswith(f"{url}open/") and capsys.readouterr().out.strip() == url, (
+        "the browser is given the one-time address that opens the page as this computer's"
+    )
     monkeypatch.setattr(opencmd.webbrowser, "open", lambda address: False)
     assert opencmd.main(["--data", str(data)]) == 0
     assert f"open {url} yourself" in capsys.readouterr().err

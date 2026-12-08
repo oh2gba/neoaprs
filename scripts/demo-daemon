@@ -6,7 +6,8 @@ It opens no serial port, Bluetooth device or sound card and connects to nothing 
 
   scripts/demo-daemon --data DIR [--web-port PORT] [--traffic] [--satellites] [--any-port]
 --traffic runs scripts/demotraffic.py as the layers' services, --satellites writes made-up satellites
-into the folder, --any-port takes ports the system hands out. Ctrl+C or a TERM stops both."""
+into the folder, --any-port takes ports the system hands out. Once the page is up it prints the address
+that opens it once, as NeoAPRS opens it. Ctrl+C or a TERM stops both."""
 
 import argparse
 import os
@@ -14,6 +15,8 @@ import re
 import signal
 import subprocess
 import sys
+import threading
+import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any
@@ -22,6 +25,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from neoaprs.cli.localsecret import open_url  # noqa: E402
+from neoaprs.cli.logfile import PAGE_FILE, read_page  # noqa: E402
 from neoaprs.paths import default_data_dir  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -83,9 +88,32 @@ def start_traffic(start: Callable[..., Any], any_port: bool = False) -> tuple[An
     return process, f"http://{found.group(1)}"
 
 
+def written(file: Path) -> int | None:
+    try:
+        return file.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
+def tell_the_page(data: Path, process: "subprocess.Popen[bytes]", before: int | None, seconds: float = 60.0) -> None:
+    """Print the one-time address of the page once this run of the daemon has written where it is (the
+    file of the page written after `before`, its time before the start)."""
+    deadline = time.monotonic() + seconds
+    while process.poll() is None and time.monotonic() < deadline:
+        now = written(data / PAGE_FILE)
+        page = read_page(data) if now is not None and now != before else None
+        if page is not None:
+            print(f"demo-daemon: open {open_url(data, page)}", file=sys.stderr, flush=True)
+            return
+        time.sleep(0.2)
+
+
 def run_daemon(command: list[str], cwd: Path, env: dict[str, str]) -> int:
     """Run the daemon to its end; a TERM to this script is passed on to it, so that it stops as it should."""
+    data = Path(command[command.index("--data") + 1])
+    before = written(data / PAGE_FILE)
     process = subprocess.Popen(command, cwd=cwd, env=env)
+    threading.Thread(target=tell_the_page, args=(data, process, before), daemon=True).start()
     previous = signal.signal(signal.SIGTERM, lambda *_: process.terminate())
     try:
         return process.wait()

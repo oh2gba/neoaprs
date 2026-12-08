@@ -88,7 +88,7 @@ class AppActions:
         if key == OPEN:
             self.show()
         elif key == BROWSER:
-            self.open_browser(self.session.url)
+            self.open_browser(self.opening())
         elif key == AUTOSTART:
             self.toggle_autostart()
         elif key == SUPPORT:
@@ -105,7 +105,11 @@ class AppActions:
         if self.frame.has_window:
             self.frame.show_window()
         else:
-            self.open_browser(self.session.url)
+            self.open_browser(self.opening())
+
+    def opening(self) -> str:
+        """The address that opens the page in a browser as this computer's, once."""
+        return self.daemon.opener(self.session.data, self.session.url)
 
     def collect_support(self) -> None:
         """Make the support bundle, show it in the file manager and tell the user the result."""

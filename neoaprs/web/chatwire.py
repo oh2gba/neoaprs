@@ -15,8 +15,8 @@ class ChatState(_Model):
     """Where the chat stands. The value of the topic `chat`, told whole as it changes."""
 
     state: Literal["connecting", "ok", "offline", "off", "closed"] = Field(
-        description="`connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off "
-        "(`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown"
+        description="`connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: contact with the project's server is off "
+        "(`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown"
     )
     registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)
     why: Literal["no_answer", "server"] | None = Field(

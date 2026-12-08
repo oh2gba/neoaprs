@@ -15,6 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from neoaprs.cli.localsecret import bearer, read_secret
 from neoaprs.mercury import BUSY_THRESHOLD_DB, modem_gain
 
 RATE = 8000  # samples a second of Mercury's fifo backend
@@ -177,6 +178,10 @@ def start_daemon(
     return subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=daemon_env())
 
 
+# The data folder of each page address wait_for_page found, whose secret Page.open sends.
+_folders: dict[str, Path] = {}
+
+
 def wait_for_page(daemon: subprocess.Popen[bytes], data: Path, seconds: float, offset: int = 0) -> str:
     """The address of the daemon's page, read from its log when it is up (from `offset` bytes into
     the log: a daemon started again on the same folder writes after the old run's lines)."""
@@ -192,6 +197,7 @@ def wait_for_page(daemon: subprocess.Popen[bytes], data: Path, seconds: float, o
         except OSError:
             found = None
         if found:
+            _folders[found.group(1)] = data
             return found.group(1)
         time.sleep(0.1)
     raise Failure(f"no 'web page at' line in the log of {data.name} within {seconds:g} s")
@@ -227,10 +233,16 @@ class Page:
         self._changed = asyncio.Event()
         self._reader: asyncio.Task[None] | None = None
 
-    async def open(self, base: str) -> None:
+    async def open(self, base: str, data: Path | None = None) -> None:
+        """Connect with the secret of `data`, by default the folder wait_for_page found `base` in."""
+        from tornado.httpclient import HTTPRequest
         from tornado.websocket import websocket_connect
 
-        self._connection = await websocket_connect("ws://" + base.removeprefix("http://") + "ws", connect_timeout=15)
+        secret = read_secret(data or _folders[base])
+        url = "ws://" + base.removeprefix("http://") + "ws"
+        self._connection = await websocket_connect(
+            HTTPRequest(url, headers=bearer(secret) if secret else {}, connect_timeout=15)
+        )
         self._reader = asyncio.get_running_loop().create_task(self._read(), name=f"page {self.name}")
 
     async def _read(self) -> None:

@@ -11,17 +11,15 @@ HttpsReason = Literal["", "no_library", "clock", "certificates", "no_port"]
 
 
 class HttpsState(_Model):
-    """The secure connection (`web/https`) as the daemon has it."""
+    """The secure connection other devices open the page over, as the daemon has it."""
 
-    on: bool = Field(
-        description="the page is served over https right now (`web/https` and `web/network` are on, and it started)"
-    )
+    on: bool = Field(description="the page is served over https right now (`web/network` is on, and it started)")
     port: int = Field(description="the https port; 0 while it is not served")
     fingerprint: str = Field(
         description="SHA-256 fingerprint of NeoAPRS's certificate authority, `AB:CD:...`, for a person to compare with what the device shows when the certificate is installed; empty while it is not served"
     )
     reason: HttpsReason = Field(
-        description="why the secure connection could not start or go on, when it was asked for, as a code the page says in its words (the log has the details): "
+        description="why the secure connection could not start or go on while `web/network` is on (other devices cannot open the page then), as a code the page says in its words (the log has the details): "
         "`no_library` this installation cannot make it; `clock` the clock of this computer is not set; `certificates` the certificates could not be made, read or loaded; "
         "`no_port` no port after the page's own was free for it; empty otherwise"
     )
@@ -44,7 +42,7 @@ class ConfigValues(_Model):
         description="the same keys with their defaults (the field's of the radio's kind; a pair's `false` and empty)"
     )
     urls: list[str] = Field(
-        description="where another device opens the page while `web/network` is on (this computer's address on the network and its name there, with the port); empty while it is off (with `https` on, the https addresses)"
+        description="where another device opens the page while `web/network` is on: the https addresses (this computer's address on the network and its name there, with the https port); empty while it is off or the secure connection does not run (in a container: the plain http addresses)"
     )
     https: HttpsState = Field(
         description="the secure connection: whether it is served, its port, the fingerprint of the authority's certificate (which `GET /neoaprs-ca.crt` downloads), and why not when it could not start"
@@ -53,7 +51,7 @@ class ConfigValues(_Model):
 
 class SetConfig(_Command):
     """Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is
-    left out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key`) and `web/https` count at once, `station/*` move our own station on the
+    left out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key` and the https side) counts at once, `station/*` move our own station on the
     map. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio
     alone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,
     `radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's

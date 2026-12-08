@@ -178,6 +178,15 @@ describe("the doctor window", () => {
     make({ feedback: false });
     expect(buttons().map((b) => shown(b))).toEqual(["Copy", "Close"]);
   });
+
+  it("gives the project's address as a mail link in place of Feedback while contact with its server is off", () => {
+    const dialog = make({ mail: true });
+    expect(buttons().map((b) => shown(b))).toEqual(["Copy", "Close"]);
+    const mail = dialog.get(".logsdialog-foot a.btn");
+    expect(mail.attributes("href")).toBe("mailto:neo@oh2gba.eu");
+    expect(mail.text()).toBe("neo@oh2gba.eu");
+    expect(mail.element.nextElementSibling?.textContent?.trim()).toBe("Close");
+  });
 });
 
 describe("a finding of several lines", () => {

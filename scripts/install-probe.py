@@ -71,13 +71,14 @@ class Seen:
 
 async def follow(
     base: str,
+    data: Path,
     ready: Callable[[Seen], bool],
     seconds: float,
     work: Callable[["smoke.PageSocket"], Awaitable[None]] | None = None,
 ) -> Seen:
     """Open /ws as the page does, run `work` on it, and read until `ready(seen)` or the time is
     up."""
-    page = await smoke.PageSocket.open(base)
+    page = await smoke.PageSocket.open(base, data=data)
     try:
         if work is not None:
             await work(page)
@@ -182,7 +183,9 @@ async def seed_commands(page: "smoke.PageSocket", seconds: float) -> None:
 
 def seed(args: argparse.Namespace) -> None:
     def work(base: str) -> None:
-        seen = asyncio.run(follow(base, seed_ready, args.timeout, lambda page: seed_commands(page, args.timeout)))
+        seen = asyncio.run(
+            follow(base, Path(args.data), seed_ready, args.timeout, lambda page: seed_commands(page, args.timeout))
+        )
         stations = stations_of(seen)
         Path(args.out).write_text(
             json.dumps(
@@ -210,6 +213,7 @@ def verify(args: argparse.Namespace) -> None:
         seen = asyncio.run(
             follow(
                 base,
+                Path(args.data),
                 lambda each: bool(each.hello) and has_message(each) and has_settings(each) and bool(stations_of(each)),
                 args.timeout,
             )

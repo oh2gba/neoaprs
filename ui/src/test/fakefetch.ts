@@ -1,9 +1,12 @@
 // A fetch the tests drive by hand: it answers every request with `status` (0: the request fails)
-// and keeps what was asked.
+// and `body`, and keeps what was asked.
 export class FakeFetch {
   calls: { url: string; method: string; body: string; cache: string }[] = [];
 
-  constructor(public status = 204) {}
+  constructor(
+    public status = 204,
+    public body: string | null = null,
+  ) {}
 
   fetch: typeof fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
@@ -15,6 +18,6 @@ export class FakeFetch {
     });
     return this.status === 0
       ? Promise.reject(new TypeError("network"))
-      : Promise.resolve(new Response(null, { status: this.status }));
+      : Promise.resolve(new Response(this.body, { status: this.status }));
   };
 }

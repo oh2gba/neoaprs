@@ -1,9 +1,11 @@
-"""Who may use the page from another device.
+"""Who may use the page: this computer's own window and programs, and devices with the access key.
 
-This computer needs nothing; any other address needs, while `web/network` is on, the session cookie
-that the access key bought. On Android every app shares the loopback: there only the app's own WebView,
-which carries the token the shell gave (`APP_COOKIE`), is this computer. Page files are free; data routes
-and `LOCAL_ONLY` settings are guarded.
+This computer is a loopback request with a program's Bearer header of the daemon's secret
+(cli/localsecret.py), or with the cookie a one-time ticket gave its window or browser: a token of its own
+under the secret, never the secret, since a loopback cookie goes to every port of the loopback. Another device needs, while
+`web/network` is on, the session cookie the access key bought. On Android only the app's WebView, with the
+token the shell gave (`APP_COOKIE`), is this computer. Page files are free; data routes and `LOCAL_ONLY`
+settings are guarded.
 """
 
 import hashlib
@@ -12,6 +14,7 @@ import json
 import logging
 import math
 import os
+import re
 import secrets
 from collections.abc import Callable
 from enum import Enum
@@ -21,6 +24,7 @@ import tornado.httputil
 import tornado.web
 
 from neoaprs import androidbt
+from neoaprs.cli.localsecret import PROOF, proof_mac
 from neoaprs.clock import Clock
 from neoaprs.config import Config
 from neoaprs.configtypes import KEY_ALPHABET, KEY_GROUP_SIZE, KEY_GROUPS, access_key
@@ -36,6 +40,16 @@ COOKIE = "neoaprs_session"
 APP_COOKIE = "neoaprs_app"
 APP_TOKEN_ENV = "NEOAPRS_ANDROID_PAGE"  # noqa: S105  (the name of a variable, not a secret)
 SESSION_DAYS = 365
+# The cookie a ticket gives is named after the secret, so two daemons on one computer keep their own.
+LOCAL_COOKIE = "neoaprs_local_"
+LOCAL_DAYS = 30
+BEARER = "Bearer "
+TICKET_SEC = 60.0
+MAX_TICKETS = 20
+# A proof that asks for a ticket (localsecret.proof) is good this long either side of now, once.
+PROOF_SEC = 60.0
+MAX_PROOFS = 100
+_PROOF_FORM = re.compile(r"(\d{1,5})\.(\d{1,12})\.[0-9a-f]{32}\.[0-9a-f]{64}")
 SECURE_MARK = "s"  # token part that marks a session bought over https
 _EXPIRES_DIGITS = 12
 # Wrong keys from one address within WRONG_WINDOW_SEC, then it is shut out for BLOCK_SEC.
@@ -131,7 +145,8 @@ def believe_proxy(request: tornado.httputil.HTTPServerRequest) -> bool:
 
 
 def is_local(request: tornado.httputil.HTTPServerRequest) -> bool:
-    """Return True if the request comes from this computer itself, not through a proxy on it."""
+    """Return True if the request comes from this computer's loopback, not through a proxy on it (the address
+    alone: `Access.is_local` also wants the secret)."""
     if not is_loopback(request.remote_ip or "") or any(name in request.headers for name in PROXY_HEADERS):
         return False
     name = host_name(request.headers.get("Host", ""))
@@ -154,8 +169,21 @@ def this_computer_target(request: tornado.httputil.HTTPServerRequest, network: b
     return f"http://127.0.0.1:{port}"
 
 
+def local_cookie(secret: str) -> str:
+    """The name of the cookie a ticket gives under `secret`."""
+    return LOCAL_COOKIE + hashlib.sha256(secret.encode()).hexdigest()[:8]
+
+
+def _same(given: str, secret: str) -> bool:
+    return hmac.compare_digest(given.encode(), secret.encode())
+
+
 def _mac(key: str, body: str) -> str:
     return hmac.new(key.encode(), b"neoaprs-session " + body.encode(), hashlib.sha256).hexdigest()
+
+
+def _local_mac(secret: str, body: str) -> str:
+    return hmac.new(secret.encode(), b"neoaprs-local " + body.encode(), hashlib.sha256).hexdigest()
 
 
 def _typed(text: str) -> str:
@@ -182,6 +210,9 @@ class Access:
         self._unread_told = False
         # None off Android; there an empty token (none given) makes no request local.
         self._app_token = os.environ.get(APP_TOKEN_ENV, "") if androidbt.on_android() else None
+        self.secret = ""  # the data folder's (server.py sets it); "" makes no request local
+        self._tickets: dict[str, float] = {}  # ticket -> when it runs out
+        self._proofs: dict[str, float] = {}  # the random part of each proof taken -> when it may be forgotten
 
     def take_proxy(self, request: tornado.httputil.HTTPServerRequest) -> bool:
         """Return False for a request through a proxy on this computer while `web/proxy` is off.
@@ -226,17 +257,83 @@ class Access:
         return int(expires) > self._clock().timestamp() and hmac.compare_digest(mac.encode(), _mac(key, body).encode())
 
     def is_local(self, request: tornado.httputil.HTTPServerRequest) -> bool:
-        """Return True if the request comes from this computer itself; never in a container, and on Android only
-        from the app's own WebView."""
+        """Return True for this computer's window or program: a loopback request with the secret. Never in a
+        container; on Android only the app's own WebView."""
         if self._container or not is_local(request):
             return False
         if self._app_token is None:
-            return True
+            return self.carries_secret(request)
         cookie = request.cookies.get(APP_COOKIE)
-        return (
-            self._app_token != ""
-            and cookie is not None
-            and hmac.compare_digest(cookie.value.encode(), self._app_token.encode())
+        return self._app_token != "" and cookie is not None and _same(cookie.value, self._app_token)
+
+    def carries_secret(self, request: tornado.httputil.HTTPServerRequest) -> bool:
+        """Whether the request has the secret in its Bearer header, or a cookie a ticket gave under it."""
+        if self.secret == "":
+            return False
+        header = request.headers.get("Authorization", "")
+        if header.startswith(BEARER) and _same(header[len(BEARER) :].strip(), self.secret):
+            return True
+        cookie = request.cookies.get(local_cookie(self.secret))
+        return cookie is not None and self._local_valid(cookie.value)
+
+    def local_token(self) -> str:
+        """A token of this computer for the cookie: `expires.random.mac`, the mac under the secret."""
+        body = f"{int(self._clock().timestamp()) + LOCAL_DAYS * 86400}.{secrets.token_hex(16)}"
+        return f"{body}.{_local_mac(self.secret, body)}"
+
+    def _local_valid(self, token: str) -> bool:
+        body, _, mac = token.rpartition(".")
+        expires, _, _ = body.partition(".")
+        if not (expires.isascii() and expires.isdigit() and len(expires) <= _EXPIRES_DIGITS):
+            return False
+        return int(expires) > self._clock().timestamp() and _same(mac, _local_mac(self.secret, body))
+
+    def proven(self, request: tornado.httputil.HTTPServerRequest, port: int) -> bool:
+        """Whether the request carries a proof for `port` (localsecret.proof) made within PROOF_SEC, not used before."""
+        header = request.headers.get("Authorization", "")
+        if self.secret == "" or port == 0 or not header.startswith(PROOF):
+            return False
+        given = header[len(PROOF) :].strip()
+        form = _PROOF_FORM.fullmatch(given)
+        if form is None or int(form[1]) != port:
+            return False
+        now = self._clock().timestamp()
+        if abs(now - int(form[2])) > PROOF_SEC:
+            return False
+        body, _, mac = given.rpartition(".")
+        if not _same(mac, proof_mac(self.secret, body)):
+            return False
+        self._proofs = {seen: until for seen, until in self._proofs.items() if until > now}
+        random = body.rsplit(".", 1)[1]
+        if random in self._proofs or len(self._proofs) >= MAX_PROOFS:
+            return False
+        self._proofs[random] = now + 2 * PROOF_SEC
+        return True
+
+    def ticket(self) -> str:
+        """Return a new ticket: it opens the page once, within TICKET_SEC."""
+        now = self._clock().timestamp()
+        self._tickets = {t: until for t, until in self._tickets.items() if until > now}
+        while len(self._tickets) >= MAX_TICKETS:
+            del self._tickets[next(iter(self._tickets))]
+        made = secrets.token_urlsafe(24)
+        self._tickets[made] = now + TICKET_SEC
+        return made
+
+    def redeem(self, ticket: str) -> bool:
+        """Use up the ticket; return True if it was given and has not run out."""
+        until = self._tickets.pop(ticket, None)
+        return until is not None and until > self._clock().timestamp()
+
+    def give_local(self, handler: tornado.web.RequestHandler) -> None:
+        """Set the cookie of this computer's token, so that the browser or window is this computer's."""
+        handler.set_cookie(
+            local_cookie(self.secret),
+            self.local_token(),
+            expires_days=LOCAL_DAYS,
+            path="/",
+            httponly=True,
+            samesite="Strict",
         )
 
     def allowed(self, request: tornado.httputil.HTTPServerRequest) -> bool:
@@ -335,11 +432,16 @@ class _Answer(Secured):
 
 
 class Login(_Answer):
-    """GET: 204 if let in, else 401. POST `{"key": "..."}`: 204 and cookie, 403 wrong, 429 shut out."""
+    """GET: 204 if let in, else 401 with `{"key": bool}`, whether a key is taken now.
+
+    POST `{"key": "..."}`: 204 and cookie, 403 wrong, 429 shut out."""
 
     def get(self) -> None:
         if not self.server.access.allowed(self.request):
-            raise tornado.web.HTTPError(401)
+            self.set_status(401)
+            self.set_header("Content-Type", "application/json")
+            self.finish(json.dumps({"key": self.server.controller.config.web_network}))
+            return
         self.set_status(204)
 
     def post(self) -> None:
@@ -377,3 +479,26 @@ class NewKey(_Answer):
         if not self.server.access.is_local(self.request):
             self.server.access.give_session(self)
         self.set_status(204)
+
+
+class Ticket(_Answer):
+    """POST from this computer with a proof for this page's port, or the Bearer: `{"path": "/open/<ticket>"}`,
+    else 401."""
+
+    def post(self) -> None:
+        access = self.server.access
+        local = is_local(self.request) and not self.server.in_container
+        if not (local and (access.proven(self.request, self.server.port) or access.is_local(self.request))):
+            raise tornado.web.HTTPError(401)
+        self.set_header("Content-Type", "application/json")
+        self.finish(json.dumps({"path": f"/open/{access.ticket()}"}))
+
+
+class Opener(_Answer):
+    """GET `/open/<ticket>` from this computer: the cookie of this computer, once per ticket; then the page."""
+
+    def get(self, ticket: str) -> None:
+        access = self.server.access
+        if is_local(self.request) and not self.server.in_container and access.redeem(ticket):
+            access.give_local(self)
+        self.redirect("/", status=303)

@@ -10,7 +10,7 @@ import { RADIO_STATION_KEYS, RADIO_TYPES } from "@/protocol/lists";
 
 /** Whether a station setting is a form field; the access key shows only while `network` is on. */
 export function shownFor(key: string, network = true): boolean {
-  if (key === "web/key" || key === "web/https") return network;
+  if (key === "web/key") return network;
   return key !== "serial/last_port";
 }
 

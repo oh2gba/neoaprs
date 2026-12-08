@@ -3,7 +3,8 @@ pages that look are told every ROUND_SEC (marks, and the cards they have open).
 
 Nothing is fetched or computed while no page looks. The file is fetched while one looks and it is
 missing or a day old, at most once a day (after a failed or thin answer, hourly); NEOAPRS_UPDATE_CHECK=0 fetches nothing unless
-NEOAPRS_SATELLITES_URL names a server on this computer."""
+NEOAPRS_SATELLITES_URL names a server on this computer, and nothing is fetched while the switch of the project's
+server (neoaprs/projectserver.py) is off."""
 
 import asyncio
 import logging
@@ -12,6 +13,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from neoaprs import projectserver
 from neoaprs.clock import Clock, utcnow
 from neoaprs.satellitelist import FILE_NAME, MAX_BYTES, SATELLITES_URL, SatelliteFile, read_file, shown, usable
 from neoaprs.satellites import Orbit, Pass, Station, passes
@@ -147,6 +149,7 @@ class Satellites:
         made = None if self.file is None else self.file.made
         return (
             self.fetching
+            and projectserver.allowed()
             and (made is None or self._clock() - made >= FILE_AGE or self._thin)
             and (self._fetched_at is None or now - self._fetched_at >= FETCH_EVERY_SEC)
             and (self._failed_at is None or now - self._failed_at >= RETRY_SEC)

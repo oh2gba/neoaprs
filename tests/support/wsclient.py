@@ -157,15 +157,18 @@ class WsClient:
             await asyncio.gather(self.task, return_exceptions=True)
 
 
-async def connect(port: int, host: str | None = None, origin: str | None = None, cookie: str | None = None) -> WsClient:
+async def connect(
+    port: int, host: str | None = None, origin: str | None = None, cookie: str | None = None, secret: str = ""
+) -> WsClient:
     """The daemon's socket at 127.0.0.1:port; `host`, `origin` and `cookie` set those headers when
-    given."""
+    given, and `secret` the Bearer header of a program on this computer (cli/localsecret.py)."""
     from tornado.httpclient import HTTPRequest
 
     headers = {
         **({} if host is None else {"Host": host}),
         **({} if origin is None else {"Origin": origin}),
         **({} if cookie is None else {"Cookie": cookie}),
+        **({} if secret == "" else {"Authorization": f"Bearer {secret}"}),
     }
     request = HTTPRequest(f"ws://127.0.0.1:{port}/ws", headers=headers or None, connect_timeout=5)
     return WsClient(await websocket_connect(request))

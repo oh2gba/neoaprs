@@ -3,7 +3,8 @@
 // `neoaprs doctor` prints, as it prints it, in mono: the first line, every finding with its fix
 // under it, and the summary. It is the doctor's own English, with this computer's ports and paths:
 // the one place of the page that shows them. Copy puts the text on the clipboard; Feedback closes
-// this window and opens Neo's conversation; Close. The window keeps its size while the check
+// this window and opens Neo's conversation (with `mail`, the project's e-mail address as a mail link in its
+// place); Close. The window keeps its size while the check
 // runs and when the result comes; the text scrolls inside it. A check that ended without a result
 // (no answer in time, the connection lost, the run refused) says No answer.
 import { computed, onBeforeUnmount, ref, useId } from "vue";
@@ -14,6 +15,7 @@ import { useDialogFocus } from "@/composables/useDialogFocus";
 import { t } from "@/i18n";
 import { copyText } from "@/lib/clipboard";
 import { openTip } from "@/lib/infotip";
+import { PROJECT_MAIL, PROJECT_MAIL_LINK } from "@/lib/projectserver";
 import type { DoctorResultMessage } from "@/protocol/protocol";
 
 const props = defineProps<{
@@ -25,6 +27,8 @@ const props = defineProps<{
   opener: HTMLElement | null;
   /** whether Feedback is offered (it opens Neo's conversation) */
   feedback?: boolean;
+  /** the project's e-mail address instead of Feedback: Neo is not offered */
+  mail?: boolean;
 }>();
 const emit = defineEmits<{ close: []; feedback: [] }>();
 
@@ -109,7 +113,8 @@ function press(event: PointerEvent): void {
             ></TwoWords
           >
         </button>
-        <button v-if="feedback" type="button" class="btn" @click="emit('feedback')">
+        <a v-if="mail" class="btn" :href="PROJECT_MAIL_LINK">{{ PROJECT_MAIL }}</a>
+        <button v-else-if="feedback" type="button" class="btn" @click="emit('feedback')">
           {{ t("settings.help.label") }}
         </button>
         <button type="button" class="btn primary" @click="emit('close')">{{ t("settings.explain.close") }}</button>

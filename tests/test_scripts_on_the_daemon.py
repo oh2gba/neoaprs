@@ -39,7 +39,7 @@ async def test_the_scripts_read_the_radios_of_the_daemon_and_give_it_the_hf_radi
     e.mercury._finder = lambda: None
     await e.start()
     base = f"http://127.0.0.1:{e.port}/"
-    page = await smoke.PageSocket.open(base)
+    page = await smoke.PageSocket.open(base, data=e.ctl.data_dir)
     try:
         assert page.wire == "radios", "the hello names the topic radios"
         await page.until("the FM radio connected", lambda p: smoke.radio_state(p.topics, "fm") == "connected", 10)
@@ -65,7 +65,7 @@ async def test_the_scripts_read_the_radios_of_the_daemon_and_give_it_the_hf_radi
     finally:
         await closed(page.connection)
     bench = Page("bench")
-    await bench.open(base)
+    await bench.open(base, e.ctl.data_dir)
     try:
         await bench.until(
             "the radios told", lambda: bench.fm_connected() and bench.radio("hf").get("state") == "connected", 10
@@ -120,7 +120,7 @@ async def test_on_a_new_installations_daemon_the_install_probe_and_sim_radios_ad
         e = Env(tmp_path / name, radio=False, web=True, operator=False, first_radio=False)
         e.mercury._finder = lambda: None
         await e.start(connected=False)
-        page = await sim.smoke.PageSocket.open(f"http://127.0.0.1:{e.port}/")
+        page = await sim.smoke.PageSocket.open(f"http://127.0.0.1:{e.port}/", data=e.ctl.data_dir)
         try:
             await page.until("every topic told", lambda p: set(TOPIC_NAMES) <= set(p.topics), 10)
             assert told_radios(page) == [] and e.ctl.config.radios == (), "a new installation has no radio"
@@ -148,13 +148,13 @@ async def test_the_smoke_test_gives_a_new_installation_its_first_radio_which_tak
         opened: list[Any] = []
         real_open = smoke.PageSocket.open
 
-        async def open_and_keep(base: str) -> Any:
-            opened.append(await real_open(base))
+        async def open_and_keep(base: str, **kwargs: Any) -> Any:
+            opened.append(await real_open(base, **kwargs))
             return opened[-1]
 
         # The socket the smoke test opens, read to its end after it
         smoke.PageSocket.open = open_and_keep
-        watch = asyncio.create_task(smoke.watch_the_socket(f"http://127.0.0.1:{e.port}/", 20))
+        watch = asyncio.create_task(smoke.watch_the_socket(f"http://127.0.0.1:{e.port}/", 20, data=e.ctl.data_dir))
         await until(lambda: e.ctl.radios.get(FM_ID) is not None and e.tnc.state is Source.State.CONNECTED, 20)
         e.feed(on_air("OH2RDG", b"!6010.00N/02456.00E>heard by the smoke test"))
         state, packets = await watch

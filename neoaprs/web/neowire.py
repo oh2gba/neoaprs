@@ -65,7 +65,7 @@ class NeoState(_Model):
     """Neo's conversation for this installation, as the project's server keeps it, and the lines said here that it has not taken yet. The value of the topic `neo`, told whole as it changes."""
 
     state: Literal["off", "connecting", "ok", "offline"] = Field(
-        description="`off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known"
+        description="`off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known"
     )
     can_say: bool = Field(description="a line can be said (`neo_say`): false while `state` is `off`")
     registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)

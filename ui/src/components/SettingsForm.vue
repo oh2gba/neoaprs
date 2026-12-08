@@ -11,14 +11,18 @@
 // the Beacon group has the Beacon choice, for a moving station Travelling, and for a fixed one the
 // radios' antenna (SettingsAntenna). Notifications
 // group: SettingsNotify. The Internet group has its two tickboxes, which cannot be ticked until the
-// call is set, and a status row. The Web page group has the access key with a New key button and the PhoneCode.
-// The Encrypted messages group appears only while the daemon runs with --encryption.
+// call is set, and a status row. The Web page group has the access key with a New key button, the PhoneCode and
+// the certificate (SettingsHttps).
+// The Encrypted messages group appears only while the daemon runs with --encryption. The Update check group has the
+// switch of the project's server (lib/projectserver.ts), which asks before it goes off, and, while it is on, Check now; while it is off that row is the
+// project's e-mail address and Download logs.
 import SettingsNotify from "@/components/SettingsNotify.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import ConfirmRow from "@/components/ConfirmRow.vue";
 import MapFetchButton from "@/components/MapFetchButton.vue";
 import MapFetchNotes from "@/components/MapFetchNotes.vue";
 import ActionRow from "@/components/ActionRow.vue";
+import DownloadLogs from "@/components/DownloadLogs.vue";
 import IgateFilterRow from "@/components/IgateFilterRow.vue";
 import IgateStatus from "@/components/IgateStatus.vue";
 import UpdateRow from "@/components/UpdateRow.vue";
@@ -56,6 +60,7 @@ import { boxedKey, inputId, radioFieldOf, shownByRadios, shownFor } from "@/lib/
 import { useRadios } from "@/composables/useRadios";
 import { holderOf } from "@/lib/portchoice";
 import { keyLink } from "@/lib/access";
+import { PROJECT_MAIL, PROJECT_MAIL_LINK, SERVER_KEY, serverOff } from "@/lib/projectserver";
 import { statusSource } from "@/lib/status";
 import { settingLimit } from "@/lib/textlimit";
 import { computed, watch } from "vue";
@@ -112,7 +117,7 @@ const shown = (keys: readonly string[]) =>
     (key) =>
       key !== SYMBOL_CODE &&
       !(key === "station/lon" && props.scope === "beacon") &&
-      !((key === "web/network" || key === "web/https") && install.value?.kind === "container") &&
+      !(key === "web/network" && install.value?.kind === "container") &&
       shownFor(key, network.value) &&
       shownByRadios(key, radios.all.value) &&
       shownByValues(key, draft),
@@ -316,8 +321,8 @@ function typed(key: string, text: string): void {
             @cancel="form.answer(false)"
           />
           <slot name="after" :field-key="key" :draft="draft"></slot>
-          <SettingsHttps v-if="key === 'web/https'" :https="config.https" />
           <PhoneRows v-if="key === KEY_KEY && phoneLink" :link="phoneLink" :say="say" />
+          <SettingsHttps v-if="key === KEY_KEY" :https="config.https" />
         </template>
       </SettingsBox>
       <IgateFilterRow v-if="group.id === 'igate' && call !== ''" />
@@ -371,13 +376,37 @@ function typed(key: string, text: string): void {
       </ActionRow>
     </SettingsGroup>
     <SettingsGroup v-if="scope === 'settings'" id="update" class="update-check" :title="t('settings.update.group')">
+      <template v-if="SERVER_KEY in config.values">
+        <SettingsField
+          :id="inputId(SERVER_KEY)"
+          :info="info(SERVER_KEY)"
+          :model-value="valueFor(SERVER_KEY, draft)"
+          :fallback="fallback(SERVER_KEY)"
+          :error="errors[SERVER_KEY] ?? ''"
+          :changed="form.changed(SERVER_KEY)"
+          :apply="true"
+          @choose="form.choose({ [SERVER_KEY]: $event })"
+          @cancel="settings.cancel(SERVER_KEY)"
+        />
+        <ConfirmRow
+          v-if="question?.key === SERVER_KEY"
+          :message="question.message"
+          @yes="form.answer(true)"
+          @cancel="form.answer(false)"
+        />
+      </template>
       <UpdateRow
+        v-if="!serverOff(config)"
         :running="updateCheck.running.value"
         :outcome="updateCheck.outcome.value"
         @check="updateCheck.check"
         @update="emit('update')"
         @notes="emit('notes')"
       />
+      <ActionRow v-else id="set-help-logs" :label="t('settings.help.label')">
+        <a class="btn" :href="PROJECT_MAIL_LINK">{{ PROJECT_MAIL }}</a>
+        <DownloadLogs />
+      </ActionRow>
     </SettingsGroup>
     <SettingsHelp v-if="scope === 'settings'" />
     <SettingsAbout v-if="scope === 'settings'" />

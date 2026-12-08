@@ -61,9 +61,6 @@ class FakePageHost:
     def note_foreign_host(self, shown: str) -> None:
         pass
 
-    def secure_target(self, request: tornado.httputil.HTTPServerRequest) -> str | None:
-        return None
-
     def page_proved(self, stream: IOStream) -> None:
         self.proved.append(stream)
 

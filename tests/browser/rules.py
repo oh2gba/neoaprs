@@ -46,6 +46,7 @@ SELECTS: dict[str, str] = {
 NOT_TRIED: dict[str, str] = {
     "language": "the language changes every word of the page, so everything moves",
     "set-web-network": "it opens the page to the network; the suite's daemon stays on this computer",
+    "set-update-server": "it asks first, and off it takes Sked and Neo from the page the suite works on",
     r"set-radio-\d+-type": "a radio's type gives its box the fields of the type",
 }
 

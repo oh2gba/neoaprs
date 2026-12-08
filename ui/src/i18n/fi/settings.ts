@@ -234,14 +234,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.key_screen.label": "Pääsyavain",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "Avaa",
+  "settings.key_screen.from_neoaprs": "Avaa tämä sivu NeoAPRS:stä tällä tietokoneella.",
   "settings.access.wrong": "Väärä avain.",
   "settings.access.shut_out": "Liian monta yritystä. Odota muutama minuutti.",
 
-  "settings.https.name": "Suojattu yhteys",
-  "settings.https.label": "Suojattu yhteys (https)",
-  "settings.https.tip_label": "Tietoa: suojattu yhteys",
-  "settings.https.tip1": "Tarvitaan puhelimen ilmoituksiin ja NeoAPRS:n asentamiseen sovellukseksi.",
-  "settings.https.tip2": "Selain varoittaa varmenteesta ensimmäisellä kerralla: voit jatkaa varoituksesta huolimatta.",
   "settings.https.reason.no_library": "suojattua yhteyttä ei voi käyttää tässä asennuksessa",
   "settings.https.reason.clock": "tämän tietokoneen kelloa ei ole asetettu; suojattu yhteys alkaa, kun se on",
   "settings.https.reason.certificates": "suojatun yhteyden varmenteita ei voitu luoda tai lukea",
@@ -433,8 +429,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.confirm.yes": "Kyllä",
   "settings.confirm.cancel": "Peruuta",
   "settings.confirm.network_off": "Tämä laite menettää sivun. Kytketäänkö pois?",
-  "settings.confirm.https_on": "Tämä laite menettää sivun. Kytketäänkö päälle?",
-  "settings.confirm.https_off": "Tämä laite menettää sivun. Kytketäänkö pois?",
 
   "settings.check.range": "{min}–{max}",
   "settings.check.placeholder_call": "{call} ei ole kutsu",
@@ -623,6 +617,13 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.no_answer": "ei vastausta",
   "settings.update.offline": "päivityspalvelin ei vastaa; onko yhteys päällä?",
   "settings.update.bad_answer": "päivityspalvelin ei antanut käyttökelpoista vastausta; yritä myöhemmin uudelleen",
+  "settings.server.label": "Yhteys NeoAPRS-palvelimeen",
+  "settings.server.name": "NeoAPRS-palvelin",
+  "settings.server.tip_label": "Tietoa: NeoAPRS-palvelin",
+  "settings.server.tip1":
+    "Sen kautta tulevat ilmoitukset uusista versioista, Sked, Neo, projektin ehdottamat taajuudet ja kartan satelliitit.",
+  "settings.server.confirm_off":
+    "Sked, Neo ja päivitysilmoitukset jäävät pois. Ongelmissa kirjoita sähköpostia osoitteeseen {mail}. Kytketäänkö pois?",
 
   "settings.help.group": "Ohje",
   "settings.help.download": "Lataa lokit",
@@ -648,4 +649,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.hamlib": "Radion ohjaus käyttää ohjelmaa {program}.",
   "settings.about.thanks": "Kiitos kaikille, jotka kokeilivat ohjelmaa ja antoivat palautetta.",
   "settings.about.feedback_bar": "Ideat, kysymykset ja vikailmoitukset: {help} ylhäällä, puhelimessa {more}-valikossa.",
+  "settings.about.feedback_mail": "Ideat, kysymykset ja vikailmoitukset: kirjoita sähköpostia osoitteeseen {mail}.",
 };

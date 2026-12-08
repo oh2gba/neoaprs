@@ -135,15 +135,11 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "web/network": (
         "Settings tab, Web page",
-        "`true` lets other devices on the network open the page: it then listens on every interface, and a device other than this computer logs in with `web/key` first. It counts at once, with no restart ([network.md](network.md))",
+        "`true` lets other devices on the network open the page over https, on the port after `web/port`, with a certificate NeoAPRS makes itself; a device logs in with `web/key` first. It counts at once, with no restart ([network.md](network.md))",
     ),
     "web/key": (
         "Settings tab, Web page",
         "the access key a device on the network types to log in: three groups of four lowercase letters and digits without `0 1 i l o` (`k7m2-x9pq-4hrt`). Made by the daemon when `web/network` is first on; a key of your own is accepted in the same form. A new one logs every device out",
-    ),
-    "web/https": (
-        "Settings tab, Web page",
-        "`true` (with `web/network`) also serves the page over https, on the port after `web/port`, with a certificate NeoAPRS makes itself ([network.md](network.md#the-secure-connection-https))",
     ),
     "web/port": (
         DB_ONLY,
@@ -216,6 +212,10 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "update/url": (
         DB_ONLY,
         "the address of the version page that the update check asks every six hours (`http` or `https`; [install.md](install.md#the-update-check))",
+    ),
+    "update/server": (
+        "Settings tab, Update check (Connect to the NeoAPRS server)",
+        "`false`: nothing is asked of or sent to the project's server: no update check or release notes, no Sked and its test board, no Neo, no suggested HF frequencies, no new satellites file. The page then offers neither Sked nor Neo and gives neo@oh2gba.eu for help",
     ),
     "igate/enabled": (
         "Settings tab, Internet (APRS-IS), Show Internet stations",

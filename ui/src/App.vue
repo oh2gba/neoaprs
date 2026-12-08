@@ -72,6 +72,8 @@ const {
   findRadio,
   stationActions,
   openNeo,
+  help,
+  chatCards,
 } = useAppShell();
 
 const goTo = (target: PillTarget, control: string): void => openSetting(panel, target, control);
@@ -93,6 +95,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       :unread="unread"
       :pills="pills"
       :rx="rxSwitch"
+      :help="help"
       @messages="openUnread"
       @setup="guide.show()"
       @open="goTo"
@@ -134,7 +137,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
         />
         <MonitorCard v-if="monitorShown" :movable="!layout.phone.value" @close="monitorOpen = false" />
         <ChatCard
-          v-for="chat in talk.cardsShown.value"
+          v-for="chat in chatCards"
           :id="chat.id"
           :key="chat.id"
           :card-slot="chat.slot"
@@ -268,7 +271,7 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       </SidePanel>
     </main>
     <ToastBar :toast="refusedAtField(lastError) ? null : lastError" :notice="notice">
-      <template v-if="whatsNew.updatedFrom.value" #default>
+      <template v-if="whatsNew.updatedFrom.value && help === 'neo'" #default>
         <WhatsNewLine :version="daemon.version.value" @open="whatsNew.showUpdate" @dismiss="whatsNew.dismiss" />
       </template>
     </ToastBar>

@@ -17,7 +17,7 @@ from neoaprs.controller import Controller
 from neoaprs.neo import digest_of
 
 from .headers import refuse_foreign_origin
-from .pagefiles import HostGate, SecurityHeaders, refuse_foreign_host, refuse_plain, refuse_unless_logged_in
+from .pagefiles import HostGate, SecurityHeaders, refuse_foreign_host, refuse_unless_logged_in
 from .pageerrors import PageErrors
 from .supportstate import LiveHost, live_state
 
@@ -90,11 +90,7 @@ class SupportBundle(SecurityHeaders):
         self.size = 0
 
     def prepare(self) -> None:
-        if (
-            refuse_foreign_host(self, self.server)
-            or refuse_plain(self, self.server)
-            or refuse_unless_logged_in(self, self.server)
-        ):
+        if refuse_foreign_host(self, self.server) or refuse_unless_logged_in(self, self.server):
             return
         refuse_foreign_origin(self.request)
         widen = getattr(self.request.connection, "set_max_body_size", None)

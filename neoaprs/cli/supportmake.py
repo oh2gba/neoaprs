@@ -25,6 +25,7 @@ from neoaprs.versions import InstallInfo
 from . import supportgather as gather
 from .daemonstate import is_running, page_url
 from .installkind import detect_here
+from .localsecret import read_secret
 from .supportbundle import Member, bundle_name, log_members, write_zip
 from .supportreadme import readme_text
 from .supportsummary import DbFacts, Facts, problem_groups, summary_text
@@ -167,9 +168,10 @@ def collect(
 
     col.step("summary.txt", summary)
     col.step("README.txt", lambda: readme_text(col.ordered(), now, VERSION, by))
+    secret = read_secret(data)
     return (
         col.ordered(),
-        gather.secrets_of(stored.rows if stored is not None else {}),
+        [*gather.secrets_of(stored.rows if stored is not None else {}), *([secret] if secret else [])],
         config.station_call if config else call,
     )
 

@@ -945,7 +945,7 @@ A user with a problem sends one zip ([the log and the support bundle](daemon.md#
 | `neoaprs/cli/uncaught.py` | what escapes a thread, the main thread and the event loop is logged |
 
 To make a bundle while developing: `.venv/bin/python -m neoaprs support --data ./data --out /tmp` (no daemon needed, none harmed; add `--show` to open the folder). From a running daemon, with the state of its parts:
-`curl -s -X POST -H 'Content-Type: application/json' -d '{"page": {}}' http://127.0.0.1:7303/support/bundle -o support.zip`. `tests/support/supportdata.py` makes a data folder for a test (a migrated database with settings and packets, logs). A new part of the bundle is a gatherer
+`curl -s -X POST -H "Authorization: Bearer $(cat ./data/neoaprs-web.secret)" -H 'Content-Type: application/json' -d '{"page": {}}' http://127.0.0.1:7303/support/bundle -o support.zip`. `tests/support/supportdata.py` makes a data folder for a test (a migrated database with settings and packets, logs). A new part of the bundle is a gatherer
 in `supportgather.py`, a step in `collect` of `supportmake.py` and a line in `FILE_HELP`; one that can fail must be a step, so that its failure is a file and not the end of the bundle. The tests are `tests/test_support_bundle.py` (the builder), `tests/test_support_web.py`
 (the endpoint and `page_error`) and `tests/test_support_cli.py` (the command, the tray, the log lines, what escapes); the Start menu entry is held by `tests/test_release.py` and checked on Windows by the release workflow.
 

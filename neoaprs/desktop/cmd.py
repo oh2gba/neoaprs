@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from neoaprs.cli import opencmd, uncaught
+from neoaprs.cli.localsecret import open_url
 from neoaprs.cli.output import say
 from neoaprs.cli.servicecmd import appimage_file
 from neoaprs.paths import default_data_dir
@@ -76,7 +77,7 @@ def browser_only(session: Session, choice: Choice, tray: bool) -> int:
             say(f"app: no window and no tray icon here: the window needs {choice.fix}")
     elif choice.why:
         say(f'app: no window ({choice.why[0]}); `pip install "neoaprs[app]"` adds what it needs')
-    if choice.display and not tray and not webbrowser.open(session.url):
+    if choice.display and not tray and not webbrowser.open(open_url(session.data, session.url)):
         say(f"app: no browser could be started; open {session.url} yourself")
     print(session.url, flush=True)
     if session.owned:

@@ -2,6 +2,7 @@ import os
 import random
 import sys
 import tempfile
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -152,6 +153,16 @@ def no_menu_entry_of_the_users(monkeypatch: pytest.MonkeyPatch, tmp_path_factory
     """The app's start keeps an AppImage's menu entry (neoaprs/desktop/entry.py) in the user's data
     folder: in a test that folder is one of the test's own."""
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path_factory.mktemp("xdg-data")))
+
+
+@pytest.fixture(autouse=True)
+def project_server_switch_of_its_own() -> Iterator[None]:
+    """A controller points the switch of the project's server at its settings: each test starts with it on."""
+    from neoaprs import projectserver
+
+    projectserver.follow(None)
+    yield
+    projectserver.follow(None)
 
 
 @pytest.fixture(autouse=True)

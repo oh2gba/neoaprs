@@ -1864,14 +1864,10 @@ export const fr: Catalogue = {
   "settings.key_screen.label": "Clé d'accès",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "Ouvrir",
+  "settings.key_screen.from_neoaprs": "Ouvrez cette page depuis NeoAPRS sur cet ordinateur.",
   "settings.access.wrong": "Clé incorrecte.",
   "settings.access.shut_out": "Trop d'essais. Attendez quelques minutes.",
 
-  "settings.https.name": "Connexion sécurisée",
-  "settings.https.label": "Connexion sécurisée (https)",
-  "settings.https.tip_label": "À propos de la connexion sécurisée",
-  "settings.https.tip1": "Nécessaire pour les notifications sur téléphone et pour installer NeoAPRS comme application.",
-  "settings.https.tip2": "Le navigateur avertit du certificat la première fois : vous pouvez continuer malgré tout.",
   "settings.https.reason.no_library": "la connexion sécurisée n'est pas possible dans cette installation",
   "settings.https.reason.clock":
     "l'horloge de cet ordinateur n'est pas réglée ; la connexion sécurisée démarre quand elle le sera",
@@ -2065,8 +2061,6 @@ export const fr: Catalogue = {
   "settings.confirm.yes": "Oui",
   "settings.confirm.cancel": "Annuler",
   "settings.confirm.network_off": "Cet appareil perdra la page. Désactiver ?",
-  "settings.confirm.https_on": "Cet appareil perdra la page. Activer ?",
-  "settings.confirm.https_off": "Cet appareil perdra la page. Désactiver ?",
 
   "settings.check.range": "{min} à {max}",
   "settings.check.placeholder_call": "{call} n'est pas un indicatif",
@@ -2258,6 +2252,13 @@ export const fr: Catalogue = {
   "settings.update.no_answer": "pas de réponse",
   "settings.update.offline": "pas de réponse du serveur de mises à jour ; y a-t-il une connexion ?",
   "settings.update.bad_answer": "le serveur de mises à jour n'a pas donné de réponse utilisable ; réessayez plus tard",
+  "settings.server.label": "Se connecter au serveur NeoAPRS",
+  "settings.server.name": "Serveur NeoAPRS",
+  "settings.server.tip_label": "À propos du serveur NeoAPRS",
+  "settings.server.tip1":
+    "Les avis de nouvelle version, Sked, Neo, les fréquences proposées par le projet et les satellites de la carte passent par lui.",
+  "settings.server.confirm_off":
+    "Sked, Neo et les avis de mise à jour disparaîtront. En cas de problème, écrivez un e-mail à {mail}. Désactiver ?",
 
   "settings.help.group": "Aide",
   "settings.help.download": "Télécharger les journaux",
@@ -2284,6 +2285,7 @@ export const fr: Catalogue = {
   "settings.about.thanks": "Merci à toutes celles et ceux qui l'ont essayé et ont envoyé leurs retours.",
   "settings.about.feedback_bar":
     "Idées, questions et rapports de bogue : {help} en haut, ou dans {more} sur un téléphone.",
+  "settings.about.feedback_mail": "Idées, questions et rapports de bogue : écrivez un e-mail à {mail}.",
 
   // phone
   "phone.code.label": "Ouvrir sur un téléphone",

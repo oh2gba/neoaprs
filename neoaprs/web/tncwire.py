@@ -166,7 +166,7 @@ class ModemState(_Model):
 
 class Frequencies(_Command):
     """The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the
-    update check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list
+    contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list
     when it changes."""
 
     cmd: Literal["frequencies"]

@@ -1,10 +1,10 @@
 """The gate of the page's server, held for every route at once: routes are read from the running
 application and each is asked the same questions with every method its handler answers.
 
-a foreign host name is refused (403), also from this computer (DNS rebinding) a device that has not
-logged in is refused (401); what is free on purpose is the table FREE a changing request or socket
-handshake carrying another site's Origin is refused (403) while the secure page is served, plain
-http redirects (307) or refuses (403); see the table PLAIN every answer carries the security headers
+a foreign host name is refused (403), also from this computer (DNS rebinding); a device that has not
+logged in is refused (401), and so is a request from the loopback without this computer's secret; what is
+free on purpose is the table FREE; a changing request or socket handshake carrying another site's Origin is
+refused (403); every answer carries the security headers.
 
 What a route does past the gate is in its own tests. A request is made to look as if it came from
 another device by saying that no address is the loopback (`away`).
@@ -23,12 +23,11 @@ from tornado.httpclient import HTTPResponse
 
 from neoaprs.clock import utcnow
 from neoaprs.web import access as web_access
-from neoaprs.web.access import COOKIE
+from neoaprs.web.access import COOKIE, local_cookie
 from neoaprs.web.securehandlers import CA_PATH
-from tests.support.env import Env, until
+from tests.support.env import Env
 
 NETWORK = {"web/network": "true", "web/key": "k7m2-x9pq-4hrt"}
-HTTPS = {**NETWORK, "web/https": "true"}
 LAN = "192.168.1.20"
 FOREIGN = "evil.example"
 # What every request with a body carries: a key that is not the key, and nothing a bundle could be
@@ -45,11 +44,12 @@ HANDSHAKE = {
     "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
 }
 BASEMAP = r"/(basemap\.pmtiles|basemap-world\.pmtiles)"
+OPENER = r"/open/([A-Za-z0-9_-]{16,64})"
 
 # A request for each route whose pattern has a group, which the pattern alone does not say: the
 # route as neoaprs/web/server.py writes it -> a path. A route without a group is asked for by its
 # own text.
-PATHS = {BASEMAP: "/basemap.pmtiles", r"/()": "/", r"/(.*)": "/index.html"}
+PATHS = {BASEMAP: "/basemap.pmtiles", r"/()": "/", r"/(.*)": "/index.html", OPENER: "/open/" + "x" * 32}
 
 # What a device that has not logged in is given all the same: the route -> (the methods, the answer,
 # why it is free). Every other route and method answers it 401.
@@ -67,16 +67,18 @@ FREE: dict[str, tuple[str, int, str]] = {
     ),
     re.escape(CA_PATH): (
         "GET HEAD",
-        404,
-        "the authority's public certificate, which a device takes before it can open the secure page without a warning; there is none while the secure page is off",
+        200,
+        "the authority's public certificate, which a device takes before it can open the secure page without a warning",
+    ),
+    OPENER: (
+        "GET",
+        303,
+        "the one-time address that opens the page on this computer: it only sends to the page, and gives its cookie for a ticket this computer's own program was given",
     ),
 }
-# What plain http still answers a device on the network while the secure page is served: the route
-# -> why.
-PLAIN = {
-    re.escape(
-        CA_PATH
-    ): "the certificate is the way to a secure page without a warning, so it is given on the port a device can open before it trusts anything"
+# The routes only this computer's programs use, with the secret, never a device with a session: the route -> why.
+LOCAL = {
+    "/open": "a ticket that opens the page is asked for by a program of this computer that read the secret; a device on the network has no use for one"
 }
 
 HEADERS = {
@@ -166,8 +168,8 @@ def routes_of(e: Env) -> list[Route]:
     assert any(route.socket for route in found) and all(route.methods for route in found), (
         "the routes were not read as they are: the socket is not among them, or a handler answers no method"
     )
-    assert {*PATHS, *FREE, *PLAIN} <= patterns, (
-        f"a table of this file names a route the server no longer has: {sorted({*PATHS, *FREE, *PLAIN} - patterns)}"
+    assert {*PATHS, *FREE, *LOCAL} <= patterns, (
+        f"a table of this file names a route the server no longer has: {sorted({*PATHS, *FREE, *LOCAL} - patterns)}"
     )
     return found
 
@@ -204,11 +206,16 @@ def own_origin(e: Env) -> dict[str, str]:
     return {"Origin": f"http://127.0.0.1:{e.port}"}
 
 
-async def ask(e: Env, route: Route, method: str, headers: dict[str, str] | None = None) -> HTTPResponse:
-    """The answer to one request for the route. A handshake that is accepted opens a socket and
-    leaves an HTTP client without an answer, which no request of this file may end in."""
+async def ask(
+    e: Env, route: Route, method: str, headers: dict[str, str] | None = None, secret: bool = True
+) -> HTTPResponse:
+    """The answer to one request for the route, by this computer's program (`secret`) unless told otherwise. A
+    handshake that is accepted opens a socket and leaves an HTTP client without an answer, which no request of
+    this file may end in."""
     try:
-        return await e.fetch(route.path, headers=headers, method=method, body=POSTED if method in BODIED else None)
+        return await e.fetch(
+            route.path, headers=headers, method=method, body=POSTED if method in BODIED else None, secret=secret
+        )
     except AssertionError:
         raise AssertionError(
             f"{method} {route.pattern} with {sorted(headers or {})} got no answer an HTTP client can read: a socket was opened for it"
@@ -264,7 +271,7 @@ async def test_a_device_that_has_not_logged_in_is_refused_on_every_route_that_is
         answer = await ask(e, route, method, own_origin(e) if changes(method) else None)
         if answer.code != expected:
             wrong.append(f"{method} {route.pattern} without a session: {answer.code}, not {expected}")
-        if expected == 401:
+        if expected == 401 and route.pattern not in LOCAL:
             let_in = await ask(e, route, method, {**session(e), **(own_origin(e) if changes(method) else {})})
             if let_in.code in (401, 403) or let_in.code >= 500:
                 wrong.append(f"{method} {route.pattern} with a session: {let_in.code}")
@@ -272,7 +279,46 @@ async def test_a_device_that_has_not_logged_in_is_refused_on_every_route_that_is
         "a route gives a device that has not logged in something else than this file says: put it behind the login (refuse_unless_logged_in of neoaprs/web/pagefiles.py), or say in FREE why it is free"
     )
     assert all(len(why) > 30 for _methods, _status, why in FREE.values()) and all(
-        len(why) > 30 for why in PLAIN.values()
+        len(why) > 30 for why in LOCAL.values()
+    )
+
+
+def secret(e: Env) -> dict[str, str]:
+    return {"Authorization": f"Bearer {e.secret}"}
+
+
+@pytest.mark.parametrize("settings", [{}, NETWORK], ids=["network off", "network on"])
+async def test_this_computer_without_the_secret_is_refused_on_every_route_that_is_not_free_and_let_in_with_it(
+    tmp_path: Path, settings: dict[str, str]
+) -> None:
+    e = await served(tmp_path, settings)
+    assert e.secret != ""
+    wrong: list[str] = []
+    for route, method in asked(routes_of(e)):
+        methods, status, _why = FREE.get(route.pattern, ("", 401, ""))
+        if route.pattern == re.escape(CA_PATH) and not settings:
+            status = 404  # (no certificate while the network is off)
+        expected = status if method in methods.split() else 401
+        mine = own_origin(e) if changes(method) else {}
+        tries = [
+            mine,
+            {**mine, "Authorization": "Bearer " + "0" * 64},
+            {**mine, "Cookie": f"{local_cookie(e.secret)}=x"},
+            {**mine, "Cookie": f"{local_cookie(e.secret)}={e.secret}"},
+        ]
+        tries += [{**mine, **HANDSHAKE}] if route.socket else []
+        for headers in tries:
+            answer = await ask(e, route, method, headers, secret=False)
+            if answer.code != expected:
+                wrong.append(f"{method} {route.pattern} without the secret {sorted(headers)}: {answer.code}")
+        if expected == 401:
+            assert e.server is not None
+            for given in (secret(e), {"Cookie": f"{local_cookie(e.secret)}={e.server.access.local_token()}"}):
+                let_in = await ask(e, route, method, {**given, **mine}, secret=False)
+                if let_in.code in (401, 403) or let_in.code >= 500:
+                    wrong.append(f"{method} {route.pattern} with the secret {sorted(given)}: {let_in.code}")
+    assert wrong == [], (
+        "a route gives a request from this computer without its secret something else than this file says: put it behind the login (refuse_unless_logged_in of neoaprs/web/pagefiles.py), or say in FREE why it is free"
     )
 
 
@@ -332,38 +378,6 @@ async def test_a_route_that_answers_put_patch_or_delete_is_asked_from_the_page_o
         for who in ("this computer", "another device")
         for method in ("DELETE", "PATCH", "PUT")
     ]
-
-
-# ---- plain http beside the secure page -----------------------------------------------------------
-
-
-async def test_while_the_secure_page_is_served_plain_http_sends_another_device_there_or_refuses_it_on_every_route(
-    tmp_path: Path, away: None
-) -> None:
-    e = await served(tmp_path, HTTPS)
-    assert e.server is not None
-    secure = e.server.secure
-    await until(lambda: secure.state.on)
-    there = f"https://127.0.0.1:{secure.port}"
-    wrong: list[str] = []
-    for route in routes_of(e):
-        tries = [(method, {**session(e), **(own_origin(e) if changes(method) else {})}) for method in route.methods]
-        tries += [("GET", {**session(e), **own_origin(e), **HANDSHAKE})] if route.socket else []
-        for method, headers in tries:
-            answer = await ask(e, route, method, headers)
-            if route.pattern in PLAIN:
-                right = answer.code == 200
-            elif method in ("GET", "HEAD") and "Upgrade" not in headers:
-                right = answer.code == 307 and answer.headers.get("Location") == there + route.path
-            else:
-                right = answer.code == 403 and there.encode() in answer.body
-            if not right or lacking(answer):
-                wrong.append(
-                    f"{method} {route.pattern}{' (a handshake)' if 'Upgrade' in headers else ''}: {answer.code} {answer.headers.get('Location', '')} {lacking(answer)}"
-                )
-    assert wrong == [], (
-        "a route answers over plain http while the secure page is served: its handler's prepare() calls refuse_plain (neoaprs/web/pagefiles.py) after the host name, or PLAIN says why it stays"
-    )
 
 
 # ---- the headers ---------------------------------------------------------------------------------

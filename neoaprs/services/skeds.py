@@ -1,7 +1,7 @@
 """The test board of Sked: when stations will be on the air and on which dial, as the project's server keeps it.
 
-Read at most every SKEDS_EVERY_SEC, posted to only on the operator's press; the update-check
-switch turns both off. A secret token lets only this installation delete its skeds; an add goes with the
+Read at most every SKEDS_EVERY_SEC, posted to only on the operator's press; the switch of the project's
+server (neoaprs/projectserver.py) and `NEOAPRS_UPDATE_CHECK=0` turn both off. A secret token lets only this installation delete its skeds; an add goes with the
 installation id as well, which the server only checks, as the chat's."""
 
 import asyncio
@@ -14,6 +14,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
+from neoaprs import projectserver
 from neoaprs.clock import Clock, iso, utcnow
 from neoaprs.coded import CodedError
 from neoaprs.services.common import ConfigSource
@@ -128,6 +129,11 @@ class Skeds:
 
     @property
     def enabled(self) -> bool:
+        return self._environ.get(ENV_SWITCH) != "0" and projectserver.allowed()
+
+    @property
+    def for_this_run(self) -> bool:
+        """Whether this run may ever ask: the setting can turn the asking on later."""
         return self._environ.get(ENV_SWITCH) != "0"
 
     @property
@@ -178,7 +184,7 @@ class Skeds:
         return True
 
     async def start(self) -> None:
-        if not self._tasks and self.enabled:
+        if not self._tasks and self.for_this_run:
             self._tasks.spawn(self._run(), "skeds")
             self._tasks.spawn(every(self.expire_sec, self._expire, "the test board's ends"), "skeds-expire")
 
@@ -214,6 +220,11 @@ class Skeds:
         if self._begin():
             self._tasks.spawn(self._read(), "skeds-ask")
 
+    def switched_on(self) -> None:
+        """Read the board at once: contact with the project's server came on."""
+        self._last = None
+        self.wanted()
+
     async def ask(self) -> None:
         """Read the board under the same rule as `wanted`."""
         if self._begin():
@@ -232,6 +243,10 @@ class Skeds:
 
     async def _get(self) -> None:
         answer = await self._fetch(self.url, self.version, self.platform, MAX_BYTES)
+        if not self.enabled:
+            # the switch went off before or while asking: the server was not unreached, the next read is at once
+            self._last = None
+            return
         if answer is None:
             log.debug("the test board could not be fetched from %s", self.url)
             self._unreached()
@@ -359,7 +374,8 @@ class Skeds:
             MAX_BYTES,
         )
         if got is None:
-            self._unreached()
+            if self.enabled:
+                self._unreached()
             raise SkedError("the test board could not be reached just now; try again later", "sked.unreachable")
         try:
             data = json.loads(got[1])

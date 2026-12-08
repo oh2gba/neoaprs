@@ -34,6 +34,7 @@ NEW_VALUES = {
 def lan(monkeypatch: pytest.MonkeyPatch) -> None:
     """The address of this computer on the network is a made-up one: the system is not asked."""
     monkeypatch.setattr("neoaprs.web.server.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("neoaprs.web.secureside.lan_addresses", lambda: ["192.168.1.20"])
 
 
 @pytest.fixture

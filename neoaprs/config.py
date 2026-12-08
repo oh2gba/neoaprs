@@ -172,8 +172,6 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("station_status", "station/status", status_text(MAX_STATUS)),
     Setting("web_network", "web/network", boolean),
     Setting("web_key", "web/key", access_key),
-    # With web/network: also serve https on the port after web/port.
-    Setting("web_https", "web/https", boolean),
     # 0: the system picks a free port.
     Setting("web_port", "web/port", int_in(0, 65535)),
     Setting("web_allowed_hosts", "web/allowed_hosts", host_list),
@@ -207,6 +205,8 @@ SETTINGS: tuple[Setting, ...] = (
     Setting("map_source", "map/source", map_source),
     *(Setting(*row) for row in LAYER_ROWS),
     Setting("update_url", "update/url", web_address),
+    # All contact with the project's server (neoaprs/projectserver.py): the update check, Sked and Neo.
+    Setting("update_server", "update/server", boolean),
     Setting("digi_enabled", "digi/enabled", boolean),
     # Show the stations of APRS-IS; gate what the radios hear to it. Nothing from the internet goes on the air.
     Setting("igate_enabled", "igate/enabled", boolean),
@@ -274,7 +274,6 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     station_status: str = ""
     web_network: bool = False
     web_key: str = ""
-    web_https: bool = False
     web_port: int = 7303
     web_allowed_hosts: str = ""
     web_proxy: bool = False
@@ -292,6 +291,7 @@ class Config(FlatFields, RadioViews, LayerFields, PairFields):
     map_station_hours: int = DEFAULT_STATION_HOURS
     map_source: str = ""
     update_url: str = UPDATE_URL
+    update_server: bool = True
     igate_enabled: bool = False
     igate_gate: bool = False
     igate_show_gated: bool = True

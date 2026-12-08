@@ -154,7 +154,7 @@ def test_the_release_workflow_looks_for_the_world_map_in_the_frozen_app_and_in_t
     workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "test -f dist/NeoAPRS/_internal/neoaprs/maps/basemap-world.pmtiles" in workflow
     assert "'_internal\\neoaprs\\maps\\basemap-world.pmtiles'" in workflow
-    assert "check_the_world_map(base)" in (ROOT / "scripts" / "smoke.py").read_text(encoding="utf-8")
+    assert "check_the_world_map(base, data)" in (ROOT / "scripts" / "smoke.py").read_text(encoding="utf-8")
 
 
 # ---- served by the daemon

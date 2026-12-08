@@ -10,6 +10,12 @@ describe("probe", () => {
     expect(await probe(new FakeFetch(0).fetch)).toBe("open");
   });
 
+  it("says closed when the daemon takes no key now, and locked when it does or does not say", async () => {
+    expect(await probe(new FakeFetch(401, '{"key": false}').fetch)).toBe("closed");
+    expect(await probe(new FakeFetch(401, '{"key": true}').fetch)).toBe("locked");
+    expect(await probe(new FakeFetch(401, "401 Unauthorized").fetch)).toBe("locked");
+  });
+
   it("asks the daemon beside the page, and keeps no answer", async () => {
     const daemon = new FakeFetch(204);
     await probe(daemon.fetch);

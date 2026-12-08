@@ -504,21 +504,35 @@ class Env:
         )
         return self.server.bound_port()
 
-    async def ws(self, host: str | None = None, origin: str | None = None, cookie: str | None = None) -> WsClient:
+    @property
+    def secret(self) -> str:
+        """The secret this computer's window and programs send (neoaprs/cli/localsecret.py)."""
+        assert self.server is not None, "the web server is not running: Env(tmp_path, web=True)"
+        return self.server.access.secret
+
+    async def ws(
+        self, host: str | None = None, origin: str | None = None, cookie: str | None = None, secret: bool = True
+    ) -> WsClient:
         """A tab: connected to /ws, closed when the test is over. `host`, `origin` and `cookie` are
-        the headers it says (the defaults: the address, none, none)."""
-        page = await connect(self.port, host, origin, cookie)
+        the headers it says (the defaults: the address, none, none); with `secret` it is this computer's."""
+        page = await connect(self.port, host, origin, cookie, self.secret if secret else "")
         self.pages.append(page)
         return page
 
     async def fetch(
-        self, path: str, headers: dict[str, str] | None = None, method: str = "GET", body: str | None = None
+        self,
+        path: str,
+        headers: dict[str, str] | None = None,
+        method: str = "GET",
+        body: str | None = None,
+        secret: bool = True,
     ) -> HTTPResponse:
-        """An HTTP request to the page's server; an answer of 400 or more is returned, not raised."""
+        """An HTTP request to the page's server, with the secret of this computer's programs unless `secret` is
+        False; an answer of 400 or more is returned, not raised."""
         request = HTTPRequest(
             f"http://127.0.0.1:{self.port}{path}",
             method=method,
-            headers=headers,
+            headers={**({"Authorization": f"Bearer {self.secret}"} if secret else {}), **(headers or {})},
             body=body if body is not None else (b"" if method == "POST" else None),
             follow_redirects=False,
         )

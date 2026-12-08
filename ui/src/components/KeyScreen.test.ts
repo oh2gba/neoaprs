@@ -22,6 +22,15 @@ describe("KeyScreen", () => {
     wrapper.unmount();
   });
 
+  it("closed, has no field and says to open the page from NeoAPRS", () => {
+    vi.stubGlobal("fetch", new FakeFetch(204).fetch);
+    const wrapper = mount(KeyScreen, { props: { closed: true } });
+    expect(wrapper.findAll("input")).toHaveLength(0);
+    expect(wrapper.findAll("button")).toHaveLength(0);
+    expect(wrapper.text()).toBe("Open this page from NeoAPRS on this computer.");
+    wrapper.unmount();
+  });
+
   it("has the button off until something is typed", async () => {
     const { wrapper } = make(204);
     expect(wrapper.find("button").attributes("disabled")).toBeDefined();

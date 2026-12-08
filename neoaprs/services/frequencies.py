@@ -2,7 +2,7 @@
 
 Fetched a minute after the start, when a page asks and on every tick of the update check, at most once per
 FREQUENCIES_EVERY_SEC; the last valid list is kept in the settings table.
-It is switched off with the update check.
+It is switched off with the update check and the switch of the project's server (neoaprs/projectserver.py).
 """
 
 import asyncio
@@ -11,6 +11,7 @@ import os
 import time
 from collections.abc import Awaitable, Callable, Mapping
 
+from neoaprs import projectserver
 from neoaprs.services.memory import Memory
 from neoaprs.services.updatecheck import ENV_SWITCH, FIRST_SEC
 from neoaprs.signal import Signal
@@ -63,7 +64,7 @@ class Frequencies:
 
     @property
     def enabled(self) -> bool:
-        return self._environ.get(ENV_SWITCH) != "0"
+        return self._environ.get(ENV_SWITCH) != "0" and projectserver.allowed()
 
     @property
     def url(self) -> str:

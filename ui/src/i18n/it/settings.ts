@@ -238,14 +238,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.key_screen.label": "Chiave di accesso",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "Apri",
+  "settings.key_screen.from_neoaprs": "Apri questa pagina da NeoAPRS su questo computer.",
   "settings.access.wrong": "Chiave errata.",
   "settings.access.shut_out": "Troppi tentativi. Attendi qualche minuto.",
 
-  "settings.https.name": "Connessione sicura",
-  "settings.https.label": "Connessione sicura (https)",
-  "settings.https.tip_label": "Informazioni sulla connessione sicura",
-  "settings.https.tip1": "Necessario per le notifiche sui telefoni e per installare NeoAPRS come app.",
-  "settings.https.tip2": "La prima volta il browser avvisa del certificato: puoi continuare lo stesso.",
   "settings.https.reason.no_library": "la connessione sicura non è possibile in questa installazione",
   "settings.https.reason.clock":
     "l’orologio di questo computer non è impostato; la connessione sicura parte quando lo sarà",
@@ -439,8 +435,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.confirm.yes": "Sì",
   "settings.confirm.cancel": "Annulla",
   "settings.confirm.network_off": "Questo dispositivo perderà la pagina. Disattivare?",
-  "settings.confirm.https_on": "Questo dispositivo perderà la pagina. Attivare?",
-  "settings.confirm.https_off": "Questo dispositivo perderà la pagina. Disattivare?",
 
   "settings.check.range": "Da {min} a {max}",
   "settings.check.placeholder_call": "{call} non è un nominativo",
@@ -631,6 +625,13 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.update.offline": "nessuna risposta dal server degli aggiornamenti; c’è una connessione?",
   "settings.update.bad_answer":
     "il server degli aggiornamenti non ha dato una risposta utilizzabile; riprova più tardi",
+  "settings.server.label": "Collegati al server di NeoAPRS",
+  "settings.server.name": "Server di NeoAPRS",
+  "settings.server.tip_label": "Informazioni sul server di NeoAPRS",
+  "settings.server.tip1":
+    "Gli avvisi di nuove versioni, Sked, Neo, le frequenze suggerite dal progetto e i satelliti sulla mappa passano da lì.",
+  "settings.server.confirm_off":
+    "Sked, Neo e gli avvisi di aggiornamento non ci saranno più. In caso di problemi scrivi un’e-mail a {mail}. Disattivare?",
 
   "settings.help.group": "Aiuto",
   "settings.help.download": "Scarica i log",
@@ -656,4 +657,5 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.about.hamlib": "Il controllo della radio usa {program}.",
   "settings.about.thanks": "Grazie a tutti quelli che l’hanno provato e hanno mandato i loro riscontri.",
   "settings.about.feedback_bar": "Idee, domande e segnalazioni di errori: {help} in alto, o in {more} su un telefono.",
+  "settings.about.feedback_mail": "Idee, domande e segnalazioni di errori: scrivi un’e-mail a {mail}.",
 };

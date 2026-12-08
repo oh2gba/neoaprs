@@ -13,6 +13,7 @@ from pathlib import Path
 
 from neoaprs.cli import opencmd, stopcmd
 from neoaprs.cli.daemonstate import is_running
+from neoaprs.cli.localsecret import open_url
 from neoaprs.cli.logfile import network_is_on, read_page
 from neoaprs import stopfile
 from .links import same_host
@@ -54,6 +55,8 @@ class Daemon:
     restarting: Callable[[Path], bool] = stopfile.restarting
     address: Callable[[Path], str | None] = read_page
     network: Callable[[Path], bool] = network_is_on
+    # the address that opens the page as this computer's (a one-time ticket), for the window and the browser
+    opener: Callable[[Path, str], str] = open_url
     clock: Callable[[], float] = time.monotonic
     pause: Callable[[float], None] = time.sleep
 

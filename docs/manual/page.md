@@ -1,6 +1,6 @@
 # The page
 
-NeoAPRS serves a page at `http://127.0.0.1:7303/` (the port is `web/port`). The [desktop app](desktop.md) shows the same page in a window. The colours follow the system's light or dark scheme.
+NeoAPRS serves a page at `http://127.0.0.1:7303/` (the port is `web/port`). The [desktop app](desktop.md) shows the same page in a window. On this computer it opens from NeoAPRS: the window, **Open in browser**, or `neoaprs open`. The colours follow the system's light or dark scheme.
 
 The page has a **map** of the area round your station and, at its right, a **panel** with its tabs: Messages, Stations, Nearby, Email, Bulletins, Objects, My station, Packets, Repeating and Settings. A new page opens on Messages. Repeating is there while a radio may repeat or two radios can make a gateway.
 
@@ -235,7 +235,7 @@ With **Satellites** ticked, the map shows the ISS and the satellites that carry 
 - **The frequencies, the mode and the path** to put in a packet, each only where the project's list is sure of it: a frequency or path that has not been confirmed is not shown. **Copy** beside the path copies it.
 - **Where to tune**: with a pass, a small table gives the downlink frequency to listen on at the rise, the highest point and the set, and the uplink frequency to send on, which goes the other way.
 - **The footprint and the track**: for each open card the map draws the circle on the ground from which the satellite is above the horizon, and the way it will go for one orbit. The radio is not tuned and nothing is sent.
-- **The list and the orbits** come from the project's server once a day, while the layer is on: `https://neo.oh2gba.eu/api/v1/satellites.php`, asked with the User-Agent of [the update check](install.md#the-update-check) and nothing else. The last file is kept in the data folder and used while the network is away; a satellite whose orbit is older than 14 days is not drawn. With the update check off (`NEOAPRS_UPDATE_CHECK=0`) nothing is fetched.
+- **The list and the orbits** come from the project's server once a day, while the layer is on: `https://neo.oh2gba.eu/api/v1/satellites.php`, asked with the User-Agent of [the update check](install.md#the-update-check) and nothing else. The last file is kept in the data folder and used while the network is away; a satellite whose orbit is older than 14 days is not drawn. With **Connect to the NeoAPRS server** off (Settings, Update check), or `NEOAPRS_UPDATE_CHECK=0` in the environment for one run, nothing is fetched and the last file kept is used.
 
 ### Aircraft and ships
 

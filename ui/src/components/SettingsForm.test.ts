@@ -1202,12 +1202,16 @@ describe("SettingsForm", () => {
       ...extra,
     });
 
-    it("is the group's only field: the daily check has no switch and the address is not on the page", () => {
+    it("follows the switch of the project's server, the group's one tick; the address is not on the page", () => {
       const { wrapper } = make();
       const group = wrapper.findAll("fieldset").find((f) => f.find("legend").text() === "Update check");
-      expect(group?.findAll(".field")).toHaveLength(1);
-      expect(group?.find("label").text()).toBe("New version");
-      expect(group?.find("select, input[type=checkbox]").exists()).toBe(false);
+      expect(group?.findAll(".field").map((field) => field.find("label").text())).toEqual([
+        "Connect to the NeoAPRS server",
+        "New version",
+      ]);
+      expect(group?.findAll("select, input[type=checkbox]").map((input) => input.attributes("id"))).toEqual([
+        "set-update-server",
+      ]);
       expect(wrapper.find("#set-update-url").exists()).toBe(false);
     });
 

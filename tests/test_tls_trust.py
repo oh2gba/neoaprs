@@ -6,7 +6,7 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent.parent / "neoaprs"
 # an opener that only ever reaches this computer over plain http
-LOOPBACK_OPENERS = {"cli/daemonstate.py"}
+LOOPBACK_OPENERS = {"cli/daemonstate.py", "cli/localsecret.py"}
 
 
 def sources() -> dict[str, str]:

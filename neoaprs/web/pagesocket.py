@@ -11,7 +11,7 @@ from .api import Api
 from .browser import browser_of
 from .headers import origin_is_host
 from .outbound import MAX_WRITE_BUFFER
-from .pagefiles import HostGate, SecurityHeaders, refuse_foreign_host, refuse_plain, refuse_unless_logged_in
+from .pagefiles import HostGate, SecurityHeaders, refuse_foreign_host, refuse_unless_logged_in
 
 log = logging.getLogger("neoaprs.web")
 
@@ -37,7 +37,7 @@ class Socket(SecurityHeaders, tornado.websocket.WebSocketHandler):
         self.server = server
 
     def prepare(self) -> None:
-        if not refuse_foreign_host(self, self.server) and not refuse_plain(self, self.server):
+        if not refuse_foreign_host(self, self.server):
             refuse_unless_logged_in(self, self.server)
 
     def get_compression_options(self) -> dict[str, Any]:

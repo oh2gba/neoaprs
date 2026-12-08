@@ -209,7 +209,7 @@ async def run(args: argparse.Namespace) -> None:
     daemon = start_daemon(program, data)
     try:
         base = wait_for_page(daemon, log, before, args.timeout)
-        page = await smoke.PageSocket.open(base)
+        page = await smoke.PageSocket.open(base, data=data)
         ids = await make_six(page, args.timeout)
         kinds = {id: kind for id, (kind, _type) in zip(ids, SIX, strict=True)}
         await page.until(

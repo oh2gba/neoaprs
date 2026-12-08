@@ -1,7 +1,8 @@
 """Small HTTP requests of the daemon, each run in its own thread so they work on every event loop.
 
 A failure of any kind gives None. A POST returns the status and body even for a refusal;
-`get_feed` is the GET of the map's traffic layers, unpacked within a bound.
+`get_feed` is the GET of the map's traffic layers, unpacked within a bound. Every other request goes to the
+project's server and is opened by `_to_project`, which `projectserver.check` guards.
 """
 
 import asyncio
@@ -21,7 +22,7 @@ from datetime import UTC, datetime
 from typing import IO
 from urllib.parse import unquote, urlsplit, urlunsplit
 
-from . import nodevices
+from . import nodevices, projectserver
 from .configtypes import masked_query
 from .updatedownload import in_thread
 from .httpstrust import NotDowngraded, https_handler
@@ -115,6 +116,12 @@ class _NotFollowed(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def _to_project(url: str, redirects: type[urllib.request.HTTPRedirectHandler]) -> urllib.request.OpenerDirector:
+    """Return the opener of a request to the project's server; raise ConnectionRefusedError while that is off."""
+    projectserver.check(url)
+    return urllib.request.build_opener(https_handler(), redirects, *nodevices.direct())
+
+
 def request_url(base: str, version: str, platform: str, install_id: str = "") -> str:
     parts = urllib.parse.urlsplit(base)
     query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
@@ -134,9 +141,7 @@ def get_answer(
     try:
         # under the no-devices switch only this computer is reachable
         nodevices.check_url(url, level=logging.DEBUG)
-        with urllib.request.build_opener(https_handler(), _NotDowngraded, *nodevices.direct()).open(
-            request, timeout=timeout_sec
-        ) as response:
+        with _to_project(url, _NotDowngraded).open(request, timeout=timeout_sec) as response:
             body = _read_by(response, max_bytes, deadline)
             if body is None or len(body) > max_bytes:
                 log.debug(
@@ -219,9 +224,7 @@ def get_fresh(url: str, version: str, platform: str, etag: str, modified: str, m
     request = urllib.request.Request(url, headers=headers)  # noqa: S310  (http or https only)
     try:
         nodevices.check_url(url, level=logging.DEBUG)
-        with urllib.request.build_opener(https_handler(), _NotDowngraded, *nodevices.direct()).open(
-            request, timeout=TIMEOUT_SEC
-        ) as response:
+        with _to_project(url, _NotDowngraded).open(request, timeout=TIMEOUT_SEC) as response:
             body = _read_by(response, max_bytes, deadline)
             if body is None or len(body) > max_bytes:
                 log.debug("the answer of %s did not come whole or is longer than %d bytes", url, max_bytes)
@@ -312,9 +315,7 @@ def _post(
     try:
         # under the no-devices switch nothing is sent to another computer
         nodevices.check_url(url)
-        with urllib.request.build_opener(https_handler(), _NotFollowed, *nodevices.direct()).open(
-            request, timeout=timeout_sec
-        ) as response:
+        with _to_project(url, _NotFollowed).open(request, timeout=timeout_sec) as response:
             return int(response.status), _body_of(response, max_bytes, timeout_sec)
     except urllib.error.HTTPError as e:
         try:

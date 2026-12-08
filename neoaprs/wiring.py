@@ -1,7 +1,8 @@
 """Connect the program's signals in one place (`Signal.connect` is for the composition root only).
 
 Radio and APRS-IS packets reach different parts; `SEEN_BY_ALL` and `ON_AIR_ONLY` are the one
-gate. `seed_station_book` fills the station book from the database at the start.
+gate. `seed_station_book` fills the station book from the database at the start. The switch of the
+project's server follows the settings in force (`_project_server`).
 """
 
 import logging
@@ -9,9 +10,10 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import timedelta
 
+from . import projectserver
 from .app import Radio, Services
 from .cardlevels import wanted
-from .config import LAST_PORT, MESSAGE_RADIOS
+from .config import LAST_PORT, MESSAGE_RADIOS, Config
 from .mercury import SUGGESTED
 from .message import MessageRecord
 from .mercurymodem import Mercury
@@ -112,6 +114,24 @@ def wire(parts: Services) -> None:
     parts.config_changed.connect(parts.layers.config_changed)
     parts.config_changed.connect(parts.pskreporter.settings_changed)
     parts.gps.moved.connect(parts.layers.moved)
+    _project_server(parts)
+
+
+def _project_server(parts: Services) -> None:
+    """Every request to the project's server follows `update/server`; a change tells the parts that ask it."""
+    projectserver.follow(lambda: parts.config.update_server)
+
+    def changed(config: Config) -> None:
+        if not parts.updatecheck.switched():
+            return
+        log.info("contact with the project's server is %s", "on" if config.update_server else "off")
+        for told in (parts.chat.changed, parts.skeds.changed, parts.neo.changed, parts.registration.changed):
+            told.emit()
+        if config.update_server:
+            parts.skeds.switched_on()
+            parts.neo.look()
+
+    parts.config_changed.connect(changed)
 
 
 def _acked_path(parts: Services, record: MessageRecord) -> None:

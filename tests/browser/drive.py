@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from neoaprs.cli.localsecret import open_url
+
 ROOT = Path(__file__).resolve().parents[2]
 PAGE_JS = Path(__file__).with_name("page.js")
 LANGUAGES = ("en", "de", "es", "fi", "fr", "it", "ja", "nl", "pt-BR")
@@ -41,6 +43,8 @@ START_SEC = 90.0  # the longest a start may take (a limit, not how long it takes
 STEP_MS = 30_000  # the longest one step of the page may take
 LOG_LINE = re.compile(r"web page at (http://\S+?)/?\s")
 SHIPS_LINE = re.compile(r"Ships, My own receiver: (127\.0\.0\.1:\d+)")
+# The data folder of each demo's page address, whose secret buys each new context its cookie.
+FOLDERS: dict[str, Path] = {}
 
 
 def ends_with_the_run() -> None:
@@ -167,6 +171,7 @@ class Demo:
             return bool(self.url)
 
         until(page_address, START_SEC, "the demo daemon's page")
+        FOLDERS[self.url] = self.folder
         found = SHIPS_LINE.search(self.said())
         self.ships_address = found.group(1) if found else ""
 
@@ -221,7 +226,8 @@ def opened(
     """A page of its own (a fresh context): the language, the tab and, on a phone, the panel or the map
     stored before it starts, as the person's earlier choices would be; `init` runs before the page's own
     script; `scale` is the screen's pixels to a CSS pixel, as a desktop's scaling or the browser's zoom sets it;
-    `routes` answer the requests their patterns match."""
+    `routes` answer the requests their patterns match. A demo's page is opened by a one-time address, as
+    NeoAPRS opens it, so that the context has the cookie of this computer."""
     context = browser.new_context(
         viewport={"width": width, "height": height or HEIGHT.get(width, 900)},
         device_scale_factor=scale,
@@ -241,7 +247,7 @@ def opened(
     page.set_default_timeout(STEP_MS)
     faults.watch(page)
     try:
-        page.goto(url)
+        page.goto(open_url(FOLDERS[url], url) if url in FOLDERS else url)
         ready(page)
         yield page
     finally:

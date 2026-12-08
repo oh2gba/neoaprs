@@ -4,17 +4,21 @@
 
 ## A program of your own
 
-A program on the same computer connects as the page does, with no key. It is sent every packet, station and message, and it can send a message, the beacon or a chat line (the commands below). This one prints
-each packet, the 200 the daemon holds first and then each that comes, and sends one message. Run it with the port of the page (`python client.py 7303`), after `pip install tornado`.
+A program on the same computer connects as the page does, with the secret in the file `neoaprs-web.secret` of the data folder, which only the operator can read. It is sent every packet, station and message, and it can send a message, the beacon or a chat line (the commands below). This one prints
+each packet, the 200 the daemon holds first and then each that comes, and sends one message. Run it with the port of the page and the data folder (`python client.py 7303 ~/.local/share/neoaprs`), after `pip install tornado`.
 
 ```python
 import asyncio
 import json
 import sys
+from pathlib import Path
 
+from tornado.httpclient import HTTPRequest
 from tornado.websocket import websocket_connect  # pip install tornado
 
 PORT = sys.argv[1] if len(sys.argv) > 1 else "7303"
+DATA = Path(sys.argv[2]) if len(sys.argv) > 2 else Path.home() / ".local" / "share" / "neoaprs"
+SECRET = (DATA / "neoaprs-web.secret").read_text().strip()
 
 
 def show(packet):
@@ -22,7 +26,8 @@ def show(packet):
 
 
 async def main():
-    ws = await websocket_connect(f"ws://127.0.0.1:{PORT}/ws")
+    url = f"ws://127.0.0.1:{PORT}/ws"
+    ws = await websocket_connect(HTTPRequest(url, headers={"Authorization": f"Bearer {SECRET}"}))
     while (frame := await ws.read_message()) is not None:
         if isinstance(frame, bytes):
             continue  # the waterfall's rows are no messages
@@ -64,10 +69,15 @@ page                                     daemon
 
 ## Connection, the host and the headers
 
-The daemon listens on `web/port` of the settings (default `127.0.0.1:7303`; port 0 is a free one, which the log tells: `web page at http://127.0.0.1:PORT/`). While the setting `web/network` is on it
-listens on every interface instead, and a request from any address but this computer's must carry the session cookie that the access key (`web/key`) bought; a request from this computer asks for
-nothing. The page's files are free (they hold the key screen); the socket and the base map answer `401` without the cookie. `GET /access` answers `204` to a device that is let in and `401` to one that is
-not; `POST /access` with `{"key": "k7m2-x9pq-4hrt"}` logs a device in (`204` and the cookie `neoaprs_session`, HttpOnly and SameSite=Strict, valid for a year; `403` for a wrong key; `429` for five wrong ones
+The daemon listens on `web/port` of the settings on the loopback only (default `127.0.0.1:7303`; port 0 is a free one, which the log tells: `web page at http://127.0.0.1:PORT/`). While the setting `web/network` is on
+it also serves the page over https on every interface, on the first free port after it, with a certificate of NeoAPRS's own authority (`GET /neoaprs-ca.crt` downloads the authority's); plain http is never
+served to the network (in a container the plain port is the one, on every interface). A request from another device must carry the session cookie that the access key (`web/key`) bought. A request from this computer must
+carry the secret of the file `neoaprs-web.secret` in the data folder (64 hexadecimal digits, readable by the operator alone): a program reads the file and sends `Authorization: Bearer <secret>` with every request, the
+socket's upgrade too; a browser is given a one-time address instead: `POST /open` answers `{"path": "/open/<ticket>"}`, and that address, opened once within a minute, sets a cookie (HttpOnly,
+SameSite=Strict, 30 days) that holds a token of its own under the secret, never the secret, and sends the browser to `/`. NeoAPRS's own commands ask `POST /open` with
+`Authorization: NeoAPRS-Proof <port>.<unix time>.<32 hex random>.<HMAC-SHA256 under the secret of "neoaprs-ticket " and the three before it>` rather than the Bearer: the daemon takes it for its own port only, within a
+minute of its clock and once, so whatever answers at a stale address learns nothing it can use. The page's files are free (they hold the key screen); the socket and the base map answer `401` without the secret or the cookie. `GET /access` answers `204` to a device that is let in and `401` to one that is
+not, with `{"key": false}` while no key is taken (network access off); `POST /access` with `{"key": "k7m2-x9pq-4hrt"}` logs a device in (`204` and the cookie `neoaprs_session`, HttpOnly and SameSite=Strict, valid for a year; `403` for a wrong key; `429` for five wrong ones
 in a minute from an address, which is then refused for five minutes); `POST /access/new` makes a new key, which ends every session but the asking device's. A session is an HMAC under the key, so it
 needs no storage and ends with the key. A port that is in use leaves the daemon running without the page.
 
@@ -278,7 +288,7 @@ in every command of its box.
 ### `set_config`
 
 Changes settings. Every key and value is checked before anything is stored: the first that is wrong is answered with an `error` that names the key, and nothing changes. A key that is
-left out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key`) and `web/https` count at once, `station/*` move our own station on the
+left out keeps its value. The answer to a request that carries an `id` is `saved` with that `id`, once the settings are in force (the `config` topic is told again too, to every page), or an `error` that carries it; a request without an `id` is answered by the topic alone. `web/port` and `web/allowed_hosts` are read at the daemon's start, `web/network` (and with it the access key `web/key` and the https side) counts at once, `station/*` move our own station on the
 map. A radio's own setting is `radio/<id>/<key>` (a key of `radio_values`): it is checked by the field of its kind, stored with the rest in one write and restarts that radio
 alone where its driver says so; a radio that is none or removed is refused with `radio.unknown` (a removed one with its `name` and `removed` 1), a key its kind has not with `radio.no_setting` (its `name` and id,
 `radio`), `email/radio` changed to name no radio with `radio.unknown`, a device another radio holds or is set to, or the GPS receiver holds, with `radio.resource_held` (`resource`, `holder`, and the holder's
@@ -743,7 +753,7 @@ in the last minute (`chat.rate`), the chat takes no lines now (`chat.closed`; th
 
 ### `skeds_wanted`
 
-The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). Nothing is answered; the topic `skeds` tells what came.
+The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run). Nothing is answered; the topic `skeds` tells what came.
 
 ### `sked_post`
 
@@ -930,7 +940,7 @@ id that is not removed), `radio.receive_only` (a radio of a type that only recei
 ### `frequencies`
 
 The page shows the station's suggested frequencies (the box of a radio whose type can show them): the daemon asks the project's server for them again, unless it asked less than 15 minutes ago or the
-update check is off (`NEOAPRS_UPDATE_CHECK=0`). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list
+contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run). The suggested dials are the project's, not a radio's: one list for the station. Nothing is answered; the topic `frequencies` and each Mercury radio's `modem` have the list
 when it changes.
 
 ### `station_track`
@@ -1702,7 +1712,7 @@ The settings: each key of the station's settings (`station/call`, `beacon/interv
 | `defaults` | { [key: string]: string } |  | the same keys with their defaults, for a form's reset |
 | `radio_values` | { [key: string]: string } |  | the radios' own settings in force, `radio/<id>/<key>` to text, every field of its kind for each radio that is not removed (the fields of `RADIO_TYPES`), and the station's settings of the radios (`email/radio`, the way chosen for email: the id of a radio, `0` for the Internet connection, empty for none chosen: the radio in force is `status.email_radio`; with `0` a mail and a message to another internet service go over the Internet connection while it carries messages, and wait while it does not, on no radio): what `set_config` takes beside `values`; kept apart from `values`, whose form shows none of them; and both keys of every two radios that are not removed and may form a pair (both transmit, both Dummy or both real), enabled or not: `pair/<low>/<high>/enabled` (`true` or `false`) and `pair/<low>/<high>/ssid` (1 to 15, the SSID of the pair's call on the station's base call; empty while none is chosen, and a pair switched on is given the highest free one), by the radios' ids, low first |
 | `radio_defaults` | { [key: string]: string } |  | the same keys with their defaults (the field's of the radio's kind; a pair's `false` and empty) |
-| `urls` | string[] |  | where another device opens the page while `web/network` is on (this computer's address on the network and its name there, with the port); empty while it is off (with `https` on, the https addresses) |
+| `urls` | string[] |  | where another device opens the page while `web/network` is on: the https addresses (this computer's address on the network and its name there, with the https port); empty while it is off or the secure connection does not run (in a container: the plain http addresses) |
 | `https` | HttpsState |  | the secure connection: whether it is served, its port, the fingerprint of the authority's certificate (which `GET /neoaprs-ca.crt` downloads), and why not when it could not start |
 
 ### SetOp
@@ -1844,7 +1854,7 @@ Where the chat stands. The value of the topic `chat`, told whole as it changes.
 
 | field | type | | description |
 |---|---|---|---|
-| `state` | "connecting" \| "ok" \| "offline" \| "off" \| "closed" |  | `connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown |
+| `state` | "connecting" \| "ok" \| "offline" \| "off" \| "closed" |  | `connecting`: no read of the chat has finished since the daemon started (or since the check was turned on), a line may be said. `ok`: the latest read succeeded, and a line may be said. `offline`: the project's server could not be read; `chat_lines` are the last ones known. `off`: contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said, `chat_lines` is empty. `closed`: the chat takes no lines now (closed by the project, or for this call); the lines are still shown |
 | `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 | `why` | "no_answer" \| "server" \| null | optional | only while `offline`: `no_answer` (no answer came: no Internet here, or the server is away), `server` (the server answered, but not with the chat) (default `null`) |
 
@@ -2040,14 +2050,14 @@ One digipeater of the path an attempt went by, and whether a copy of our own mes
 
 ### HttpsState
 
-The secure connection (`web/https`) as the daemon has it.
+The secure connection other devices open the page over, as the daemon has it.
 
 | field | type | | description |
 |---|---|---|---|
-| `on` | boolean |  | the page is served over https right now (`web/https` and `web/network` are on, and it started) |
+| `on` | boolean |  | the page is served over https right now (`web/network` is on, and it started) |
 | `port` | integer |  | the https port; 0 while it is not served |
 | `fingerprint` | string |  | SHA-256 fingerprint of NeoAPRS's certificate authority, `AB:CD:...`, for a person to compare with what the device shows when the certificate is installed; empty while it is not served |
-| `reason` | "" \| "no_library" \| "clock" \| "certificates" \| "no_port" |  | why the secure connection could not start or go on, when it was asked for, as a code the page says in its words (the log has the details): `no_library` this installation cannot make it; `clock` the clock of this computer is not set; `certificates` the certificates could not be made, read or loaded; `no_port` no port after the page's own was free for it; empty otherwise |
+| `reason` | "" \| "no_library" \| "clock" \| "certificates" \| "no_port" |  | why the secure connection could not start or go on while `web/network` is on (other devices cannot open the page then), as a code the page says in its words (the log has the details): `no_library` this installation cannot make it; `clock` the clock of this computer is not set; `certificates` the certificates could not be made, read or loaded; `no_port` no port after the page's own was free for it; empty otherwise |
 
 ### IgateSentLine
 
@@ -2271,7 +2281,7 @@ Neo's conversation for this installation, as the project's server keeps it, and 
 
 | field | type | | description |
 |---|---|---|---|
-| `state` | "off" \| "connecting" \| "ok" \| "offline" |  | `off`: no installation id (a run from the source tree, a copy not counted) or the update check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known |
+| `state` | "off" \| "connecting" \| "ok" \| "offline" |  | `off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known |
 | `can_say` | boolean |  | a line can be said (`neo_say`): false while `state` is `off` |
 | `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 | `lines` | NeoLineRow[] |  | the lines oldest first: the server's, then those said here that it has not taken yet (max 250 items) |
@@ -2757,7 +2767,7 @@ The test board of Sked: where it stands, the skeds to come, the nearest first, a
 
 | field | type | | description |
 |---|---|---|---|
-| `state` | "ok" \| "offline" \| "off" \| "closed" |  | `ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off (`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form |
+| `state` | "ok" \| "offline" \| "off" \| "closed" |  | `ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form |
 | `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 | `fetched_at` | time \| null |  | when the board was last read from the server (or when the one kept from the last run was); null before the first |
 | `rows` | SkedRow[] |  | the skeds to come by the daemon's clock, the nearest start first; empty when there are none (max 100 items) |

@@ -359,7 +359,7 @@ async def test_the_update_test_finds_the_page_beside_the_port_it_holds_and_the_s
     holder = socket.create_server(("127.0.0.1", held))
     try:
         port = await daemons.start("--web-port", str(held))
-        page, found = await e2e.Page.among(range(held + 1, held + e2e.PORT_TRIES + 1), VERSION, 30)
+        page, found = await e2e.Page.among(range(held + 1, held + e2e.PORT_TRIES + 1), VERSION, 30, data=daemons.data)
         assert found == port == held + 1 and page.hello["version"] == VERSION
         await closed(page.connection)
         await daemons.restart(
@@ -368,7 +368,7 @@ async def test_the_update_test_finds_the_page_beside_the_port_it_holds_and_the_s
     finally:
         holder.close()
     assert await daemons.start("--web-port", str(held)) == port
-    page, found = await e2e.Page.among(range(held, held + e2e.PORT_TRIES + 1), VERSION, 30)
+    page, found = await e2e.Page.among(range(held, held + e2e.PORT_TRIES + 1), VERSION, 30, data=daemons.data)
     await closed(page.connection)
     install = e2e.AppImageInstall(
         daemons.data.parent / "work",
@@ -388,9 +388,9 @@ async def test_the_update_test_finds_the_page_beside_the_port_it_holds_and_the_s
         except OSError:
             pytest.skip("another program took one of the ports: the refusals cannot be shown on them")
         with pytest.raises(e2e.Failure, match=f"no daemon of {VERSION} on the ports {held} to {held + 2} within"):
-            await e2e.Page.among(range(held, held + 3), VERSION, 0.5)
+            await e2e.Page.among(range(held, held + 3), VERSION, 0.5, data=daemons.data)
         with pytest.raises(e2e.Failure, match="the program ended"):
-            await e2e.Page.among(range(held, held + 3), VERSION, 30, alive=lambda: False)
+            await e2e.Page.among(range(held, held + 3), VERSION, 30, alive=lambda: False, data=daemons.data)
     finally:
         for sock in shut:
             sock.close()

@@ -5,6 +5,8 @@ import { FakeFetch } from "@/test/fakefetch";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  delete (window as { pywebview?: unknown }).pywebview;
+  window.dispatchEvent(new Event("pywebviewready")); // (ends what a page left waiting for a window's bridge)
   history.replaceState(null, "", "/");
 });
 
@@ -38,6 +40,43 @@ describe("AccessGate", () => {
     await flushPromises();
     expect(wrapper.find(".keyscreen").exists()).toBe(false);
     expect(wrapper.find(".page").exists()).toBe(true);
+  });
+
+  it("tells a page of this computer that was not opened from NeoAPRS to open it from there, with no field", async () => {
+    const daemon = new FakeFetch(401, '{"key": false}');
+    vi.stubGlobal("fetch", daemon.fetch);
+    const wrapper = mount(AccessGate, { global: { stubs: { App: { template: "<p class='page'>the page</p>" } } } });
+    await flushPromises();
+    expect(wrapper.find(".keyscreen").text()).toBe("Open this page from NeoAPRS on this computer.");
+    expect(wrapper.find("input").exists()).toBe(false);
+    expect(wrapper.find(".page").exists()).toBe(false);
+  });
+
+  it("in NeoAPRS's own window, a page that is not let in asks the window to open it again, now or once its bridge is there", async () => {
+    const reopen = vi.fn();
+    (window as { pywebview?: unknown }).pywebview = { api: { reopen } };
+    open(401);
+    await flushPromises();
+    expect(reopen).toHaveBeenCalledTimes(1);
+    delete (window as { pywebview?: unknown }).pywebview;
+    const daemon = new FakeFetch(401, '{"key": false}');
+    vi.stubGlobal("fetch", daemon.fetch);
+    mount(AccessGate, { global: { stubs: { App: true } } });
+    await flushPromises();
+    expect(reopen).toHaveBeenCalledTimes(1);
+    (window as { pywebview?: unknown }).pywebview = { api: { reopen } };
+    window.dispatchEvent(new Event("pywebviewready"));
+    expect(reopen).toHaveBeenCalledTimes(2);
+    window.dispatchEvent(new Event("pywebviewready"));
+    expect(reopen).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks no window when the page is let in", async () => {
+    const reopen = vi.fn();
+    (window as { pywebview?: unknown }).pywebview = { api: { reopen } };
+    open(204);
+    await flushPromises();
+    expect(reopen).not.toHaveBeenCalled();
   });
 
   describe("a phone that came by the code, with the key in the address", () => {

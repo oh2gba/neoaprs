@@ -334,7 +334,7 @@ def _web(f: Facts, c: Config) -> str:
     bind = web.get("address") or ("every interface" if c.web_network else "127.0.0.1")
     port = web.get("port") or c.web_port
     text = f"{bind}, port {port}" if f.daemon_running or web else f"would listen on {bind}, port {c.web_port}"
-    text += f"; network {'on' if c.web_network else 'off'}; https {'on' if c.web_https else 'off'}"
+    text += f"; network {'on' if c.web_network else 'off'}"
     if f.page_url:
         text += f"; the log says the page is at {f.page_url}"
     return text

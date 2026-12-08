@@ -481,7 +481,7 @@ class Station:
 MAIL, NEW, CQ = ":EMAIL-2  :", ":OH2NEW", ":CQ       :"
 
 
-@pytest.mark.slow("runs a daemon with its radios and services through its loop")
+@pytest.mark.nightly("runs a daemon with six radios and its services through its loop, most of a minute")
 async def test_with_six_radios_a_monitor_and_one_off_every_radio_that_sends_carries_the_mail_when_it_is_chosen_and_nothing_else_moves(
     tmp_path: Path,
 ) -> None:

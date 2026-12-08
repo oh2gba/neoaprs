@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Tightened security.
+- **On this computer:** the page opens from NeoAPRS itself: its window, Open in browser, or `neoaprs open`.
+- **Other devices:** the page is reached over https only; the same access key, typed once more. The tick for the secure connection is gone.
+- **Settings, Update check:** one tick turns off all contact with the NeoAPRS server; help is then an e-mail to neo@oh2gba.eu.
+
 ## 0.42.0
 
 - UI fixes.

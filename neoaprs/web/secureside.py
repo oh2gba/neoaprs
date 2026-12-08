@@ -1,7 +1,7 @@
-"""The https side of the web server (`web/https`): a second port with the certificates of tls.py.
+"""The https side of the web server: where other devices open the page, with the certificates of tls.py.
 
-While `web/network` and `web/https` are on, the page is also served over TLS on the first free
-port after the plain one; if that cannot start, `problem` and `reason` say why.
+While `web/network` is on, the page is served over TLS on every interface, on the first free port after
+the plain one; if that cannot start, other devices cannot open it, and `problem` and `reason` say why.
 """
 
 import asyncio
@@ -152,7 +152,7 @@ class SecureSide:
         return None
 
     def _fail(self, problem: str, reason: HttpsReason) -> None:
-        log.error("the secure connection is not working: %s; the page goes on over http", problem)
+        log.error("the secure connection is not working: %s; other devices cannot open the page until it is", problem)
         # A certificate that cannot be renewed: the one in use stays.
         serving = self.server is not None and self._address is not None
         self.state = SecureState(

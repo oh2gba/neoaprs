@@ -15,6 +15,7 @@ import { GROUP_ORDER, rank } from "@/lib/settingsorder";
 import type { PageRadio } from "@/lib/radios";
 import { flatKeyOf, isRadioKey, radioFieldOf, typeChoices, typeText } from "@/lib/settingsradio";
 import { pairField } from "@/lib/settingspair";
+import { SERVER_KEY } from "@/lib/projectserver";
 import { ABOVE_THE_GROUPS, TOP_SPECS } from "@/lib/topsettings";
 import { keyingChoices } from "@/lib/mercury";
 import {
@@ -249,6 +250,13 @@ const SPECS: Record<string, FieldSpec> = {
     tip: ["settings.txlevel.tip1", "settings.txlevel.tip2"],
   },
   "serial/last_port": { label: "settings.last_port.label", kind: "readonly", empty: plain("-") },
+  [SERVER_KEY]: {
+    name: "settings.server.name",
+    label: "settings.server.label",
+    kind: "bool",
+    tipLabel: "settings.server.tip_label",
+    tip: ["settings.server.tip1"],
+  },
   "web/network": {
     name: "settings.network.name",
     label: "settings.network.label",
@@ -263,13 +271,6 @@ const SPECS: Record<string, FieldSpec> = {
     tipLabel: "settings.access_key.tip_label",
     tip: ["settings.access_key.tip1", "settings.access_key.tip2"],
     picture: "accesskey",
-  },
-  "web/https": {
-    name: "settings.https.name",
-    label: "settings.https.label",
-    kind: "bool",
-    tipLabel: "settings.https.tip_label",
-    tip: ["settings.https.tip1", "settings.https.tip2"],
   },
   "map/radius_km": {
     name: "settings.radius.name",
@@ -518,6 +519,8 @@ const IN_ANOTHER_TAB: readonly string[] = [STATION_HOURS_KEY];
 const IN_THE_HEADER: readonly string[] = [RX_ONLY_KEY];
 /** The APRS-IS filter has a window of its own (components/IgateFilterDialog.vue), opened from the Internet group. */
 const IN_ITS_OWN_WINDOW: readonly string[] = ["igate/filter"];
+/** The switch of the project's server stands in the Update check group (components/SettingsForm.vue). */
+const IN_THE_UPDATE_GROUP: readonly string[] = [SERVER_KEY];
 
 /**
  * The keys in the daemon's order (unlisted keys last; the TNC and Status groups in their own
@@ -534,6 +537,7 @@ export function groupKeys(keys: readonly string[], scope: Scope = "settings"): G
         !NOT_ON_THE_PAGE.includes(k) &&
         !IN_ANOTHER_TAB.includes(k) &&
         !IN_ITS_OWN_WINDOW.includes(k) &&
+        !IN_THE_UPDATE_GROUP.includes(k) &&
         !ABOVE_THE_GROUPS.includes(k) &&
         !IN_THE_HEADER.includes(k) &&
         !isRadioKey(k),

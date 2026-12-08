@@ -234,14 +234,10 @@ export const settings = {
   "settings.key_screen.label": "Access key",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "Open",
+  "settings.key_screen.from_neoaprs": "Open this page from NeoAPRS on this computer.",
   "settings.access.wrong": "Wrong key.",
   "settings.access.shut_out": "Too many tries. Wait a few minutes.",
 
-  "settings.https.name": "Secure connection",
-  "settings.https.label": "Secure connection (https)",
-  "settings.https.tip_label": "About the secure connection",
-  "settings.https.tip1": "Needed for notifications on phones and to install NeoAPRS as an app.",
-  "settings.https.tip2": "The browser warns about the certificate the first time: you can continue past it.",
   "settings.https.reason.no_library": "the secure connection cannot be had in this installation",
   "settings.https.reason.clock": "the clock of this computer is not set; the secure connection starts when it is",
   "settings.https.reason.certificates": "the certificates of the secure connection could not be made or read",
@@ -431,8 +427,6 @@ export const settings = {
   "settings.confirm.yes": "Yes",
   "settings.confirm.cancel": "Cancel",
   "settings.confirm.network_off": "This device will lose the page. Turn off?",
-  "settings.confirm.https_on": "This device will lose the page. Turn on?",
-  "settings.confirm.https_off": "This device will lose the page. Turn off?",
 
   "settings.check.range": "{min} to {max}",
   "settings.check.placeholder_call": "{call} is not a call",
@@ -619,6 +613,13 @@ export const settings = {
   "settings.update.no_answer": "no answer",
   "settings.update.offline": "no answer from the update server; is there a connection?",
   "settings.update.bad_answer": "the update server gave no usable answer; try again later",
+  "settings.server.label": "Connect to the NeoAPRS server",
+  "settings.server.name": "NeoAPRS server",
+  "settings.server.tip_label": "About the NeoAPRS server",
+  "settings.server.tip1":
+    "Notices of a new version, Sked, Neo, the frequencies the project suggests and the satellites on the map come through it.",
+  "settings.server.confirm_off":
+    "Sked, Neo and update notices will be gone. When in trouble, write an e-mail to {mail}. Turn off?",
 
   "settings.help.group": "Help",
   "settings.help.download": "Download logs",
@@ -644,4 +645,5 @@ export const settings = {
   "settings.about.hamlib": "Radio control uses {program}.",
   "settings.about.thanks": "Thanks to everyone who tried it and sent feedback.",
   "settings.about.feedback_bar": "Ideas, questions and bug reports: {help} at the top, or in {more} on a phone.",
+  "settings.about.feedback_mail": "Ideas, questions and bug reports: write an e-mail to {mail}.",
 } as const;

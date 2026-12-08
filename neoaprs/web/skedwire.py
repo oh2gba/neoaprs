@@ -57,8 +57,8 @@ class SkedsState(_Model):
     """The test board of Sked: where it stands, the skeds to come, the nearest first, and the past tests. The value of the topic `skeds`, told whole as it changes (a read of the board, a post, a delete, a sked that ends)."""
 
     state: Literal["ok", "offline", "off", "closed"] = Field(
-        description="`ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: the check is off "
-        "(`NEOAPRS_UPDATE_CHECK=0`): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form"
+        description="`ok`: the board was read (or has not been tried yet), and a sked may be posted. `offline`: the project's server could not be reached or its answer was not a board; `rows` are the last board known, and posting is off. `off`: contact with the project's server is off "
+        "(`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or posted, `rows` is empty. `closed`: the board is closed to new skeds (by the project, or for this call); `rows` are shown without the form"
     )
     registration: REGISTRATION | None = Field(default=None, description=REGISTRATION_TEXT)
     fetched_at: Iso | None = Field(
@@ -77,7 +77,7 @@ class SkedsState(_Model):
 
 
 class SkedsWanted(_Command):
-    """The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or the update check is off (`NEOAPRS_UPDATE_CHECK=0`). Nothing is answered; the topic `skeds` tells what came."""
+    """The page shows the conversation Sked (and while it stays visible): the daemon reads the board now, unless it read it less than 15 minutes ago or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run). Nothing is answered; the topic `skeds` tells what came."""
 
     cmd: Literal["skeds_wanted"]
 

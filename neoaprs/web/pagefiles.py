@@ -34,7 +34,6 @@ class HostGate(Protocol):
 
     def host_allowed(self, header: str) -> bool: ...
     def note_foreign_host(self, shown: str) -> None: ...
-    def secure_target(self, request: tornado.httputil.HTTPServerRequest) -> str | None: ...
     def this_computer_target(self, request: tornado.httputil.HTTPServerRequest) -> str | None: ...
 
 
@@ -70,25 +69,6 @@ def refuse_foreign_host(handler: tornado.web.RequestHandler, server: HostGate) -
         + (host_name(shown) or "name")
         + '" (several names: separate them by commas), then restart NeoAPRS.\n'
     )
-    return True
-
-
-def refuse_plain(handler: tornado.web.RequestHandler, server: HostGate) -> bool:
-    """Answer and return True for plain http from another device while the secure page is served.
-
-    A page GET or HEAD is redirected with 307 (not permanent: the secure page can be switched off).
-    """
-    request = handler.request
-    target = server.secure_target(request)
-    if target is None:
-        return False
-    if request.method in ("GET", "HEAD") and request.headers.get("Upgrade", "").lower() != "websocket":
-        handler.redirect(f"{target}{same_place(request)}", status=307)
-        return True
-    handler.set_status(403)
-    handler.set_header("Content-Type", "text/plain; charset=utf-8")
-    handler.set_header("X-Content-Type-Options", "nosniff")
-    handler.finish(f"The page is on a secure connection now: open {target}/\n")
     return True
 
 
@@ -159,7 +139,7 @@ class Secured(SecurityHeaders):
 
     def prepare(self) -> None:
         server = self.application.settings["neoaprs_server"]
-        if not refuse_foreign_host(self, server) and not refuse_plain(self, server):
+        if not refuse_foreign_host(self, server):
             send_to_this_computer(self, server)
 
 
@@ -254,7 +234,7 @@ class Basemap(Files):
 
     def prepare(self) -> None:
         server = self.application.settings["neoaprs_server"]
-        if not refuse_foreign_host(self, server) and not refuse_plain(self, server):
+        if not refuse_foreign_host(self, server):
             refuse_unless_logged_in(self, server)
 
     def set_extra_headers(self, path: str) -> None:

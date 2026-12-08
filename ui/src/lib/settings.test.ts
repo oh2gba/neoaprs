@@ -102,6 +102,7 @@ describe("groupKeys", () => {
         (key) =>
           ![
             "update/url",
+            "update/server",
             "serial/pattern",
             "serial/skip",
             "web/port",
@@ -342,9 +343,9 @@ describe("the map's fields", () => {
 });
 
 describe("shownFor", () => {
-  it("shows the access key and HTTPS only while the network is let in, and never the port the search found last", () => {
-    const keys = ["web/key", "web/https", "serial/last_port", "station/call"];
-    expect(keys.filter((k) => shownFor(k, true))).toEqual(["web/key", "web/https", "station/call"]);
+  it("shows the access key only while the network is let in, and never the port the search found last", () => {
+    const keys = ["web/key", "serial/last_port", "station/call"];
+    expect(keys.filter((k) => shownFor(k, true))).toEqual(["web/key", "station/call"]);
     expect(keys.filter((k) => shownFor(k, false))).toEqual(["station/call"]);
   });
 });

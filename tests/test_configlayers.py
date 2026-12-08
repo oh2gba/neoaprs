@@ -203,6 +203,7 @@ def from_another_device(monkeypatch: pytest.MonkeyPatch) -> None:
     """The address of this computer on the network is a made-up one, and every request comes from an
     address that is not this computer's."""
     monkeypatch.setattr("neoaprs.web.server.lan_addresses", lambda: ["192.168.1.20"])
+    monkeypatch.setattr("neoaprs.web.secureside.lan_addresses", lambda: ["192.168.1.20"])
     monkeypatch.setattr(web_access, "is_loopback", lambda ip: False)
 
 

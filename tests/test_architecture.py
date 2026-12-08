@@ -48,6 +48,7 @@ LAYERS: dict[str, list[str]] = {
         "signal",
         "coded",
         "policy",
+        "projectserver",
         "pause",
         "units",
         "recent",
@@ -321,6 +322,7 @@ LAYERS: dict[str, list[str]] = {
         "migrationsteps50",
         "migrationsteps51",
         "migrationsteps52",
+        "migrationsteps53",
     ],
     "services": [],
     "app": ["controller", "app", "wiring", "radioregistry", "radioedits", "radioflows", "radiohealth", "pretend"],
@@ -674,6 +676,7 @@ SQL_HOMES: dict[str, str] = {
     "neoaprs/migrationsteps50.py": "migration 50, notifications made again: the pop-up and the command each have a tick, frozen: migration code",
     "neoaprs/migrationsteps51.py": "migration 51, the people who may mail the station are kept with the station, frozen: migration code",
     "neoaprs/migrationsteps52.py": "migration 52, each radio has its own antenna for the PHG of its beacon, frozen: migration code",
+    "neoaprs/migrationsteps53.py": "migration 53, other devices open the page over https only and its switch goes, frozen: migration code",
     "neoaprs/migrationsteps31.py": "migration 31, the radios as rows, frozen beside migrations.py: migration code",
     "neoaprs/migrationsteps32.py": "migrations 32 and 33, frozen: the air rows' radio as an id, the stations' history and paths by radio, the objects' radios",
     "neoaprs/migrationsteps34.py": "migration 34, frozen: no main radio, the ticks it stood for written, a bulletin's radios",
@@ -739,6 +742,10 @@ REACHES_OUT: dict[str, tuple[str, str]] = {
     "neoaprs/btpaired.py": (
         "program",
         "asks BlueZ which devices are paired, with busctl or bluetoothctl: two commands written in the module, whose answer is only read",
+    ),
+    "neoaprs/cli/localsecret.py": (
+        "url",
+        "a program of this computer asks the daemon's page for a one-time address, at the loopback address the daemon wrote into its data folder, past any proxy",
     ),
     "neoaprs/cli/daemonstate.py": (
         "url",
@@ -1572,6 +1579,7 @@ def test_the_ways_out_of_the_process_are_the_listed_ones_and_only_the_alert_comm
     assert all(len(why) > 30 for _kinds, why in REACHES_OUT.values())
 
 
+@pytest.mark.slow("parses every module of the program")
 def test_a_radio_is_named_by_fm_or_hf_only_in_the_descriptions_of_the_types_and_the_rest_is_listed_until_its_owner_takes_it_out(
     real_tree: Tree,
 ) -> None:
@@ -1595,6 +1603,7 @@ def graph_of(**files: str) -> dict[str, list[Import]]:
     return import_graph(tree_of(**files))
 
 
+@pytest.mark.slow("parses every module of the program")
 def test_the_sound_card_type_and_the_dummy_lora_type_are_described_in_the_type_modules_and_the_code_of_direwolf_names_no_radio_by_its_kind_or_number(
     real_tree: Tree,
 ) -> None:

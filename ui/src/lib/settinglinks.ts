@@ -3,6 +3,7 @@
 import { t } from "@/i18n";
 import type { RadioNames } from "@/i18n/errortext";
 import { isLoopbackHost } from "@/lib/pagealert";
+import { PROJECT_MAIL, SERVER_KEY } from "@/lib/projectserver";
 import { reasonOf } from "@/lib/settings";
 import { radioFieldOf } from "@/lib/settingsradio";
 import { RADIO_TYPES } from "@/protocol/lists";
@@ -73,13 +74,14 @@ export function refusalFor(
 }
 
 /**
- * The question to ask before changing `key` to `text`, or null. Only a change that could cut off
- * the device the page is open on (network off, an https switch) asks, on a remote page.
+ * The question to ask before changing `key` to `text`, or null. Contact with the project's server off asks
+ * on every page; a change that could cut off the device the page is open on (network off) asks on a remote
+ * page.
  */
 export function confirmMessage(key: string, text: string, remote: boolean): string | null {
+  if (key === SERVER_KEY && text === "false") return t("settings.server.confirm_off", { mail: PROJECT_MAIL });
   if (!remote) return null;
   if (key === "web/network" && text === "false") return t("settings.confirm.network_off");
-  if (key === "web/https") return t(text === "true" ? "settings.confirm.https_on" : "settings.confirm.https_off");
   return null;
 }
 

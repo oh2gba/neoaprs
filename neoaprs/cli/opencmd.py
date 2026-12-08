@@ -20,6 +20,7 @@ from neoaprs.paths import default_data_dir
 
 from . import servicecmd, servicewindows
 from .daemonstate import is_running, page_answers, page_url
+from .localsecret import open_url
 from .logfile import LAUNCH_NAME, LOG_NAME
 from .output import say
 
@@ -149,6 +150,6 @@ def main(argv: list[str]) -> int:
         tell_the_user(f"open: NeoAPRS did not come up: {why}. The log is {data / LOG_NAME}")
         return 1
     print(url, flush=True)
-    if not args.no_browser and not webbrowser.open(url):
+    if not args.no_browser and not webbrowser.open(open_url(data, url)):
         say(f"open: no browser could be started; open {url} yourself")
     return 0

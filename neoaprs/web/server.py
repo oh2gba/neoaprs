@@ -1,7 +1,8 @@
 """The web server: the page's files and one WebSocket per browser tab, on Tornado and asyncio.
 
-It listens on loopback, and on every interface while `web/network` is on, where a device logs in
-with the access key (access.py). The switch is followed without a restart.
+The plain port listens on loopback only, for this computer's window and programs (access.py). While
+`web/network` is on, the https side (secureside.py) listens on every interface, where a device logs in
+with the access key; the switch is followed without a restart. In a container the plain port is the one.
 """
 
 import asyncio
@@ -21,23 +22,24 @@ import tornado.web
 import tornado.websocket
 from tornado.iostream import IOStream
 
+from neoaprs.cli.localsecret import ensure_secret
 from neoaprs.cli.logfile import PAGE_FORMAT, remove_page, write_network, write_page
 from neoaprs.config import Config
 from neoaprs.controller import Controller
 from neoaprs.tasks import every
 from neoaprs.worldmap import world_file
 
-from .access import OWN_NAMES, Access, Login, NewKey, new_key, this_computer_target
+from .access import OWN_NAMES, Access, Login, NewKey, Opener, Ticket, new_key, this_computer_target
 from .addresses import as_address, is_loopback, lan_addresses
 from .api import Api
 from .connections import LimitedHTTPServer
 from .headers import ENV_ALLOWED_HOSTS, host_name
-from .listen import listen_first, listen_near, ports_near
+from .listen import listen_near
 from .pagefiles import MAX_LOGGED_PATH, Basemap, Page
 from .pageerrors import one_line
 from .pagesnapshot import PageSnapshot
 from .pagesocket import Socket
-from .securehandlers import CA_PATH, CaCertificate, secure_target
+from .securehandlers import CA_PATH, CaCertificate
 from .secureside import FOLDER, SecureSide
 from .supporthandler import Bundler, SupportBundle
 
@@ -102,7 +104,7 @@ class WebServer:
         self.access = Access(
             lambda: controller.config, controller.clock, container=controller.install.kind == "container"
         )
-        self.address = LOOPBACK  # what it listens on; "" is every interface
+        self.address = LOOPBACK  # what the plain port listens on; "" (every interface) only in a container
         self._by_name: list[str] = []
         self.port = 0
         self._server: LimitedHTTPServer | None = None
@@ -135,10 +137,6 @@ class WebServer:
     @property
     def secure_ca(self) -> bytes | None:
         return self.secure.ca_der
-
-    def secure_target(self, request: tornado.httputil.HTTPServerRequest) -> str | None:
-        """Return the secure URL for a plain-http request from another device, else None."""
-        return secure_target(request, self.secure.port)
 
     def this_computer_target(self, request: tornado.httputil.HTTPServerRequest) -> str | None:
         """Return the 127.0.0.1 URL for a loopback request by another name, else None."""
@@ -181,14 +179,17 @@ class WebServer:
         return f"http://{LOOPBACK}:{self.bound_port()}/"
 
     def reach(self) -> list[str]:
-        """Return the URLs where another device opens the page.
-
-        Empty while listening on loopback only.
-        """
-        if self.address != "" or self._server is None:
+        """Return the URLs where another device opens the page: https while the secure side serves it, plain
+        http only in a container; empty while the network is off."""
+        if self._server is None:
+            return []
+        if self.address == "":
+            scheme, port = "http", self.bound_port()
+        elif self.secure.port:
+            scheme, port = "https", self.secure.port
+        else:
             return []
         hosts = [*lan_addresses(), f"{socket.gethostname().lower()}.local"]
-        scheme, port = ("https", self.secure.port) if self.secure.port else ("http", self.bound_port())
         return [f"{scheme}://{host}:{port}/" for host in hosts]
 
     async def start(self) -> bool:
@@ -196,12 +197,15 @@ class WebServer:
         self._own_names = self._names(self._allowed())
         await self._ensure_key()
         self._by_name = name_loopbacks()
-        self.address = "" if self.controller.config.web_network else LOOPBACK
+        self.address = "" if self.in_container else LOOPBACK
+        self._make_secret()
         app = tornado.web.Application(
             [
                 (r"/ws", Socket, {"server": self}),
                 (r"/access", Login),
                 (r"/access/new", NewKey),
+                (r"/open", Ticket),
+                (r"/open/([A-Za-z0-9_-]{16,64})", Opener),
                 (r"/support/bundle", SupportBundle, {"server": self}),
                 (re.escape(CA_PATH), CaCertificate, {"server": self}),
                 (
@@ -247,6 +251,13 @@ class WebServer:
         self._say_reach()
         return True
 
+    def _make_secret(self) -> None:
+        """Read or make the secret this computer's window and programs use (cli/localsecret.py)."""
+        try:
+            self.access.secret = ensure_secret(self.controller.data_dir)
+        except OSError as e:
+            log.error("the page's secret could not be written into the data folder (%s): it opens nowhere", e)
+
     def _tell_the_page(self) -> None:
         """Write the page's address into the data folder, where commands find it."""
         try:
@@ -261,7 +272,7 @@ class WebServer:
     def _tell_the_network(self) -> None:
         """Write whether the page is served to the network into the data folder."""
         try:
-            write_network(self.controller.data_dir, self.address == "")
+            write_network(self.controller.data_dir, self.address == "" or self.secure.state.on)
         except OSError as e:
             log.info("the note that the page is served to the network could not be written (%s)", e)
 
@@ -292,23 +303,16 @@ class WebServer:
     async def _follow_settings(self) -> None:
         async with self._switch:
             await self._ensure_key()
-            before = self.address
-            self._relisten("" if self.controller.config.web_network else LOOPBACK)
-            self._tell_the_network()
             await self._follow_secure()
             for client in list(self.api.clients):
                 if isinstance(client, Socket) and not self.access.allowed(client.request):
                     client.close(1008, "logged out")
-            if self.address != before:
-                self.api.hub.changed("config")  # the URLs the page can be opened from changed
-                self._say_reach()
 
     async def _follow_secure(self, quiet: bool = False) -> None:
-        """Make the secure side match `web/https` and the network; cut off pages on a closed port."""
-        c = self.controller.config
-        changed = await self.secure.follow(
-            c.web_https and c.web_network and self.address == "", self.address, self.bound_port(), self._limited
-        )
+        """Serve the secure side on every interface while the network is on; cut off pages on a closed port."""
+        wanted = self.controller.config.web_network and not self.in_container
+        changed = await self.secure.follow(wanted, "", self.bound_port(), self._limited)
+        self._tell_the_network()
         if not self.secure.state.on:
             for client in list(self.api.clients):
                 if isinstance(client, Socket) and client.request.protocol == "https":
@@ -349,51 +353,6 @@ class WebServer:
         """
         async with self._switch:
             return await self.controller.change_config(lambda base: replace(base, web_key=new_key()))
-
-    def _relisten(self, address: str) -> None:
-        """Listen on the new address on the current port; fall back to the old one if that fails."""
-        server, before = self._server, self.address
-        if server is None or address == before:
-            return
-        server.stop_listening()
-        self.address = address
-        failure = self._bind(server, self.port)
-        if failure is not None:
-            log.error(
-                "the page cannot listen on %s:%d: %s; it stays on %s",
-                address or "every interface",
-                self.port,
-                failure,
-                before or "every interface",
-            )
-            self.address = before
-            self._fall_back(server)
-
-    def _fall_back(self, server: LimitedHTTPServer) -> None:
-        """Listen again where the page was; on the next free port if its own was taken meanwhile."""
-        failure = self._bind(server, self.port)
-        if failure is None:
-            return
-        port, _ = listen_first(server, self.address, ports_near(self.port))
-        if port is None:
-            log.error(
-                "the page cannot listen on %s:%d again either (%s): it cannot be reached until NeoAPRS is started again",
-                self.address or "every interface",
-                self.port,
-                failure,
-            )
-            return
-        log.warning("port %d was taken meanwhile (%s): the page is now on port %d", self.port, failure, port)
-        self.port = port
-        self._listen_by_name(server)
-
-    def _bind(self, server: LimitedHTTPServer, port: int) -> OSError | None:
-        try:
-            server.listen(port, self.address)
-        except OSError as e:
-            return e
-        self._listen_by_name(server)
-        return None
 
     def _listen_by_name(self, server: LimitedHTTPServer) -> None:
         """On loopback, also listen on the loopback addresses of this computer's name."""

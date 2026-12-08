@@ -119,7 +119,12 @@ function useDeletes(
     if (send({ cmd: "messages_delete_all" })) leave((id) => !isChat(id));
   }
 
-  return { deleteConversation, deleteOverheard, leaveGoneCq, deleteAll };
+  /** Leave the chats that are no longer offered (Sked and Neo while contact with the project's server is off). */
+  function leaveChats(ids: readonly string[]): void {
+    leave((id) => ids.includes(id));
+  }
+
+  return { deleteConversation, deleteOverheard, leaveGoneCq, leaveChats, deleteAll };
 }
 
 export function useMessagesView(

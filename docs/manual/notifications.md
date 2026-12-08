@@ -92,7 +92,7 @@ On a phone over the secure connection both work. Over plain http a phone has the
 
 Browsers show notifications only on `localhost`, over HTTPS, or at an address you have told the browser to treat as secure. A page opened at `http://<pi-address>:7303` is not one. Two ways out:
 
-- Switch on the secure connection ([network.md](network.md#the-secure-connection-https)), and install NeoAPRS's certificate on the device, or continue past the browser's warning.
+- Turn on **Allow access from the network** ([network.md](network.md#the-secure-connection-https)), and install NeoAPRS's certificate on the device, or continue past the browser's warning.
 - Tell the browser to treat the address as secure. **Enable notifications…** shows these steps in the page, for the browser in use, with the host or the address ready to copy.
 
 1. **Firefox** (a computer): open a new tab, type `about:config`, press Enter and click "Accept the Risk and Continue". Search for `dom.securecontext.allowlist`. If it is not there choose "String", click "+", put in the host name or address alone, without the port (`neoaprs-pi.local` or `192.168.1.20`) and click the tick. If it has text already, add a comma and the host at the end. Come back to the page and reload it.

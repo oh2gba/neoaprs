@@ -46,7 +46,7 @@ async def replay(tmp_path: Path, seed: int = 1) -> tuple[AirWorld, list[tuple[En
     return w, sent
 
 
-@pytest.mark.slow("replays forty minutes of four whole stations and three digipeaters on the test air")
+@pytest.mark.nightly("replays forty minutes of four whole stations and three digipeaters on the test air")
 async def test_t15_the_evening_replayed_more_is_delivered_each_loss_is_a_lost_frame_and_nothing_is_refused(
     tmp_path: Path,
 ) -> None:

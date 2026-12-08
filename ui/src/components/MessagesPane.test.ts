@@ -815,3 +815,23 @@ describe("MessagesPane: a CQ chat", () => {
     wrapper.unmount();
   });
 });
+
+describe("MessagesPane, contact with the project's server", () => {
+  it("never draws Sked or Neo while it is off or before the settings have come, whatever is selected", async () => {
+    for (const [selected, box] of [
+      ["sked", ".chatconvo"],
+      ["neo", ".neoconvo"],
+    ]) {
+      const wrapper = await pane({ selected, thread: [] });
+      expect(wrapper.find(box).exists()).toBe(true);
+      daemon.config.value = configValues({ "update/server": "false" });
+      await flushPromises();
+      expect(wrapper.find(box).exists()).toBe(false);
+      expect(wrapper.find(".convo").exists()).toBe(false);
+      daemon.config.value = null;
+      await flushPromises();
+      expect(wrapper.find(box).exists()).toBe(false);
+      wrapper.unmount();
+    }
+  });
+});

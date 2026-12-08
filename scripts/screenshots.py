@@ -54,6 +54,7 @@ import demoscene  # noqa: E402  (the scene needs the path above)
 import demotraffic  # noqa: E402  (the made-up aircraft and ships of the layers shot)
 import demoships  # noqa: E402  (its receiver's port)
 from neoaprs import VERSION  # noqa: E402
+from neoaprs.cli.localsecret import open_url  # noqa: E402
 from neoaprs.controller import Controller  # noqa: E402
 from neoaprs.mercury import SUGGESTED  # noqa: E402
 from neoaprs.mercuryscope import (  # noqa: E402
@@ -123,6 +124,10 @@ QR_FIXTURE = ROOT / "ui" / "src" / "lib" / "qr.fixture.json"
 QR_QUIET = 4
 
 
+# The data folder of each daemon's page address, whose secret buys each new browser context its cookie.
+FOLDERS: dict[str, Path] = {}
+
+
 class Daemon:
     """`python -m neoaprs` as a child process, its page's port read from its log."""
 
@@ -168,6 +173,7 @@ class Daemon:
                     found := re.search(r"web page at (http://\S+?)/?\s", logfile.read_text(errors="replace") + "\n")
                 ):
                     self.url = found.group(1) + "/"
+        FOLDERS[self.url] = self.data
         return self.url
 
     async def _drain(self) -> None:
@@ -465,7 +471,11 @@ class Shots:
             await context.add_init_script(init)
         self.contexts.append(context)
         page = await context.new_page()
-        await page.goto(url or self.url)
+        target = url or self.url
+        if target in FOLDERS and not headers:
+            # Opened as NeoAPRS opens it, by a one-time address; a request with a proxy's headers is another device's.
+            target = await asyncio.to_thread(open_url, FOLDERS[target], target)
+        await page.goto(target)
         await page.add_style_tag(content=HIDE_VERSION)
         await page.wait_for_timeout(wait_ms)
         return page

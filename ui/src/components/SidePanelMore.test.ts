@@ -365,6 +365,27 @@ describe("on a phone", () => {
     expect(context.openNeo).toHaveBeenCalledTimes(1);
   });
 
+  it("has the project's address as a mail link in place of Help & feedback while contact with its server is off", async () => {
+    width = stubWidth(687);
+    const context = fakeDaemon({ radios: WITH_HF(), config: configValues({ "update/server": "false" }) });
+    const wrapper = mount(SidePanel, {
+      props: { tab: "messages" as TabId, collapsed: false, width: 500, size: "phone" as SizeClass, view: "panel" },
+      slots,
+      attachTo: document.body,
+      global: withDaemon(context),
+    });
+    await nextTick();
+    await opened(wrapper);
+    expect(listed(wrapper)).toEqual(["neo@oh2gba.eu", "Masterclass"]);
+    const mail = wrapper.get("a.tabmenu-help");
+    expect(mail.attributes()).toMatchObject({ href: "mailto:neo@oh2gba.eu", role: "menuitem" });
+    await key(wrapper, "[role='menu']", "End");
+    await key(wrapper, "[role='menu']", "ArrowUp");
+    expect(document.activeElement).toBe(mail.element);
+    await mail.trigger("click");
+    expect(context.openNeo).not.toHaveBeenCalled();
+  });
+
   it("has neither where the header has them", async () => {
     const wrapper = await make(400);
     await opened(wrapper);

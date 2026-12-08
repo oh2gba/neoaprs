@@ -1,6 +1,6 @@
-"""The secure connection of the page (`web/https`; neoaprs/web/secureside.py, securehandlers.py):
-TLS with a real client that trusts the authority, the redirect for another device, the authority's
-download, and nothing changing while the setting is off.
+"""The secure connection other devices open the page over (neoaprs/web/secureside.py, securehandlers.py):
+TLS with a real client that trusts the authority, the authority's download, the plain port that stays on the
+loopback, and nothing made while network access is off.
 """
 
 import asyncio
@@ -29,7 +29,7 @@ from tests.support.env import Env, until, until_async
 from tests.support.wsclient import WsClient
 
 KEY = "k7m2-x9pq-4hrt"
-HTTPS = {"web/network": "true", "web/key": KEY, "web/https": "true"}
+HTTPS = {"web/network": "true", "web/key": KEY}
 LAN = "192.168.1.20"
 
 
@@ -60,7 +60,7 @@ async def served(tmp_path: Path, settings: dict[str, str] | None = None) -> Env:
     e = Env(tmp_path, web=True, settings=settings, clock=utcnow)
     await e.start()
     assert e.server is not None
-    if (settings or {}).get("web/https") == "true" and (settings or {}).get("web/network") == "true":
+    if (settings or {}).get("web/network") == "true":
         await until(lambda: e.server is not None and e.server.secure.state.on)
     return e
 
@@ -114,9 +114,10 @@ def plain(
 
 
 async def secure_ws(e: Env, cookie: str | None = None) -> WsClient:
+    """A tab over TLS: with the device's session cookie, else as this computer's program (its secret)."""
     request = HTTPRequest(
         f"wss://127.0.0.1:{secure_port(e)}/ws",
-        headers=None if cookie is None else {"Cookie": cookie},
+        headers={"Authorization": f"Bearer {e.secret}"} if cookie is None else {"Cookie": cookie},
         ca_certs=ca_file(e),
         connect_timeout=5,
     )
@@ -222,29 +223,24 @@ async def test_the_access_checks_are_the_same_on_the_secure_port(tmp_path: Path,
     await page.expect("hello")
 
 
+# ---- the plain port ------------------------------------------------------------------------------
+
+
 async def test_the_session_made_on_the_plain_port_is_not_marked_secure(tmp_path: Path, away: None) -> None:
-    e = await served(tmp_path, {"web/network": "true", "web/key": KEY})
+    e = await served(tmp_path, HTTPS)
     answer = await e.fetch("/access", method="POST", body=json.dumps({"key": KEY}))
     assert answer.code == 204 and "Secure" not in answer.headers["Set-Cookie"]
 
 
-# ---- the plain port ------------------------------------------------------------------------------
-
-
-async def test_a_device_on_the_plain_port_is_sent_to_the_same_address_on_the_secure_one(
-    tmp_path: Path, away: None
-) -> None:
+async def test_another_device_on_the_plain_port_is_not_sent_anywhere(tmp_path: Path, away: None) -> None:
+    """Nothing from another device reaches the plain port, which is on the loopback; what would is not redirected."""
     e = await served(tmp_path, HTTPS)
+    assert e.server is not None and e.server.address == "127.0.0.1"
     answer = await plain(e, "/index.html?x=1", host=f"{LAN}:{e.port}")
-    assert answer.code == 307 and answer.headers["Location"] == f"https://{LAN}:{secure_port(e)}/index.html?x=1"
-    local = f"{socket.gethostname().lower()}.local"
-    assert (await plain(e, "/", host=f"{local}:{e.port}")).headers[
-        "Location"
-    ] == f"https://{local}:{secure_port(e)}/", "by name as well"
-    assert (await plain(e, "/", host=f"{LAN}:{e.port}", method="HEAD")).code == 307
-    assert (await plain(e, "/", host="evil.example")).code == 403, (
-        "a name that is not ours is refused before it is redirected"
-    )
+    assert answer.code == 200 and "Location" not in answer.headers
+    with pytest.raises(HTTPClientError) as refused:
+        await e.ws()
+    assert refused.value.code == 401
 
 
 async def test_a_request_line_with_an_absolute_address_is_not_sent_anywhere(tmp_path: Path, away: None) -> None:
@@ -273,30 +269,6 @@ def test_a_redirect_never_takes_a_host_from_the_request_line() -> None:
     assert same_place(asked("//evil.example/x")) == "//evil.example/x"
 
 
-async def test_an_address_in_brackets_is_redirected_in_brackets(tmp_path: Path, away: None) -> None:
-    e = await served(tmp_path, HTTPS)
-    answer = await plain(e, "/", host=f"[fe80::1]:{e.port}")
-    assert answer.headers["Location"] == f"https://[fe80::1]:{secure_port(e)}/"
-
-
-async def test_the_socket_the_login_and_the_map_are_refused_on_the_plain_port_with_a_reason(
-    tmp_path: Path, away: None
-) -> None:
-    e = await served(tmp_path, HTTPS)
-    (tmp_path / "basemap.pmtiles").write_bytes(b"0123456789")
-    with pytest.raises(HTTPClientError) as refused:
-        await e.ws()
-    assert (
-        refused.value.code == 403
-        and refused.value.response is not None
-        and f"https://127.0.0.1:{secure_port(e)}/" in refused.value.response.body.decode()
-    )
-    for path, method in (("/access", "POST"), ("/access/new", "POST"), ("/basemap.pmtiles", "GET")):
-        answer = await plain(e, path, method=method, body="{}" if method == "POST" else None)
-        assert "Set-Cookie" not in answer.headers, path
-        assert answer.code == (307 if method == "GET" else 403), path
-
-
 async def test_the_loopback_keeps_its_plain_port_with_no_redirect_and_a_socket(tmp_path: Path) -> None:
     e = await served(tmp_path, HTTPS)
     assert (await e.fetch("/")).code == 200 and (await e.fetch("/access")).code == 204
@@ -307,11 +279,11 @@ async def test_the_loopback_keeps_its_plain_port_with_no_redirect_and_a_socket(t
     )
 
 
-async def test_with_web_proxy_on_a_proxied_visitor_is_sent_to_the_secure_port_unless_the_proxy_says_https(
+async def test_with_web_proxy_on_a_proxied_visitor_is_answered_on_the_plain_port_and_its_session_is_secure_when_the_proxy_says_https(
     tmp_path: Path,
 ) -> None:
     e = await served(tmp_path, {**HTTPS, "web/proxy": "true"})
-    assert (await e.fetch("/", headers={"X-Forwarded-For": "203.0.113.9"})).code == 307
+    assert (await e.fetch("/", headers={"X-Forwarded-For": "203.0.113.9"})).code == 200
     answer = await e.fetch("/", headers={"X-Forwarded-For": "203.0.113.9", "X-Forwarded-Proto": "https"})
     assert answer.code == 200, "(the proxy has the secure connection with the visitor)"
     login = await e.fetch(
@@ -359,61 +331,43 @@ async def test_the_log_has_no_key(tmp_path: Path, caplog: pytest.LogCaptureFixtu
 # ---- while it is off -----------------------------------------------------------------------------
 
 
-async def test_with_the_setting_off_nothing_changes(tmp_path: Path, away: None) -> None:
-    e = await served(tmp_path, {"web/network": "true", "web/key": KEY})
+async def test_with_the_network_off_no_key_and_no_secure_port_are_made(tmp_path: Path) -> None:
+    e = await served(tmp_path, {"web/key": KEY})
     assert e.server is not None and e.server.secure.port == 0 and e.server.secure.server is None
-    assert not (tmp_path / "tls").exists(), "no key is made for a setting that is off"
-    answer = await plain(e, "/", host=f"{LAN}:{e.port}")
-    assert answer.code == 200, "no redirect"
-    assert (await plain(e, "/neoaprs-ca.crt", host=f"{LAN}:{e.port}")).code == 404
-    urls = e.server.reach()
-    assert urls and all(u.startswith("http://") for u in urls)
-
-
-async def test_the_setting_without_the_network_does_nothing_either(tmp_path: Path) -> None:
-    e = await served(tmp_path, {"web/https": "true"})
-    assert e.server is not None and e.server.secure.port == 0 and not (tmp_path / "tls").exists()
+    assert not (tmp_path / "tls").exists(), "no key is made while other devices are not let in"
+    assert e.server.reach() == [] and (await e.fetch("/neoaprs-ca.crt")).code == 404
     assert (await e.fetch("/")).code == 200
 
 
 # ---- the switch ----------------------------------------------------------------------------------
 
 
-async def test_the_switch_starts_and_stops_the_secure_page_while_the_daemon_runs_and_the_page_is_told(
+async def test_the_network_switch_starts_and_stops_the_secure_page_while_the_daemon_runs_and_the_page_is_told(
     tmp_path: Path,
 ) -> None:
-    e = await served(tmp_path, {"web/network": "true", "web/key": KEY})
+    e = await served(tmp_path, {"web/key": KEY})
     page = await e.ws()
     await page.until(lambda: "config" in page.topics)
     assert page.topics["config"]["https"]["on"] is False
-    await page.send({"cmd": "set_config", "values": {"web/https": "true"}})
+    await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
     await page.until(lambda: page.topics["config"]["https"]["on"])
     assert e.server is not None and (tmp_path / "tls" / "ca.key").is_file()
     assert (await https_fetch(e)).code == 200
     secure = await secure_ws(e)
     await secure.expect("hello")
     first = page.topics["config"]["https"]["fingerprint"]
-    await page.send({"cmd": "set_config", "values": {"web/https": "false"}})
+    port = e.server.secure.port
+    await page.send({"cmd": "set_config", "values": {"web/network": "false"}})
     await page.until(lambda: not page.topics["config"]["https"]["on"])
     await secure.until(lambda: secure.closed_with is not None)
     assert secure.closed_with is not None and secure.closed_with[0] == 1001
+    assert e.server.secure.server is None and page.topics["config"]["urls"] == []
     with pytest.raises(OSError):
-        await asyncio.to_thread(socket.create_connection, ("127.0.0.1", e.server.secure.state.port or 1), 1)
+        await asyncio.to_thread(socket.create_connection, ("127.0.0.1", port), 1)
     assert (tmp_path / "tls" / "ca.key").is_file(), "the authority stays for the next time"
-    await page.send({"cmd": "set_config", "values": {"web/https": "true"}})
-    await page.until(lambda: page.topics["config"]["https"]["on"])
-    assert page.topics["config"]["https"]["fingerprint"] == first, "the devices that trusted it still do"
-
-
-async def test_the_network_off_stops_the_secure_page_too(tmp_path: Path) -> None:
-    e = await served(tmp_path, HTTPS)
-    page = await e.ws()
-    await page.until(lambda: "config" in page.topics)
-    await page.send({"cmd": "set_config", "values": {"web/network": "false"}})
-    await page.until(lambda: not page.topics["config"]["https"]["on"])
-    assert e.server is not None and e.server.secure.server is None and page.topics["config"]["urls"] == []
     await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
     await page.until(lambda: page.topics["config"]["https"]["on"])
+    assert page.topics["config"]["https"]["fingerprint"] == first, "the devices that trusted it still do"
     assert (await https_fetch(e)).code == 200
 
 
@@ -450,7 +404,7 @@ async def test_the_certificate_is_looked_at_now_and_then_without_a_change_of_the
 
 
 @pytest.mark.expects_errors
-async def test_if_the_certificates_cannot_be_made_the_plain_page_goes_on_and_the_page_is_told_why(
+async def test_if_the_certificates_cannot_be_made_the_page_goes_on_here_and_the_page_is_told_why(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     (tmp_path / "tls").write_text("in the way")  # where the folder of the keys should be
@@ -466,13 +420,14 @@ async def test_if_the_certificates_cannot_be_made_the_plain_page_goes_on_and_the
     )
     assert any("secure connection is not working" in r.getMessage() for r in caplog.records)
     assert (await e.fetch("/neoaprs-ca.crt")).code == 404
+    assert e.server.reach() == [], "other devices are given no address"
 
 
 @pytest.mark.expects_errors
-async def test_if_no_port_after_the_plain_one_is_free_the_plain_page_goes_on_and_the_page_is_told_why(
+async def test_if_no_port_after_the_plain_one_is_free_the_page_goes_on_here_and_the_page_is_told_why(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    e = await served(tmp_path, {"web/network": "true", "web/key": KEY})
+    e = await served(tmp_path, {"web/key": KEY})
     held: list[socket.socket] = []
     try:
         # One that cannot be taken here is skipped: another test may free it meanwhile
@@ -493,7 +448,7 @@ async def test_if_no_port_after_the_plain_one_is_free_the_plain_page_goes_on_and
         monkeypatch.setattr(secureside, "ports_after", lambda plain: [b.getsockname()[1] for b in held])
         page = await e.ws()
         await page.until(lambda: "config" in page.topics)
-        await page.send({"cmd": "set_config", "values": {"web/https": "true"}})
+        await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
         await page.until(lambda: page.topics["config"]["https"]["reason"] == "no_port")
         https = page.topics["config"]["https"]
         assert https["on"] is False and https["port"] == 0 and (await e.fetch("/")).code == 200

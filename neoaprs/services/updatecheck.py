@@ -1,7 +1,8 @@
 """The update check, every six hours: ask the version page which version is the latest.
 
 The daemon asks every six hours, sending its version, platform and a random installation number (0 for a
-source-tree run). `NEOAPRS_UPDATE_CHECK=0` switches the check off for one run."""
+source-tree run). `NEOAPRS_UPDATE_CHECK=0` switches the check off for one run, the setting `update/server`
+(neoaprs/projectserver.py) for good; while it is off no newer version is known."""
 
 import asyncio
 import logging
@@ -12,6 +13,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
+from neoaprs import projectserver
 from neoaprs.config import INSTALL_ID
 from neoaprs.configtypes import boolean, masked_query
 from neoaprs.releasenotes import MAX_BYTES, Section, between, changelog_url, section_of, sections
@@ -93,12 +95,17 @@ class UpdateCheck:
         # one question at a time, whoever asks
         self._asking = asyncio.Lock()
         self._making_id = asyncio.Lock()
+        # the switch of the project's server as last seen: at the start, then at each change
+        self._server_on: bool | None = None
 
     @property
     def enabled(self) -> bool:
-        return self._environ.get(ENV_SWITCH) != "0"
+        return self._environ.get(ENV_SWITCH) != "0" and projectserver.allowed()
 
     async def start(self) -> None:
+        self._server_on = projectserver.allowed()
+        if not self._server_on:
+            log.info("contact with the project's server is off (the setting update/server)")
         if not self._tasks:
             self._tasks.spawn(self._run(), "update-check")
 
@@ -110,6 +117,19 @@ class UpdateCheck:
 
     def _wait(self) -> float:
         return self.every_sec if self.enabled else WHILE_OFF_SEC
+
+    def switched(self) -> bool:
+        """Return whether the switch of the project's server changed since last seen; then forget the newer
+        version when it is off, or ask at once when it is on."""
+        on = projectserver.allowed()
+        if on == self._server_on:
+            return False
+        self._server_on = on
+        if not on:
+            self.latest = None
+        elif self.enabled:
+            self._tasks.spawn(self._round(), "update-check-now")
+        return True
 
     async def _round(self) -> None:
         if self.enabled:
@@ -152,6 +172,9 @@ class UpdateCheck:
         return (answer, "") if answer is not None else (None, NO_VERSION)
 
     def _take(self, answer: Update) -> Update | None:
+        """Keep the newer version the answer names; an answer that lands after the switch went off is dropped."""
+        if not projectserver.allowed():
+            return None
         newer = answer if compare_versions(answer.version, self.version) > 0 else None
         if newer != self.latest:
             self.latest = newer
@@ -197,5 +220,7 @@ class UpdateCheck:
             answer, reason = await self._ask()
             if answer is None:
                 return CheckResult("no_answer", reason=reason)
+            if not projectserver.allowed():
+                return CheckResult("no_answer", reason=NO_ANSWER)
             newer = self._take(answer)
             return CheckResult("newer", newer.version) if newer is not None else CheckResult("current", self.version)

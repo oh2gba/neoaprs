@@ -26,6 +26,7 @@ KEY_LINE = "the access key of the page is"
 @pytest.fixture(autouse=True)
 def lan(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("neoaprs.web.server.lan_addresses", lambda: ["172.17.0.2"])
+    monkeypatch.setattr("neoaprs.web.secureside.lan_addresses", lambda: ["172.17.0.2"])
     monkeypatch.setattr("neoaprs.web.server.name_loopbacks", lambda: [])
 
 
@@ -147,12 +148,16 @@ async def test_in_a_container_a_request_from_the_loopback_is_no_proof_of_this_co
         await e.stop()
 
 
-async def test_in_a_container_the_secure_connection_stays_off_as_its_port_is_not_published(tmp_path: Path) -> None:
+async def test_in_a_container_the_secure_connection_stays_off_as_its_port_is_not_published_and_nothing_is_local(
+    tmp_path: Path,
+) -> None:
     e = Env(tmp_path, web=True, install=CONTAINER)
     await e.start()
     try:
-        assert await e.ctl.change_config(lambda c: replace(c, web_https=True))
-        assert e.ctl.config.web_https is False
-        assert await e.ctl.store.setting("web/https") in (None, "false")
+        assert e.server is not None and e.ctl.config.web_network is True
+        assert e.server.secure.server is None and not e.server.secure.state.on
+        assert all(url.startswith("http://") for url in e.server.reach())
+        assert (await e.fetch("/access")).code == 401, "the secret makes nobody local in a container"
+        assert (await e.fetch("/open", method="POST")).code == 401
     finally:
         await e.stop()

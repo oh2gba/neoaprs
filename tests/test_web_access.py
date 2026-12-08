@@ -15,6 +15,7 @@ import pytest
 import tornado.httputil
 from tornado.httpclient import AsyncHTTPClient, HTTPClientError, HTTPRequest, HTTPResponse
 
+from neoaprs.clock import utcnow
 from neoaprs.config import DEFAULTS
 from neoaprs.web import access as web_access
 from neoaprs.web import addresses, server
@@ -43,6 +44,7 @@ KEY_FORM = re.compile(r"^[2-9a-hj-km-np-z]{4}(-[2-9a-hj-km-np-z]{4}){2}$")
 @pytest.fixture(autouse=True)
 def lan(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("neoaprs.web.server.lan_addresses", lambda: [LAN])
+    monkeypatch.setattr("neoaprs.web.secureside.lan_addresses", lambda: [LAN])
     # What this machine's hosts file says is not the test's
     monkeypatch.setattr("neoaprs.web.server.name_loopbacks", lambda: [])
 
@@ -54,7 +56,8 @@ def away(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 async def served(tmp_path: Path, settings: dict[str, str] | None = None, clock: FixedClock | None = None) -> Env:
-    e = Env(tmp_path, web=True, settings=settings, clock=clock)
+    # the real time unless one is given: the secure side's certificates carry dates
+    e = Env(tmp_path, web=True, settings=settings, clock=clock or utcnow)
     await e.start()
     return e
 
@@ -195,7 +198,7 @@ async def test_a_session_bought_over_plain_http_does_not_open_the_secure_page_an
     """A cookie bought over plain http (perhaps read off the network) does not open the secure port
     once https is on: the device logs in there again. Plain http takes both."""
     clock = FixedClock()
-    config = replace(DEFAULTS, web_network=True, web_https=True, web_key=KEY)
+    config = replace(DEFAULTS, web_network=True, web_key=KEY)
     access = Access(lambda: config, clock)
     plain, secure = access.session(), access.session(secure=True)
     assert access.allowed(Request(plain, "https")) is False, "bought over http: refused on the secure port"
@@ -505,46 +508,52 @@ def listening_on(e: Env) -> set[str]:
     return {str(sock.getsockname()[0]) for sock in e.server._server._sockets.values()}
 
 
-async def wait_for_address(e: Env, address: str) -> None:
+def secure_on(e: Env) -> set[str]:
+    """The addresses the secure side listens on (none while it is off)."""
     assert e.server is not None
-    server = e.server
-    await until(lambda: server.address == address)
+    server = e.server.secure.server
+    return set() if server is None else {str(sock.getsockname()[0]) for sock in server._sockets.values()}
 
 
-async def test_the_switch_listens_on_every_interface_and_makes_a_key_the_first_time_and_goes_back_to_the_loopback(
+async def test_the_switch_starts_the_secure_side_on_every_interface_makes_a_key_the_first_time_and_the_plain_port_stays_on_the_loopback(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO, logger="neoaprs.web")
     e = await served(tmp_path)
     assert e.server is not None
+    server = e.server
     port = e.port
-    assert listening_on(e) == {"127.0.0.1"} and e.server.reach() == [] and e.ctl.config.web_key == ""
+    assert listening_on(e) == {"127.0.0.1"} and secure_on(e) == set() and server.reach() == []
+    assert e.ctl.config.web_key == ""
     page = await e.ws()
     await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
     assert page.topics["config"]["urls"] == [] and page.topics["config"]["values"]["web/network"] == "false"
     await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
-    await wait_for_address(e, "")
+    await until(lambda: server.secure.state.on)
     key = e.ctl.config.web_key
     assert KEY_FORM.match(key) and await e.ctl.store.setting("web/key") == key and e.ctl.config.web_network is True
-    assert listening_on(e) <= {"0.0.0.0", "::"} and e.port == port, "every interface, on the port the page was on"
+    assert listening_on(e) == {"127.0.0.1"} and e.port == port, "the plain port stays on the loopback"
+    assert secure_on(e) and secure_on(e) <= {"0.0.0.0", "::"}, "the secure side is on every interface"
+    secure = server.secure.port
     await page.until(lambda: page.topics["config"]["urls"] != [])
     assert page.topics["config"]["urls"] == [
-        f"http://{LAN}:{port}/",
-        f"http://{socket.gethostname().lower()}.local:{port}/",
-    ]
+        f"https://{LAN}:{secure}/",
+        f"https://{socket.gethostname().lower()}.local:{secure}/",
+    ], "https addresses only"
     assert page.topics["config"]["values"]["web/key"] == key
     assert any(
-        "network access is on" in r.getMessage() and f"http://{LAN}:{port}/" in r.getMessage() for r in caplog.records
+        "network access is on" in r.getMessage() and f"https://{LAN}:{secure}/" in r.getMessage()
+        for r in caplog.records
     )
     assert (await e.fetch("/")).code == 200, "the page is still served on the loopback"
     await page.send({"cmd": "set_config", "values": {"web/network": "false"}})
-    await wait_for_address(e, "127.0.0.1")
+    await until(lambda: not server.secure.state.on)
     await page.until(lambda: page.topics["config"]["urls"] == [])
-    assert listening_on(e) == {"127.0.0.1"} and e.port == port and e.ctl.config.web_key == key, (
+    assert listening_on(e) == {"127.0.0.1"} and secure_on(e) == set() and e.ctl.config.web_key == key, (
         "the key is kept for the next time"
     )
     await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
-    await wait_for_address(e, "")
+    await until(lambda: server.secure.state.on)
     assert e.ctl.config.web_key == key, "and it is not made again"
     assert not any("there is no token" in r.getMessage() for r in caplog.records)
 
@@ -568,33 +577,11 @@ async def test_a_database_with_a_web_bind_that_was_open_comes_up_on_the_network_
 ) -> None:
     e = await served(tmp_path, {"web/bind": "*"})
     assert e.ctl.config.web_network is True and KEY_FORM.match(e.ctl.config.web_key)
-    assert listening_on(e) <= {"0.0.0.0", "::"}
+    assert listening_on(e) == {"127.0.0.1"} and secure_on(e) <= {"0.0.0.0", "::"} and secure_on(e)
     assert (
         await e.ctl.store.setting("web/network") == "true"
         and await e.ctl.store.setting("web/key") == e.ctl.config.web_key
     )
-
-
-async def test_the_address_the_page_listens_on_that_is_taken_leaves_the_old_one_listening(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    e = await served(tmp_path)
-    assert e.server is not None and e.server._server is not None
-    real = e.server._bind
-
-    def refuse_all_interfaces(server: object, port: int) -> OSError | None:
-        return (
-            OSError(98, "Address already in use")
-            if e.server is not None and e.server.address == ""
-            else real(server, port)
-        )  # type: ignore[arg-type]
-
-    monkeypatch.setattr(e.server, "_bind", refuse_all_interfaces)
-    page = await e.ws()
-    await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
-    await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
-    await until(lambda: any("cannot listen" in r.getMessage() for r in caplog.records))
-    assert e.server.address == "127.0.0.1" and (await e.fetch("/")).code == 200 and listening_on(e) == {"127.0.0.1"}
 
 
 # ---- names ---------------------------------------------------------------------------------------
@@ -680,11 +667,10 @@ async def test_with_the_network_off_the_page_listens_where_the_name_of_this_comp
     page = await e.ws()
     await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
     await page.send({"cmd": "set_config", "values": {"web/network": "true"}})
-    await wait_for_address(e, "")
-    assert listening_on(e) <= {"0.0.0.0", "::"}
-    await page.send({"cmd": "set_config", "values": {"web/network": "false"}})
-    await wait_for_address(e, "127.0.0.1")
-    assert listening_on(e) == {"127.0.0.1", "127.0.1.1"}, "and again when the network is off again"
+    assert e.server is not None
+    server = e.server
+    await until(lambda: server.secure.state.on)
+    assert listening_on(e) == {"127.0.0.1", "127.0.1.1"}, "and while the network is on, beside the secure side"
 
 
 def _at_127_0_1_1() -> list[str]:

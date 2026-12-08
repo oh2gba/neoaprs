@@ -15,7 +15,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 from typing import IO, Any, BinaryIO, Protocol
-from . import nodevices
+from . import nodevices, projectserver
 from .httpstrust import USER_AGENT, https_handler
 
 log = logging.getLogger("neoaprs.update")
@@ -84,6 +84,7 @@ def open_url(url: str, allowed: Allowed) -> Response:
     try:
         # under the no-devices switch only this computer is reachable
         nodevices.check_url(url)
+        projectserver.check(url)
         response: Response = urllib.request.build_opener(https_handler(), _Guarded(allowed), *nodevices.direct()).open(
             request, timeout=TIMEOUT_SEC
         )

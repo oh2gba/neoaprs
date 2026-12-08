@@ -4,13 +4,16 @@
 // drawn before them (not on a phone, whose tab bar always carries it on the Messages and Email tabs or More; its room is
 // kept while there are none, two digits wide, at the row's free side, so that nothing moves when it comes and no
 // gap shows), the RX only switch and,
-// last, Help & feedback (a button with the word, opening Neo's conversation in Messages); on a phone
+// last, Help & feedback (a button with the word, opening Neo's conversation in Messages; with `help` "mail",
+// while contact with the project's server is off, the project's e-mail address as a mail link in its place, and with
+// null, before the settings are known, neither); on a phone
 // those words are in the tab bar's More menu (lib/layout.ts `wordsInHeader`), and so they are wherever they
 // would cost a mark (`wordsFolded`). The switch never folds. The call and the version are shown in Settings,
 // not here. The marks keep their order; when the row is too narrow the ones `foldAway` names are not drawn
 // and a radio's mark with its frequency (DialMark) is drawn short. Their widths come from a hidden copy of the row, each form of
 // each mark, measured whenever it or the room changes, before the frame is painted.
 import { PROJECT_URL } from "@/lib/links";
+import { PROJECT_MAIL, PROJECT_MAIL_LINK, type HelpWay } from "@/lib/projectserver";
 import { masterclassUrl } from "@/lib/masterclass";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import DialMark from "@/components/DialMark.vue";
@@ -36,6 +39,8 @@ const props = defineProps<{
   pills?: readonly HeaderPill[];
   /** The RX only switch; null until the daemon has sent the settings. */
   rx?: RxSwitchState | null;
+  /** Help & feedback (Neo, the default), the project's e-mail address while Neo is not offered, null for neither. */
+  help?: HelpWay;
 }>();
 const emit = defineEmits<{
   messages: [];
@@ -56,7 +61,7 @@ const words = computed(() => roomy.value && !wordsFolded.value);
 /** The words' widths with their gaps, measured while they are drawn. */
 const wordRoom = ref(0);
 // another language has other words: they are drawn again to be measured
-watch(locale, () => (wordsFolded.value = false));
+watch([locale, () => props.help], () => (wordsFolded.value = false));
 /** Under this width a frequency may also be drawn to the 10 kHz. */
 const NARROW = 390;
 /** The widest count whose room the header keeps. */
@@ -195,7 +200,8 @@ onBeforeUnmount(() => sizes?.disconnect());
       @transmit="emit('transmit', $event)"
       @open="(target, focus) => emit('open', target, focus)"
     />
-    <button v-if="words" type="button" class="btn headword headhelp" @click="emit('neo')">
+    <a v-if="words && help === 'mail'" class="btn headword headhelp" :href="PROJECT_MAIL_LINK">{{ PROJECT_MAIL }}</a>
+    <button v-else-if="words && help !== null" type="button" class="btn headword headhelp" @click="emit('neo')">
       {{ t("header.help") }}
     </button>
   </header>

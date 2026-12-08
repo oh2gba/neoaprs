@@ -37,7 +37,13 @@ async def test_the_program_prints_each_packet_and_sends_its_message(tmp_path: Pa
     program = tmp_path / "client.py"
     program.write_text(generator().EXAMPLE, encoding="utf-8")
     child = await asyncio.create_subprocess_exec(
-        sys.executable, "-I", str(program), str(e.port), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        sys.executable,
+        "-I",
+        str(program),
+        str(e.port),
+        str(e.ctl.data_dir),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
     )
     lines: list[str] = []
 

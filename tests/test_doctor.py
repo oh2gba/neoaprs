@@ -813,7 +813,7 @@ def test_a_name_the_certificate_authority_cannot_sign_for_is_a_warning_with_the_
 
     monkeypatch.setattr(doctor, "lan_addresses", lambda: ["192.168.1.20"])
     monkeypatch.setattr(doctor.socket, "gethostname", lambda: "raspberrypi")
-    set_up(tmp_path, web_https="true")
+    set_up(tmp_path, web_network="true")
     CertificateStore(tmp_path / "tls", FixedClock()).ensure("raspberrypi", ["192.168.1.20"])
     _, out = run(tmp_path, capsys)
     assert not [line for line in out.splitlines() if "leaves out" in line], "every name covered: no line"

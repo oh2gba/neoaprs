@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The Web page group's addition under the secure connection switch: the daemon's reason when https
-// was asked for and could not start, and a heading with the guide to install the certificate
+// The Web page group's addition under the access key: the daemon's reason when the secure connection other
+// devices open the page over could not start, and a heading with the guide to install the certificate
 // (HttpsGuide).
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import HttpsGuide from "@/components/HttpsGuide.vue";

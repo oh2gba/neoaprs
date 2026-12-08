@@ -140,8 +140,8 @@ describe("the words of the group in every language", () => {
   const english = en as Record<string, unknown>;
   const ids = Object.keys(english).filter((id) => id.startsWith("settings.about."));
 
-  it("has the ten ids of the group in English", () => {
-    expect(ids).toHaveLength(10);
+  it("has the eleven ids of the group in English", () => {
+    expect(ids).toHaveLength(11);
   });
 
   for (const locale of LOCALES.filter((l) => l.code !== "en")) {

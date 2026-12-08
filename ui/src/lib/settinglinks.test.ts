@@ -109,8 +109,7 @@ describe("settinglinks", () => {
     expect(confirmMessage("web/network", "false", true)).toBe("This device will lose the page. Turn off?");
     expect(confirmMessage("web/network", "true", true)).toBeNull();
     expect(confirmMessage("web/network", "false", false)).toBeNull();
-    expect(confirmMessage("web/https", "true", true)).toBe("This device will lose the page. Turn on?");
-    expect(confirmMessage("web/https", "false", true)).toBe("This device will lose the page. Turn off?");
+    expect(confirmMessage("web/https", "true", true), "no such switch now").toBeNull();
     expect(confirmMessage("digi/enabled", "false", true)).toBeNull();
   });
 

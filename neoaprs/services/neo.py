@@ -7,7 +7,8 @@ wrote, so the project can reach it. A line the operator says goes with the insta
 version, the page's language, the logs and the support bundle (`report`, given by the web server);
 one the server could not take yet (no connection, the id too new on the server) stays here as sent
 and is posted again, after RETRY_SEC and then twice as long each time; the support file goes once. A run that sends no installation id (the source tree, a copy not
-counted) reads nothing and says nothing. The update-check switch turns it all off."""
+counted) reads nothing and says nothing. The switch of the project's server (neoaprs/projectserver.py) and
+`NEOAPRS_UPDATE_CHECK=0` turn it all off."""
 
 import asyncio
 import contextlib
@@ -21,6 +22,7 @@ from datetime import datetime
 from typing import Any, Literal
 from urllib.parse import urljoin
 
+from neoaprs import projectserver
 from neoaprs.chat import clean_text
 from neoaprs.clock import utcnow
 from neoaprs.coded import CodedError
@@ -96,6 +98,11 @@ class NeoChat:
 
     @property
     def enabled(self) -> bool:
+        return self._environ.get(ENV_SWITCH) != "0" and projectserver.allowed()
+
+    @property
+    def for_this_run(self) -> bool:
+        """Whether this run may ever ask: the setting can turn the asking on later."""
         return self._environ.get(ENV_SWITCH) != "0"
 
     @property
@@ -121,7 +128,7 @@ class NeoChat:
         return list(self._pending) if self.enabled else []
 
     async def start(self) -> None:
-        if not self.enabled:
+        if not self.for_this_run:
             return
         self._has_id = await self._id() is not None
         if not self._tasks:
@@ -170,6 +177,9 @@ class NeoChat:
         self.asked += 1
         url = urljoin(self.base, f"c/{chat_name(ident)}.json")
         answer = await self._fetch(url, self.version, self.platform, self._etag, self._modified, MAX_BYTES)
+        if not projectserver.allowed():
+            # the switch went off while the answer was on its way: nothing of it is taken
+            return
         if answer is None or answer.status not in (200, 304, 404):
             self._unreached(None if answer is None else answer.status)
             return
@@ -196,6 +206,8 @@ class NeoChat:
             self.changed.emit()
 
     def _take(self, lines: tuple[Line, ...]) -> None:
+        if not self.enabled:
+            return
         before = {line.id for line in self._lines if line.sender == "neo"}
         moved = lines != self._lines
         self._lines = lines
@@ -222,6 +234,8 @@ class NeoChat:
         await self._post(waiting, first=True)
 
     async def retry(self) -> None:
+        if not self.enabled:
+            return
         now = self._monotonic()
         for waiting in [p for p in self._pending if not p.stuck and not p.sending and p.due <= now]:
             await self._post(waiting, first=False)

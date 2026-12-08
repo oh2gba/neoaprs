@@ -229,14 +229,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.key_screen.label": "アクセスキー",
   "settings.key_screen.placeholder": "xxxx-xxxx-xxxx",
   "settings.key_screen.open": "開く",
+  "settings.key_screen.from_neoaprs": "このページはこのコンピューターの NeoAPRS から開いてください。",
   "settings.access.wrong": "キーが違います。",
   "settings.access.shut_out": "試行回数が多すぎます。数分待ってください。",
 
-  "settings.https.name": "セキュア接続",
-  "settings.https.label": "セキュア接続(https)",
-  "settings.https.tip_label": "セキュア接続について",
-  "settings.https.tip1": "スマートフォンで通知を出すため、また NeoAPRS をアプリとしてインストールするために必要です。",
-  "settings.https.tip2": "初回はブラウザーが証明書について警告します。そのまま続行できます。",
   "settings.https.reason.no_library": "このインストールではセキュア接続を使えません",
   "settings.https.reason.clock": "このコンピューターの時計が合っていません。合うとセキュア接続が始まります",
   "settings.https.reason.certificates": "セキュア接続の証明書を作成または読み込みできませんでした",
@@ -418,8 +414,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.confirm.yes": "はい",
   "settings.confirm.cancel": "キャンセル",
   "settings.confirm.network_off": "この機器はページが開けなくなります。オフにしますか?",
-  "settings.confirm.https_on": "この機器はページが開けなくなります。オンにしますか?",
-  "settings.confirm.https_off": "この機器はページが開けなくなります。オフにしますか?",
 
   "settings.check.range": "{min}〜{max}",
   "settings.check.placeholder_call": "{call}はコールサインではありません",
@@ -604,6 +598,13 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.update.no_answer": "応答なし",
   "settings.update.offline": "更新サーバーから応答がありません。接続はありますか?",
   "settings.update.bad_answer": "更新サーバーから使える応答がありませんでした。あとでもう一度お試しください",
+  "settings.server.label": "NeoAPRS サーバーに接続",
+  "settings.server.name": "NeoAPRS サーバー",
+  "settings.server.tip_label": "NeoAPRS サーバーについて",
+  "settings.server.tip1":
+    "新しいバージョンのお知らせ、Sked、Neo、プロジェクトがすすめる周波数、地図の衛星はこのサーバーを通じて届きます。",
+  "settings.server.confirm_off":
+    "Sked、Neo、更新のお知らせが使えなくなります。困ったときは {mail} にメールしてください。オフにしますか?",
 
   "settings.help.group": "ヘルプ",
   "settings.help.download": "ログをダウンロード",
@@ -630,4 +631,5 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.about.hamlib": "無線機の制御には {program} を使っています。",
   "settings.about.thanks": "試用してご意見をくださったすべての方に感謝します。",
   "settings.about.feedback_bar": "アイデア、質問、不具合の報告: 上部の{help}から。スマートフォンでは{more}の中です。",
+  "settings.about.feedback_mail": "アイデア、質問、不具合の報告: {mail} にメールしてください。",
 };

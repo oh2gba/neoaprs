@@ -30,10 +30,21 @@ DATABASE = "neoaprs.sqlite"
 WINDOWS = sys.platform == "win32"
 # The topic of every radio, keyed by its id.
 RADIOS = "radios"
+# The daemon's secret in its data folder (neoaprs/cli/localsecret.py); an older release has none.
+SECRET_FILE = "neoaprs-web.secret"  # noqa: S105  (the name of the file)
 
 
 class Failure(Exception):
     """What was not as it should be."""
+
+
+def bearer(data: Path | None) -> dict[str, str]:
+    """The header that makes a request this computer's, read afresh; none while the data folder has no secret."""
+    try:
+        secret = (data / SECRET_FILE).read_text(encoding="ascii").strip() if data is not None else ""
+    except (OSError, ValueError):
+        return {}
+    return {"Authorization": f"Bearer {secret}"} if re.fullmatch(r"[0-9a-f]{64}", secret) else {}
 
 
 class FakeTnc:
@@ -165,9 +176,9 @@ def check_the_page(base: str) -> None:
     say(f"the page and /{scripts[0]} ({len(script)} bytes) are served")
 
 
-def check_the_world_map(base: str) -> None:
+def check_the_world_map(base: str, data: Path) -> None:
     """Check that the shipped world map is served from a data folder that has none."""
-    request = urllib.request.Request(base + "basemap-world.pmtiles", headers={"Range": "bytes=0-126"})  # noqa: S310  (the same loopback page)
+    request = urllib.request.Request(base + "basemap-world.pmtiles", headers={"Range": "bytes=0-126", **bearer(data)})  # noqa: S310  (the same loopback page)
     try:
         with urllib.request.urlopen(request, timeout=15) as answer:  # noqa: S310  (the request made on the line before)
             status, head = answer.status, answer.read()
@@ -184,10 +195,10 @@ def check_the_world_map(base: str) -> None:
 FIRST_RADIO = "kiss"
 
 
-async def watch_the_socket(base: str, seconds: float) -> tuple[str, int]:
+async def watch_the_socket(base: str, seconds: float, *, data: Path | None) -> tuple[str, int]:
     """Open /ws, give the new installation its first radio, and wait until it is `connected` and a
     packet is there; return the state and the packet count. The hello must name `radios`."""
-    page = await PageSocket.open(base)
+    page = await PageSocket.open(base, data=data)
     try:
         # A hello that names no topic `radios` is a Failure here, before the wait.
         wire = page.wire
@@ -265,11 +276,13 @@ class PageSocket:
         self.messages: list[dict[str, Any]] = []
 
     @classmethod
-    async def open(cls, base: str, seconds: float = 15.0) -> "PageSocket":
-        """The socket of the page at `base` (`http://127.0.0.1:PORT/`), its hello read."""
+    async def open(cls, base: str, seconds: float = 15.0, *, data: Path | None) -> "PageSocket":
+        """The socket of the page at `base` (`http://127.0.0.1:PORT/`) of the daemon of `data`, its hello read."""
+        from tornado.httpclient import HTTPRequest
         from tornado.websocket import websocket_connect
 
-        connection = await websocket_connect("ws://" + base.removeprefix("http://") + "ws", connect_timeout=seconds)
+        url = "ws://" + base.removeprefix("http://") + "ws"
+        connection = await websocket_connect(HTTPRequest(url, headers=bearer(data), connect_timeout=seconds))
         raw = await asyncio.wait_for(connection.read_message(), seconds)
         hello = json.loads(raw) if raw is not None else {}
         if hello.get("type") != "hello":
@@ -443,8 +456,8 @@ def run(args: argparse.Namespace) -> None:
         base = wait_for_page(daemon, data, args.timeout)
         say(f"the page is at {base}")
         check_the_page(base)
-        check_the_world_map(base)
-        state, packets = asyncio.run(watch_the_socket(base, args.timeout))
+        check_the_world_map(base, data)
+        state, packets = asyncio.run(watch_the_socket(base, args.timeout, data=data))
         say(f"over /ws the FM radio is {state} and {packets} packets came")
         code = stop_gracefully(daemon, args.timeout)
         check_the_end(data, code)
