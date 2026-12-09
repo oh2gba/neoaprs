@@ -1,7 +1,7 @@
 """Neo's server (server/neo/neo/say.php, tick.php and private/neo.php) under PHP's web server on the
 loopback, in a folder laid out as the site is, with the Claude API, the mail and the worker's own
 request to tick.php stood in for: a line is answered, feedback is thanked, whatever keeps Claude from
-answering gives the fixed reply, an old version is told to update, and only an installation the update
+answering gives the fixed reply, an old version is answered with the newer one named, and only an installation the update
 check saw ten minutes ago may write."""
 
 import hashlib
@@ -497,16 +497,20 @@ def test_a_chat_no_one_wrote_to_for_half_a_year_is_removed_once_a_day(server: Se
     assert kept.exists(), "once a day"
 
 
-def test_an_older_version_is_asked_to_update_at_once_and_claude_is_not_called(server: Server) -> None:
+def test_an_older_version_is_answered_like_any_other_and_claude_is_told_which_version_is_out(server: Server) -> None:
     ident = server.seen(install_id())
+    server.claude(claude_says("question", "Open Settings. Version 0.40.0 is out."))
     code, answer = server.say(ident, version="0.36.0")
-    assert code == 200 and answer["state"] == "done"
-    assert [(line["from"], line.get("code"), line.get("state")) for line in server.served(ident)["lines"]] == [
-        ("user", None, "done"),
-        ("neo", "update", None),
-    ]
-    assert server.requests() == [] and not list((server.store / "queue").glob("*"))
-    assert server.mails()[0]["subject"].startswith("[waiting] ")
+    assert code == 200 and answer["state"] == "queued"
+    lines = server.answered(ident, 2)["lines"]
+    assert [(line["from"], line.get("code")) for line in lines] == [("user", None), ("neo", None)]
+    asked = server.requests()[-1]["request"]["messages"][0]["content"]
+    assert f"NeoAPRS 0.36.0 on linux\nA newer version is out: {LATEST}\n" in str(asked)
+
+    server.claude(claude_says("question", "Open Settings."))
+    assert server.say(ident, version=LATEST)[1]["state"] == "queued"
+    server.answered(ident, 4)
+    assert "A newer version is out" not in str(server.requests()[-1]["request"]["messages"][0]["content"])
     assert server.say(ident, version="0.40.1.dev3")[1]["state"] == "queued", "a newer one is no older one"
 
 
@@ -524,7 +528,7 @@ def test_the_status_page_beside_the_site_is_told_of_each_line_a_user_writes_and_
         + json.dumps(str(told))
         + ", 'x', FILE_APPEND); throw new RuntimeException('down'); }"
     )
-    assert server.say(ident, text="Second line", version="0.36.0")[1]["state"] == "done"
+    assert server.say(ident, text="Second line", version="0.36.0")[1]["state"] == "queued"
     assert server.say(ident, text="Third line")[1]["state"] == "queued"
     chat = server.answered(ident, 6)
     assert told.read_text() == "xx", "once for each line of the user, none for Neo's answers"
@@ -857,7 +861,7 @@ def test_the_answer_names_the_line_and_never_carries_the_chat(server: Server) ->
     code, answer = server.say(ident)
     assert code == 200 and answer == {"ok": True, "state": "queued", "line": 1}
     code, answer = server.say(ident, version="0.36.0")
-    assert code == 200 and answer == {"ok": True, "state": "done", "line": 3}
+    assert code == 200 and answer == {"ok": True, "state": "queued", "line": 3}
 
 
 def test_a_refused_line_leaves_no_logs_bundle_or_queue_item_behind(server: Server) -> None:

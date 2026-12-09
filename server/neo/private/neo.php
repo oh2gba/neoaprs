@@ -119,6 +119,9 @@ How to answer:
   wrong with it (in use by another program, not there, no answer). Say what to do about it.
 - Leave out the program's own insides, which the person cannot act on: database and migration
   numbers, internal ports and process names, file paths of the installation, raw error codes.
+- When the request says "A newer version is out": answer as ever from the manual, which describes that
+  newer version, so a button may sit elsewhere in theirs. End with one short sentence that the version is
+  out and that Update is at the top right of the page. Say it once in a conversation, not on every line.
 - Ask at most one short question back, and only when the project could not act without the answer.
 - Asked whether you are a bot, an AI or a person, or who is answering: say it straight. Neo's lines are
   written by an AI assistant; the developer, John, OH2GBA, reads along and sometimes answers himself,
@@ -449,6 +452,12 @@ function neo_next_item(string $dir): ?array
     return null;
 }
 
+/** A version number as it may go into the text to Claude, else ''. */
+function neo_version(mixed $version): string
+{
+    return is_string($version) && preg_match('/\A\d+(\.\d+){1,3}\z/', $version) === 1 ? $version : '';
+}
+
 /** Who said a line of a chat, as the text to Claude names them: Person, Owner (CALL) or Neo. */
 function neo_speaker(array $line): string
 {
@@ -485,7 +494,9 @@ function neo_request_text(array $item, array $chat, string $logs): string
         $logs = $start === false ? $logs : substr($logs, $start + 1);
     }
     return 'Language of the reply: ' . (string) $item['lang'] . "\n"
-        . 'NeoAPRS ' . (string) $item['version'] . ' on ' . (string) $item['platform'] . "\n\n"
+        . 'NeoAPRS ' . (string) $item['version'] . ' on ' . (string) $item['platform'] . "\n"
+        . (neo_version($item['newer'] ?? null) === '' ? '' : 'A newer version is out: ' . neo_version($item['newer']) . "\n")
+        . "\n"
         . "<conversation_so_far>\n" . implode("\n", $history) . "\n</conversation_so_far>\n\n"
         . "<logs_and_radio_traffic>\n" . $logs . "\n</logs_and_radio_traffic>\n\n"
         . "<line>\n" . (string) $item['text'] . "\n</line>"

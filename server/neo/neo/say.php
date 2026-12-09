@@ -11,9 +11,9 @@
  * 413 too_large, 400 bad_request, 403 unknown (the update check never saw the id), 403 young (it saw
  * it less than ten minutes ago), 403 blocked, 429 day (twenty lines today), 429 rate, 500 storage.
  * Then the same request works the queue, unless a worker already does. A version older than the
- * latest release gets the fixed `update` at once and goes to no queue, and so does a line that Neo
- * would not answer today (neo_held: the installation's answers of the day, a full queue) with the
- * fixed `received`. While the owner requires a
+ * latest release is answered like any other; its item names the latest one, so the answer can end with
+ * a word that an update is out. A line that Neo would not answer today (neo_held: the installation's
+ * answers of the day, a full queue) gets the fixed `received` at once and goes to no queue. While the owner requires a
  * registration (private/registration.php), a line of an installation not approved is refused with 403 register. */
 declare(strict_types=1);
 
@@ -48,13 +48,14 @@ function say_word(mixed $value, string $keep, int $max, string $default = ''): s
     return $word === '' ? $default : $word;
 }
 
-/** Whether `version` is older than the latest release (unknown: no). */
-function say_outdated(string $version): bool
+/** The latest release when `version` is older than it, else '' (unknown: ''). */
+function say_newer(string $version): string
 {
-    if (!is_file(SITE_ROOT . '/latest.php')) return false;
+    if (!is_file(SITE_ROOT . '/latest.php')) return '';
     require_once SITE_ROOT . '/latest.php';
     $latest = neoaprs_latest_version();
-    return $latest !== '' && preg_match('/\A\d+(\.\d+)*/', $version, $m) === 1 && version_compare($m[0], $latest, '<');
+    $older = $latest !== '' && preg_match('/\A\d+(\.\d+)*/', $version, $m) === 1 && version_compare($m[0], $latest, '<');
+    return $older ? $latest : '';
 }
 
 /** The bytes of the files in a folder. */
@@ -110,21 +111,22 @@ function say_receive(): never
     $platform = say_word($_POST['platform'] ?? null, '0-9A-Za-z._ -', 40, '-');
     $lang = say_word($_POST['lang'] ?? null, 'a-zA-Z-', 10, 'en');
 
-    $outdated = say_outdated($version);
+    $newer = say_newer($version);
     $lock = neo_lock($dir);
     $chat = neo_chat($hash);
     if (neo_lines_today($chat, $now) >= DAY_LINES) {
         flock($lock, LOCK_UN);
         neo_refuse(429, 'day');
     }
-    $held = $outdated ? '' : neo_held($dir, $chat, $now);
-    $fixed = $outdated ? UPDATE : ($held !== '' ? RECEIVED : '');
+    $held = neo_held($dir, $chat, $now);
+    $fixed = $held !== '' ? RECEIVED : '';
     $stamp = gmdate('Ymd-His', $now) . '-' . bin2hex(random_bytes(3));
     [$logsName, $bundleName] = say_keep_files($dir, "$hash-$stamp");
     $id = neo_next_id($chat);
     $chat['lines'][] = ['id' => $id, 'at' => neo_iso($now), 'from' => 'user', 'text' => $text, 'state' => $fixed !== '' ? 'done' : 'queued'];
     if ($fixed !== '') $chat['lines'][] = ['id' => $id + 1, 'at' => neo_iso($now), 'from' => 'neo', 'code' => $fixed];
-    $item = ['hash' => $hash, 'line' => $id, 'text' => $text, 'version' => $version, 'platform' => $platform, 'lang' => $lang, 'logs' => $logsName, 'bundle' => $bundleName, 'at' => neo_iso($now)];
+    $item = ['hash' => $hash, 'line' => $id, 'text' => $text, 'version' => $version, 'platform' => $platform, 'lang' => $lang, 'logs' => $logsName, 'bundle' => $bundleName, 'at' => neo_iso($now)]
+        + ($newer !== '' ? ['newer' => $newer] : []);
     $queued = $fixed !== '' ? '' : neo_sub($dir, 'queue') . "/$stamp.json";
     if (($queued !== '' && !neo_write_whole($queued, json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)))
         || !neo_chat_write($hash, $chat)) {
