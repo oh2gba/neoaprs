@@ -98,23 +98,26 @@ async def radio_dial(ctx: Ctx, cmd: RadioDial) -> None:
             "dial.busy",
             params={"name": radio.name, "radio": radio.id},
         )
-    for job in (_store(ctx, radio, control.settled()), _unfollow(ctx, radio)):
+    jobs = [_store(ctx, radio, control.settled())]
+    if ctx.ctl.timetables.picked(radio.spec):
+        jobs.append(_unfollow(ctx, radio))
+    for job in jobs:
         task = asyncio.get_running_loop().create_task(job, name="rig-dial-store")
         _storing.add(task)
         task.add_done_callback(_storing.discard)
 
 
 async def _unfollow(ctx: Ctx, radio: LiveRadio[Any]) -> None:
-    """A frequency chosen by hand takes the tick from the radio's timetable."""
-    if not ctx.ctl.timetables.picked(radio.spec):
-        return
+    """A frequency chosen by hand takes the tick from the radio's timetable; one not stored leaves it followed."""
     try:
         stored = await ctx.ctl.save_radio_settings(radio.id, {"timetable_on": "false"})
     except RadioError as e:
         log.info("radio %s: the timetable is still followed: %s", radio.name, e)
-        return
-    if not stored:
+        stored = None
+    if stored is False:
         log.warning("radio %s: the end of following the timetable could not be stored", radio.name)
+    if not stored:
+        ctx.ctl.timetables.forget(radio.id)
 
 
 async def _store(ctx: Ctx, radio: LiveRadio[Any], settled: "asyncio.Future[int | None]") -> None:

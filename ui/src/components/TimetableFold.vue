@@ -3,7 +3,8 @@
 // Spectrum, PSK Reporter and Terminal), for a radio whose frequency its control sets. Rows of a time on the page's
 // clock and a frequency in MHz, each with a remove; Add time; then the day bar, which shows which frequency holds
 // when with a line at now, and its (i). A finished field stores the whole timetable when every row is right; a wrong
-// field is marked and nothing is stored. The rows stay where they were typed until the box is shown again.
+// field is marked and nothing is stored. The rows stay where they were typed until the box is shown again; a row keeps
+// its UTC time until its time is typed anew, and the fields are shown again when the clock's offset changes.
 import { computed, ref, watch } from "vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import IconButton from "@/components/IconButton.vue";
@@ -22,9 +23,12 @@ import {
   draftsOf,
   nextTime,
   nowMinute,
+  offsetNow,
   readDrafts,
+  reshown,
   rowsOf,
   textOf,
+  utcMinuteOf,
   type TimetableDraft,
 } from "@/lib/timetable";
 import { LIMITS } from "@/protocol/lists";
@@ -52,16 +56,33 @@ watch([stored, zone], ([text]) => {
   }
 });
 
+// summer time began or ended: the kept times are shown at the new offset
+watch(
+  () => offsetNow(now.value, zone.value),
+  () => {
+    drafts.value = reshown(drafts.value, now.value, zone.value);
+  },
+);
+
 function store(): void {
   const rows = read.value.rows;
   if (rows !== null && textOf(rows) !== stored.value) props.form.choose({ [key.value]: textOf(rows) });
 }
 function finish(part: "time" | "mhz", i: number): void {
   marked.value = new Set([...marked.value, `${part}${i}`]);
+  const draft = drafts.value[i];
+  if (part === "time" && draft !== undefined && draft.minute === undefined) {
+    const minute = utcMinuteOf(draft.time, now.value, zone.value);
+    if (minute !== null) drafts.value = drafts.value.map((d, at) => (at === i ? { ...d, minute } : d));
+  }
   store();
 }
 function edit(i: number, part: "time" | "mhz", text: string): void {
-  drafts.value = drafts.value.map((draft, at) => (at === i ? { ...draft, [part]: text } : draft));
+  drafts.value = drafts.value.map((draft, at) => {
+    if (at !== i) return draft;
+    if (part === "mhz") return { ...draft, mhz: text };
+    return { time: text, mhz: draft.mhz };
+  });
 }
 function remove(i: number): void {
   drafts.value = drafts.value.filter((_, at) => at !== i);
@@ -73,7 +94,9 @@ function add(): void {
   const hz = props.radio.row.rig?.hz ?? null;
   const last = drafts.value[drafts.value.length - 1];
   const mhz = hz !== null ? exactMhzText(hz) : (last?.mhz ?? "");
-  drafts.value = [...drafts.value, { time: nextTime(drafts.value, now.value, zone.value), mhz }];
+  const time = nextTime(drafts.value, now.value, zone.value);
+  const minute = utcMinuteOf(time, now.value, zone.value);
+  drafts.value = [...drafts.value, minute === null ? { time, mhz } : { time, mhz, minute }];
   store();
 }
 const full = computed(() => drafts.value.length >= LIMITS.radio.timetableMax);

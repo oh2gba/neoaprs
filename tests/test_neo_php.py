@@ -602,11 +602,18 @@ def test_only_an_installation_the_update_check_saw_ten_minutes_ago_may_write(ser
     assert server.say(server.seen(install_id()), method="GET")[0] == 405
 
 
-def test_requests_without_a_known_id_use_up_no_share_of_the_rate(server: Server) -> None:
+def test_requests_without_a_known_id_use_up_no_share_of_the_rate_of_lines(server: Server) -> None:
     for _ in range(12):
         assert server.say(install_id())[0] == 403
         assert server.say("")[0] == 400
     assert server.say(server.seen(install_id()))[0] == 200
+
+
+def test_an_address_past_thirty_requests_a_minute_is_refused_before_its_id_is_looked_at(server: Server) -> None:
+    for _ in range(30):
+        assert server.say(install_id())[0] == 403
+    assert server.say(install_id()) == (429, {"ok": False, "reason": "rate"})
+    assert server.say(server.seen(install_id())) == (429, {"ok": False, "reason": "rate"})
 
 
 def test_twenty_lines_a_day_from_one_installation(server: Server) -> None:
@@ -783,6 +790,33 @@ def test_neo_keeps_out_of_a_chat_the_owner_is_in_until_he_closes_it_or_a_day_has
     assert server.say(ident, "Thanks.")[0] == 200
     assert server.answered(ident, 8)["lines"][-1]["from"] == "neo"
     assert not mark.exists()
+
+
+def test_a_line_in_a_chat_the_owner_is_in_gets_no_reply_even_past_the_answers_of_the_day_or_a_full_queue(
+    server: Server,
+) -> None:
+    ident = server.seen(install_id())
+    today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
+    lines = [
+        {
+            "id": n,
+            "at": today,
+            "from": "user" if n % 2 else "neo",
+            **({"text": "q", "state": "done"} if n % 2 else {"text": "a"}),
+        }
+        for n in range(1, 25)
+    ]
+    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
+    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
+    (server.store / "quiet").mkdir(parents=True, exist_ok=True)
+    (server.store / "quiet" / digest(ident)).touch()
+    code, answer = server.say(ident, text="Still there?")
+    assert code == 200 and answer["state"] == "done"
+    assert server.served(ident)["lines"][-1]["from"] == "user", "no received after the line"
+    assert server.served(ident)["lines"][-1]["state"] == "done"
+    assert not list((server.store / "queue").glob("*.json"))
+    assert server.listed()[-1]["kind"] == "quiet"
+    assert "answers of the day" not in server.log()
 
 
 def test_our_line_stays_in_the_outbox_while_its_chat_cannot_be_written(server: Server) -> None:

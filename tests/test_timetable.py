@@ -7,7 +7,7 @@ import json
 import lzma
 import sqlite3
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -16,6 +16,7 @@ from neoaprs.clock import utc
 from neoaprs.coded import CodedError
 from neoaprs.config import DEFAULTS, Config
 from neoaprs.migrations import open_database
+from neoaprs.radiodial import control_of
 from neoaprs.radiospec import RadioSpec
 from neoaprs.services.skeds import Skeds
 from neoaprs.services.timetable import Timetables, follows
@@ -102,11 +103,13 @@ class World:
         self.timetables = Timetables(lambda: self.config, lambda _id: self.control, lambda _now: self.test, self.clock)  # type: ignore[arg-type,return-value]
 
     def change(self, **settings: str) -> None:
-        spec = self.config.radios[0]
+        """Store settings as the controller does, telling the timetables."""
+        spec, previous = self.config.radios[0], self.config
         self.config = Config.from_data({}, radios=(replace(spec, settings={**spec.settings, **settings}),))
+        self.timetables.settings_changed(previous, self.config)
 
-    async def at(self, hour: int, minute: int = 0, day: int = 9) -> list[int]:
-        self.clock.set(utc(2026, 12, day, hour, minute))
+    async def at(self, hour: int, minute: int = 0, day: int = 9, second: int = 0) -> list[int]:
+        self.clock.set(utc(2026, 12, day, hour, minute, second))
         await self.timetables.tick()
         await asyncio.sleep(0)
         assert self.control is not None
@@ -151,7 +154,7 @@ async def test_nothing_is_set_while_the_radio_sends_and_the_row_is_set_once_it_h
     assert await world.at(18, 2) == [7_041_000, 3_585_000]
 
 
-async def test_a_choice_still_waiting_is_never_overtaken_and_one_the_radio_dropped_is_set_again() -> None:
+async def test_a_choice_still_waiting_is_never_overtaken_and_one_the_radio_dropped_is_set_again_later() -> None:
     world = World(radio(), utc(2026, 12, 9, 10, 0))
     assert world.control is not None
     world.control.pending_hz = 14_107_000
@@ -160,8 +163,59 @@ async def test_a_choice_still_waiting_is_never_overtaken_and_one_the_radio_dropp
     world.control.taken = False
     assert await world.at(10, 1) == [7_041_000]
     world.control.taken = True
+    assert await world.at(10, 1, second=55) == [7_041_000], "not before a minute"
     assert await world.at(10, 2) == [7_041_000, 7_041_000]
     assert await world.at(10, 3) == [7_041_000, 7_041_000]
+
+
+async def test_a_row_the_radio_refuses_is_tried_again_after_twice_as_long_each_time_and_logged_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    world = World(radio(), utc(2026, 12, 9, 10, 0))
+    assert world.control is not None
+    world.control.taken = False
+    caplog.set_level("INFO", "neoaprs.rig")
+    tries = [len(await world.at(10, minute)) for minute in range(0, 16)]
+    assert tries == [1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5], "after 1, 2, 4 and 8 minutes"
+    later = []
+    for _ in range(180):
+        world.clock.set(world.clock() + timedelta(minutes=1))
+        before = len(world.control.sent)
+        await world.timetables.tick()
+        await asyncio.sleep(0)
+        if len(world.control.sent) > before:
+            later.append(world.clock().strftime("%H:%M"))
+    assert later == ["10:31", "11:03", "12:03", "13:03"], "the wait grows to an hour at most"
+    refused = [r for r in caplog.records if "did not take" in r.getMessage()]
+    follows_ = [r for r in caplog.records if "follows its timetable" in r.getMessage()]
+    assert (len(refused), len(follows_)) == (1, 1)
+
+
+async def test_a_row_never_confirmed_waits_too_and_the_next_row_a_new_control_or_a_changed_timetable_clear_it() -> None:
+    world = World(radio(), utc(2026, 12, 9, 17, 0))
+    assert world.control is not None
+    world.control.taken = None
+    assert await world.at(17, 0) == [7_041_000]
+    world.control.settled().set_result(None)
+    assert await world.at(17, 0, second=5) == [7_041_000]
+    world.control.taken = False
+    assert await world.at(18, 0) == [7_041_000, 3_585_000], "the next row at once"
+    assert await world.at(18, 0, second=5) == [7_041_000, 3_585_000]
+    world.change(timetable="06:00=7041000,18:00=3586000")
+    assert await world.at(18, 0, second=10) == [7_041_000, 3_585_000, 3_586_000], "a changed timetable at once"
+    world.control = Control()
+    assert await world.at(18, 0, second=15) == [3_586_000], "a new control at once"
+
+
+async def test_after_a_test_of_ours_a_row_the_radio_refused_is_tried_again_at_once() -> None:
+    world = World(radio(), utc(2026, 12, 9, 10, 0))
+    assert world.control is not None
+    world.control.taken = False
+    assert await world.at(10, 0) == [7_041_000]
+    world.test = True
+    assert await world.at(10, 0, second=5) == [7_041_000]
+    world.test = False
+    assert await world.at(10, 0, second=10) == [7_041_000, 7_041_000]
 
 
 async def test_while_a_test_of_ours_runs_the_timetable_waits_then_takes_over_again() -> None:
@@ -185,6 +239,24 @@ async def test_a_frequency_picked_by_hand_stops_the_following_and_ticking_timeta
     assert await world.at(18, 0) == [7_041_000], "not followed: the row's time passes"
     world.change(timetable_on="true")
     assert await world.at(18, 5) == [7_041_000, 3_585_000]
+
+
+async def test_a_hand_pick_holds_from_its_moment_while_the_untick_is_being_stored() -> None:
+    world = World(radio(), utc(2026, 12, 9, 17, 0))
+    assert await world.at(17, 0) == [7_041_000]
+    assert world.timetables.picked(world.config.radios[0])
+    assert await world.at(18, 0) == [7_041_000], "the row's time does not overrun the pick"
+    world.timetables.forget(world.config.radios[0].id)
+    assert await world.at(18, 1) == [7_041_000, 3_585_000], "an untick not stored leaves the timetable followed"
+
+
+async def test_ticking_timetable_again_before_the_next_tick_sets_the_row_after_a_hand_pick() -> None:
+    world = World(radio(), utc(2026, 12, 9, 10, 0))
+    assert await world.at(10) == [7_041_000]
+    assert world.timetables.picked(world.config.radios[0])
+    world.change(timetable_on="false")
+    world.change(timetable_on="true")
+    assert await world.at(10, 0, second=5) == [7_041_000, 7_041_000]
 
 
 async def test_a_radio_off_without_rows_or_without_a_running_control_is_never_set() -> None:
@@ -271,6 +343,35 @@ async def test_a_daemon_follows_a_timetable_a_hand_pick_unticks_it_and_ticking_i
     await e.ctl.timetables.tick()
     await rig_of(page, id, lambda rig: rig["hz"] == 14_105_000 and rig["pending_hz"] is None)
     assert [err for err in page.of("error")] == []
+    await e.stop()
+
+
+@pytest.mark.slow("runs a daemon with a Dummy Mercury through its loop")
+async def test_a_hand_pick_holds_at_once_while_the_untick_waits_to_be_stored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    e, page = await started(tmp_path)
+    id = await added(page, "dummy-hf")
+    values = lambda: page.topics["config"]["radio_values"]  # noqa: E731
+    await rig_of(page, id, lambda rig: rig is not None and rig["state"] == "answers")
+    await page.send({"cmd": "set_config", "values": {f"radio/{id}/timetable": "00:00=14105000"}})
+    await page.until(lambda: values()[f"radio/{id}/timetable"] == "00:00=14105000")
+    monkeypatch.setattr(e.ctl.skeds, "testing", lambda _now: True)
+    await e.ctl.timetables.tick()
+    monkeypatch.setattr(e.ctl.skeds, "testing", lambda _now: False)
+    held = asyncio.Event()
+
+    async def waits(_id: int, _values: object) -> bool:
+        await held.wait()
+        return False
+
+    monkeypatch.setattr(e.ctl, "save_radio_settings", waits)
+    await page.send({"cmd": "radio_dial", "radio": id, "hz": 7_042_000})
+    await rig_of(page, id, lambda rig: rig["hz"] == 7_042_000 and rig["pending_hz"] is None)
+    await e.ctl.timetables.tick()
+    control = control_of(e.ctl.radios.get(id))
+    assert control is not None and control.pending_hz is None, "the row is not set over the pick"
+    held.set()
     await e.stop()
 
 

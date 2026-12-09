@@ -21,7 +21,7 @@ from neoaprs.cli.supportmake import make_bundle
 from neoaprs.clock import utcnow
 from neoaprs.web import access as web_access
 from neoaprs.cli.localsecret import PROOF, proof
-from neoaprs.web.access import LOCAL_DAYS, MAX_TICKETS, TICKET_SEC, local_cookie
+from neoaprs.web.access import LOCAL_DAYS, LOCAL_RENEW_DAYS, MAX_TICKETS, TICKET_SEC, local_cookie
 from tests.support.clock import FixedClock
 from tests.support.env import Env
 from tests.support.supportdata import zip_members
@@ -299,6 +299,34 @@ async def test_the_page_of_this_computer_gets_its_cookie_anew_each_time_it_asks(
     login = await e.fetch("/access", method="POST", body=json.dumps({"key": KEY}), secret=False)
     session = {"Cookie": login.headers["Set-Cookie"].split(";", 1)[0]}
     assert "Set-Cookie" not in (await e.fetch("/access", headers=session, secret=False)).headers, "a key's session"
+
+
+async def test_the_cookie_is_renewed_for_ninety_days_from_its_ticket_and_then_runs_out(tmp_path: Path) -> None:
+    clock = FixedClock()
+    e = await served(tmp_path, clock=clock)
+    cookie = await opened(e)
+    for _ in range(4):
+        clock.advance(20 * 86400)
+        answer = await e.fetch("/access", headers=cookie, secret=False)
+        assert answer.code == 204 and "Set-Cookie" in answer.headers
+        cookie = {"Cookie": answer.headers["Set-Cookie"].split(";", 1)[0]}
+    clock.advance(LOCAL_RENEW_DAYS * 86400 - 80 * 86400 + 60)
+    answer = await e.fetch("/access", headers=cookie, secret=False)
+    assert answer.code == 204 and "Set-Cookie" not in answer.headers, "no renewal past 90 days"
+    clock.advance(LOCAL_DAYS * 86400)
+    assert (await e.fetch("/access", headers=cookie, secret=False)).code == 401
+
+
+async def test_a_cookie_made_before_it_carried_its_first_time_counts_from_its_first_renewal(tmp_path: Path) -> None:
+    clock = FixedClock()
+    e = await served(tmp_path, clock=clock)
+    now = int(clock().timestamp())
+    body = f"{now + 86400}.{'ab' * 16}"
+    old = {"Cookie": f"{local_cookie(e.secret)}={body}.{web_access._local_mac(e.secret, body)}"}
+    answer = await e.fetch("/access", headers=old, secret=False)
+    assert answer.code == 204
+    renewed = answer.headers["Set-Cookie"].split(";", 1)[0].split("=", 1)[1]
+    assert renewed.split(".")[2] == str(now)
 
 
 async def test_a_new_secret_file_ends_every_cookie(tmp_path: Path) -> None:

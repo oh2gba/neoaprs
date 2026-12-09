@@ -9,11 +9,13 @@
  * The answer comes at once: {"ok": true, "state": "queued" | "done", "line": ID} with the id of the line
  * in the chat, which the program then reads at neo/c/<hash>.json, or {"ok": false, "reason": CODE}: 405 method,
  * 413 too_large, 400 bad_request, 403 unknown (the update check never saw the id), 403 young (it saw
- * it less than ten minutes ago), 403 blocked, 429 day (twenty lines today), 429 rate, 500 storage.
+ * it less than ten minutes ago), 403 blocked, 429 day (twenty lines today), 429 rate (also for any request from
+ * an address past COARSE_PER_ADDRESS a minute, before its id is looked at), 500 storage.
  * Then the same request works the queue, unless a worker already does. A version older than the
  * latest release is answered like any other; its item names the latest one, so the answer can end with
- * a word that an update is out. A line that Neo would not answer today (neo_held: the installation's
- * answers of the day, a full queue) gets the fixed `received` at once and goes to no queue. While the owner requires a
+ * a word that an update is out. A line in a chat the owner is in (neo_quiet) is taken without any reply and goes to
+ * no queue; otherwise a line that Neo would not answer today (neo_held: the installation's answers of the day, a full
+ * queue) gets the fixed `received` at once and goes to no queue. While the owner requires a
  * registration (private/registration.php), a line of an installation not approved is refused with 403 register. */
 declare(strict_types=1);
 
@@ -30,6 +32,8 @@ if (is_file(__DIR__ . '/../private/registration.php')) require __DIR__ . '/../pr
 neo_headers();
 
 const MAX_SAY_BODY     = MAX_BUNDLE + MAX_LOGS + 64 * 1024;
+const COARSE_PER_ADDRESS = 30;    // requests a minute from one address, known id or not
+const COARSE_IN_ALL      = 1200;  // requests a minute from everyone
 const RATE_PER_ADDRESS = 10;   // lines a minute from one address
 const RATE_IN_ALL      = 120;  // lines a minute from everyone
 const HOUR_PER_ADDRESS = 30;   // lines an hour from one address
@@ -99,6 +103,7 @@ function say_receive(): never
     if ($length > MAX_SAY_BODY || ($postMax > 0 && $length > $postMax)) neo_refuse(413, 'too_large');
     $now = time();
     $dir = neo_folder(NEO_STORE);
+    if (!neo_allowed($dir, neo_address(), $now, 'rate-any.json', COARSE_PER_ADDRESS, COARSE_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
     $hash = neo_id_hash($_POST['id'] ?? null);
     $text = neo_line($_POST['text'] ?? null, MAX_LINE, NEO_TEXT_KEPT, EMOJI_KEPT, CHAT_FILLERS);
     if ($hash === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
@@ -118,16 +123,18 @@ function say_receive(): never
         flock($lock, LOCK_UN);
         neo_refuse(429, 'day');
     }
-    $held = neo_held($dir, $chat, $now);
+    $quiet = neo_quiet($dir, $hash, $now);
+    $held = $quiet ? '' : neo_held($dir, $chat, $now);
     $fixed = $held !== '' ? RECEIVED : '';
+    $taken = $quiet || $fixed !== '';  // no queue: answered now, or passed
     $stamp = gmdate('Ymd-His', $now) . '-' . bin2hex(random_bytes(3));
     [$logsName, $bundleName] = say_keep_files($dir, "$hash-$stamp");
     $id = neo_next_id($chat);
-    $chat['lines'][] = ['id' => $id, 'at' => neo_iso($now), 'from' => 'user', 'text' => $text, 'state' => $fixed !== '' ? 'done' : 'queued'];
+    $chat['lines'][] = ['id' => $id, 'at' => neo_iso($now), 'from' => 'user', 'text' => $text, 'state' => $taken ? 'done' : 'queued'];
     if ($fixed !== '') $chat['lines'][] = ['id' => $id + 1, 'at' => neo_iso($now), 'from' => 'neo', 'code' => $fixed];
     $item = ['hash' => $hash, 'line' => $id, 'text' => $text, 'version' => $version, 'platform' => $platform, 'lang' => $lang, 'logs' => $logsName, 'bundle' => $bundleName, 'at' => neo_iso($now)]
         + ($newer !== '' ? ['newer' => $newer] : []);
-    $queued = $fixed !== '' ? '' : neo_sub($dir, 'queue') . "/$stamp.json";
+    $queued = $taken ? '' : neo_sub($dir, 'queue') . "/$stamp.json";
     if (($queued !== '' && !neo_write_whole($queued, json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)))
         || !neo_chat_write($hash, $chat)) {
         if ($queued !== '') @unlink($queued);
@@ -138,9 +145,13 @@ function say_receive(): never
         neo_refuse(500, 'storage');
     }
     flock($lock, LOCK_UN);
-    if ($fixed !== '') {
+    if ($taken) {
         if ($held !== '') neo_note_cap($dir, $held, $now);
-        neo_record($dir, $item, 'waiting', FIXED_TEXT[$fixed], $now);
+        if ($quiet) {
+            neo_record($dir, $item, 'quiet', '', $now);
+        } else {
+            neo_record($dir, $item, 'waiting', FIXED_TEXT[$fixed], $now);
+        }
         neo_answer_then(200, ['ok' => true, 'state' => 'done', 'line' => $id]);
         neo_tell_owner();
         exit;

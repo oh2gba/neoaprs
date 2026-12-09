@@ -5,7 +5,8 @@
 #   server/deploy.sh          # the version page (version.php, latest.php, log/.htaccess):
 #                             #   neo.oh2gba.eu/version.php (the old address oh2gba.eu/neoaprs/ is
 #                             #   one redirect file put there once; nothing is uploaded to it)
-#   server/deploy.sh --site   # first, in a session of its own, Neo's keep: private/keep/pack.txt
+#   server/deploy.sh --site   # first, in a session of its own, the rules that close private/ and
+#                             private/keep/ (their .htaccess, mode 644), then Neo's keep: private/keep/pack.txt
 #                             and private/keep/lang/<code>.txt (a file for each language of the
 #                             page), made now by scripts/neo-pack from this checkout, and
 #                             private/keep/claude.key, the Claude API key (the entry NEO_KEY_ENTRY
@@ -19,8 +20,7 @@
 #                             api/v1/skeds.php, the chat's endpoint api/v1/chat.php, what both
 #                             share (private/endpoint.php), the satellites' endpoint
 #                             api/v1/satellites.php with its list private/satellites-list.json, the
-#                             Masterclass remarks' endpoint api/v1/deckfeedback.php,
-#                             private/.htaccess and private/keep/.htaccess, and Neo: neo/say.php,
+#                             Masterclass remarks' endpoint api/v1/deckfeedback.php, and Neo: neo/say.php,
 #                             neo/tick.php with their .user.ini and neo/c/.htaccess,
 #                             private/neo.php, private/reply.php) to neo.oh2gba.eu
 #   server/deploy.sh --list   # show what would be uploaded, don't touch the network
@@ -41,6 +41,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 SITE="$(cd "$ROOT/../site" && pwd)"
 PAGE=(version.php latest.php log/.htaccess)
 KEEP=private/keep  # Neo's key, pack and language files (server/neo/private/neo.php neo_private)
+RULES=(private/.htaccess "$KEEP/.htaccess")  # under server/neo: they close the keep, so they go up before it
 
 # local path and remote path relative to the site's folder, tab-separated: the version page, and
 # with --site the project page.
@@ -50,7 +51,7 @@ manifest() {
   if [ "$with_site" = 1 ]; then
     tracked "$SITE" | while IFS= read -r f; do printf '%s\t%s\n' "$SITE/$f" "$f"; done
     # private/ first: the endpoints require what it holds, and a station may post while the upload runs
-    tracked "$ROOT/neo" | { grep '^private/' || true; } | while IFS= read -r f; do printf '%s\t%s\n' "$ROOT/neo/$f" "$f"; done
+    tracked "$ROOT/neo" | { grep '^private/' || true; } | { grep -v -x -F -e "${RULES[0]}" -e "${RULES[1]}" || true; } | while IFS= read -r f; do printf '%s\t%s\n' "$ROOT/neo/$f" "$f"; done
     tracked "$ROOT/neo" | { grep -v -e '^private/' -e '^lang/' || true; } | while IFS= read -r f; do printf '%s\t%s\n' "$ROOT/neo/$f" "$f"; done
   fi
 }
@@ -75,6 +76,14 @@ refuse_odd() {
   done
 }
 
+# Stops (exit 2) when git does not track one of the rules that close the keep: the keep never goes up without them.
+need_rules() {
+  local f
+  for f in "${RULES[@]}"; do
+    tracked "$ROOT/neo" | grep -x -F -e "$f" >/dev/null || { echo "deploy.sh: $ROOT/neo/$f is not tracked by git: nothing is uploaded" >&2; exit 2; }
+  done
+}
+
 # Says on stderr which files of the two folders are left out because git does not track them.
 say_skipped() {
   local d f
@@ -90,10 +99,11 @@ done
 
 with_site=0
 case "${1:-}" in
-  --site) with_site=1; refuse_odd; say_skipped ;;
+  --site) with_site=1; refuse_odd; need_rules; say_skipped ;;
   --list)
-    with_site=1; refuse_odd; say_skipped
+    with_site=1; refuse_odd; need_rules; say_skipped
     langs="$(python3 "$ROOT/../scripts/neo-pack" --languages)"
+    printf '  %s\n' "${RULES[@]}"
     printf '  %s\n' "$KEEP/pack.txt"
     while IFS= read -r code; do [ -z "$code" ] || printf '  %s\n' "$KEEP/lang/$code.txt"; done <<< "$langs"
     printf '  %s\n' "$KEEP/claude.key"
@@ -133,11 +143,13 @@ if [ "$with_site" = 1 ]; then
     echo "deploy.sh: no key of Neo (NEO_KEY_ENTRY in $SERVER_SETTINGS): the key on the server stays as it is (none: Neo gives the fixed reply)" >&2
   fi
   KEEPARGS=()
+  for f in "${RULES[@]}"; do KEEPARGS+=(-T "$ROOT/neo/$f" "$SFTP$REMOTE_ROOT/$f" -Q "-*chmod 644 $REMOTE_ROOT/$f"); done
   for f in "${kept[@]}"; do KEEPARGS+=(-T "$NEOWORK/$f" "$SFTP$REMOTE_ROOT/$KEEP/$f" -Q "-*chmod 600 $REMOTE_ROOT/$KEEP/$f"); done
-  # created with mode 600, before the code that reads them; the chmod after each file (failure taken:
-  # it runs after every transfer of the session) puts right a file made otherwise
+  # the rules first, then the keep created with mode 600, before the code that reads it; the chmod after
+  # each file (failure taken: it runs after every transfer of the session) gives the rules the mode the
+  # web server reads, and puts right a kept file made otherwise
   fcurl -sS --max-time 120 --ftp-create-dirs --create-file-mode 600 "${KEEPARGS[@]}" >/dev/null
-  echo "Neo's keep: ${kept[*]} -> $KEEP/"
+  echo "Neo's keep: ${kept[*]} -> $KEEP/, after its rules"
 fi
 
 ARGS=()

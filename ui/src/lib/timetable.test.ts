@@ -6,7 +6,9 @@ import {
   draftsOf,
   nextTime,
   nowMinute,
+  offsetNow,
   readDrafts,
+  reshown,
   rowsOf,
   shownMinute,
   textOf,
@@ -49,10 +51,21 @@ describe("the times on the page's clock", () => {
 
   it("are the fields of the stored rows, the frequency in MHz as it was typed, never rounded to another", () => {
     expect(draftsOf(rowsOf("06:00=7041000,18:00=3585000,20:00=7047500"), NOW, HELSINKI)).toEqual([
-      { time: "09:00", mhz: "7.041" },
-      { time: "21:00", mhz: "3.585" },
-      { time: "23:00", mhz: "7.0475" },
+      { time: "09:00", mhz: "7.041", minute: 360 },
+      { time: "21:00", mhz: "3.585", minute: 1080 },
+      { time: "23:00", mhz: "7.0475", minute: 1200 },
     ]);
+  });
+
+  it("keep their UTC minute across a change of summer time, and are shown again at the new offset", () => {
+    const winter = NOW + 5 * 24 * 3_600_000; // 26 October: Helsinki is UTC+2
+    expect(offsetNow(NOW, HELSINKI)).not.toBe(offsetNow(winter, HELSINKI));
+    const drafts = [...draftsOf(rowsOf("06:00=7041000"), NOW, HELSINKI), { time: "21:00", mhz: "3.585" }];
+    const read = readDrafts(drafts, winter, HELSINKI);
+    expect(read.rows === null ? null : textOf(read.rows), "only the typed time at the new offset").toBe(
+      "06:00=7041000,19:00=3585000",
+    );
+    expect(reshown(drafts, winter, HELSINKI).map((d) => d.time)).toEqual(["08:00", "21:00"]);
   });
 });
 
@@ -97,6 +110,20 @@ describe("the fields", () => {
         "UTC",
       ),
     ).toBe("01:00");
+  });
+
+  it("read the times typed as the field does and compare them by minute", () => {
+    expect(nextTime([{ time: "6:30", mhz: "" }], NOW, "UTC")).toBe("07:00");
+    expect(
+      nextTime(
+        [
+          { time: "9:00", mhz: "" },
+          { time: "8.00", mhz: "" },
+        ],
+        NOW,
+        "UTC",
+      ),
+    ).toBe("10:00");
   });
 });
 

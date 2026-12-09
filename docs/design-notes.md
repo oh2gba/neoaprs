@@ -1963,7 +1963,9 @@ may by then belong to another program, which could otherwise keep the secret or 
 The cookie is named after a hash of the secret, so two daemons on one computer keep their own.
 
 Known limits: a browser sends a loopback cookie to every port of the loopback, so the cookie is a token
-of its own, under the secret and good for 30 days from the page's last load, never the secret. The
+of its own, under the secret and good for 30 days from the page's last load, never the secret. It carries
+when a ticket first gave it and is renewed only for 90 days from then, so a copied token runs out; a token
+made before it carried the time counts from its first renewal. The
 one-time address is on the browser's command line for a moment when the page is opened in a browser; it
 works once, for a minute.
 

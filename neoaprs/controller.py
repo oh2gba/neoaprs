@@ -353,6 +353,7 @@ class Controller(Services):
         for radio in self.radios.all():
             self._tell(f"the beacon of {radio.told}", radio.beacon.settings_changed)
         self._tell("the iGate", self.igate.settings_changed)
+        self._tell("the timetables", lambda: self.timetables.settings_changed(previous, config))
         for id in restart:
             if failed is None:
                 self._tell_restart(names.get(id) or self.radios.told_of(id), self.radios.why[id])

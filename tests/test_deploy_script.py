@@ -53,6 +53,7 @@ TRACKED = [
     "server/neo/.htaccess",
     "server/neo/support/send.php",
     "server/neo/private/.htaccess",
+    "server/neo/private/keep/.htaccess",
     "server/neo/lang/fi.txt",
     "site/index.html",
     "site/shots/a.png",
@@ -172,6 +173,7 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
         "server/neo/.htaccess",
         "server/neo/support/send.php",
         "server/neo/private/.htaccess",
+        "server/neo/private/keep/.htaccess",
     }
     assert set(sent) == expected
     for name in LEFT_OUT + ["site/gone.html"]:
@@ -561,6 +563,8 @@ def test_the_key_and_the_pack_go_first_in_a_session_of_their_own_and_mode_600(re
     assert done.returncode == 0, done.stderr
     first, second = sessions(args)
     assert [a for a in first if a.startswith("sftp://")] == [
+        f"{HOST}/private/.htaccess",
+        f"{HOST}/private/keep/.htaccess",
         f"{HOST}/private/keep/pack.txt",
         f"{HOST}/private/keep/lang/en.txt",
         f"{HOST}/private/keep/lang/fi.txt",
@@ -569,7 +573,15 @@ def test_the_key_and_the_pack_go_first_in_a_session_of_their_own_and_mode_600(re
     assert first[first.index("--create-file-mode") + 1] == "600"
     assert "--create-file-mode" not in second and not any(a.endswith(("pack.txt", "claude.key")) for a in second)
     assert not any("/lang/" in a for a in second)
-    assert f"{HOST}/private/.htaccess" in second
+    assert not any(a.endswith(".htaccess") and "/private/" in a for a in second), "the rules went up with the keep"
+    assert "-*chmod 644 /private/.htaccess" in first and "-*chmod 644 /private/keep/.htaccess" in first
+
+
+def test_without_a_tracked_rule_of_the_keep_nothing_is_uploaded(repo: Path, tools: Path) -> None:
+    git(repo, "rm", "-q", "--cached", "--", "server/neo/private/keep/.htaccess")
+    for option in ("--site", "--list"):
+        done, args = run(repo, tools, option)
+        assert done.returncode == 2 and "private/keep/.htaccess is not tracked" in done.stderr and args == [], option
 
 
 @pytest.mark.parametrize(

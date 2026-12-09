@@ -94,6 +94,21 @@ describe("the Timetable of a radio", () => {
     expect(sets()).toEqual([{ "radio/2/timetable": "18:30=7041000" }]);
   });
 
+  it("keeps the rows' UTC times when summer time ends with the fold open, and stores only a row typed anew", async () => {
+    const own = values({ "radio/2/timetable": "06:00=7041000,18:00=3585000" });
+    const { fold, times, sets, daemon } = make(CONTROLLED, own, false);
+    expect(times()).toEqual(["09:00", "21:00"]);
+    await tell(daemon, { now: Date.parse("2026-10-26T12:00:00Z") });
+    expect(times(), "shown at UTC+2").toEqual(["08:00", "20:00"]);
+    const frequency = fold().findAll<HTMLInputElement>(".timetable-mhz")[0];
+    await frequency?.trigger("blur");
+    expect(sets()).toEqual([]);
+    const time = fold().findAll<HTMLInputElement>(".timetable-time")[1];
+    await time?.setValue("21:30");
+    await time?.trigger("blur");
+    expect(sets()).toEqual([{ "radio/2/timetable": "06:00=7041000,19:30=3585000" }]);
+  });
+
   it("adds a time at the next free hour on the frequency the radio is on, and stores it at once", async () => {
     const { fold, sets, times, mhz } = make(CONTROLLED, values({ "radio/2/timetable": "06:00=3585000" }));
     await fold().find("button.btn").trigger("click");

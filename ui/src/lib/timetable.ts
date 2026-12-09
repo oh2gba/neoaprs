@@ -1,7 +1,8 @@
 // A radio's timetable of frequencies (`radio/<id>/timetable`, neoaprs/timetable.py): rows of a UTC time of day and a
 // frequency in Hz, stored as `06:00=7041000,18:00=3585000`. A row holds from its time until the next row's time,
 // around midnight. The page shows and takes the times on its clock, UTC or local by the setting (lib/format.ts),
-// at today's offset from UTC.
+// at today's offset from UTC; a row's UTC minute is kept beside its fields, so that only a time typed anew is read at
+// the offset of its day.
 import { clockZone, dayOf, momentOf, pad2, wallOf } from "@/lib/format";
 import { exactMhzText, hzOfMhz } from "@/lib/dial";
 import { LIMITS } from "@/protocol/lists";
@@ -15,10 +16,12 @@ export interface TimetableRow {
   hz: number;
 }
 
-/** A row as its fields hold it: the time on the page's clock and the number of MHz. */
+/** A row as its fields hold it: the time on the page's clock and the number of MHz, and the minute of the UTC day
+ * the time stands for while it is not typed anew. */
 export interface TimetableDraft {
   time: string;
   mhz: string;
+  minute?: number;
 }
 
 const STORED = /^(\d{2}):(\d{2})=(\d+)$/;
@@ -53,13 +56,19 @@ export function shownMinute(utcMinute: number, nowMs: number, zone: string = clo
   return wall.hour * 60 + wall.minute;
 }
 
-/** The minute of the UTC day of a typed time on the page's clock (`6:30`, `0630`, `06.30`); null if it is none. */
-export function utcMinuteOf(time: string, nowMs: number, zone: string = clockZone()): number | null {
+/** The minute of the day of a typed time (`6:30`, `0630`, `06.30`); null if it is none. */
+function typedMinute(time: string): number | null {
   const found = TYPED_TIME.exec(time.trim());
   if (found === null) return null;
   const [hour, minute] = [Number(found[1]), Number(found[2])];
-  if (hour > 23 || minute > 59) return null;
-  const at = momentOf(dayOf(nowMs, zone), clockOf(hour * 60 + minute), zone);
+  return hour > 23 || minute > 59 ? null : hour * 60 + minute;
+}
+
+/** The minute of the UTC day of a typed time on the page's clock; null if it is none. */
+export function utcMinuteOf(time: string, nowMs: number, zone: string = clockZone()): number | null {
+  const typed = typedMinute(time);
+  if (typed === null) return null;
+  const at = momentOf(dayOf(nowMs, zone), clockOf(typed), zone);
   if (Number.isNaN(at)) return null;
   const wall = wallOf(at, "UTC");
   return wall.hour * 60 + wall.minute;
@@ -67,7 +76,24 @@ export function utcMinuteOf(time: string, nowMs: number, zone: string = clockZon
 
 /** The fields of the stored rows, the times on the page's clock. */
 export const draftsOf = (rows: readonly TimetableRow[], nowMs: number, zone: string = clockZone()): TimetableDraft[] =>
-  rows.map((row) => ({ time: clockOf(shownMinute(row.minute, nowMs, zone)), mhz: exactMhzText(row.hz) }));
+  rows.map((row) => ({
+    time: clockOf(shownMinute(row.minute, nowMs, zone)),
+    mhz: exactMhzText(row.hz),
+    minute: row.minute,
+  }));
+
+/** The fields again at another offset from UTC: a kept time is shown anew, a time being typed stays. */
+export const reshown = (
+  drafts: readonly TimetableDraft[],
+  nowMs: number,
+  zone: string = clockZone(),
+): TimetableDraft[] =>
+  drafts.map((draft) =>
+    draft.minute === undefined ? draft : { ...draft, time: clockOf(shownMinute(draft.minute, nowMs, zone)) },
+  );
+
+/** The offset of the page's clock from UTC now, in minutes of the day: it changes with summer time. */
+export const offsetNow = (nowMs: number, zone: string = clockZone()): number => shownMinute(0, nowMs, zone);
 
 /** The frequency of a typed number of MHz, at least the lowest dial; null if it is none. */
 function hzOfField(mhz: string): number | null {
@@ -81,7 +107,7 @@ export function readDrafts(
   nowMs: number,
   zone: string = clockZone(),
 ): { rows: TimetableRow[] | null; wrongTime: boolean[]; wrongMhz: boolean[] } {
-  const minutes = drafts.map((draft) => utcMinuteOf(draft.time, nowMs, zone));
+  const minutes = drafts.map((draft) => draft.minute ?? utcMinuteOf(draft.time, nowMs, zone));
   const hzs = drafts.map((draft) => hzOfField(draft.mhz));
   const wrongTime = minutes.map((m, i) => m === null || minutes.indexOf(m) !== i);
   const wrongMhz = hzs.map((hz) => hz === null);
@@ -127,12 +153,12 @@ export function nowMinute(nowMs: number, zone: string = clockZone()): number {
 
 /** The time a new row gets: the first whole hour of the page's clock after the last row's that no row has. */
 export function nextTime(drafts: readonly TimetableDraft[], nowMs: number, zone: string = clockZone()): string {
-  const taken = new Set(drafts.map((draft) => draft.time));
+  const taken = new Set(drafts.map((draft) => typedMinute(draft.time)));
   const last = drafts[drafts.length - 1];
-  const after = last === undefined ? wallOf(nowMs, zone).hour : (Number(last.time.slice(0, 2)) || 0) + 1;
+  const after = last === undefined ? wallOf(nowMs, zone).hour : Math.floor((typedMinute(last.time) ?? 0) / 60) + 1;
   for (let step = 0; step < 24; step++) {
-    const time = clockOf(((after + step) % 24) * 60);
-    if (!taken.has(time)) return time;
+    const minute = ((after + step) % 24) * 60;
+    if (!taken.has(minute)) return clockOf(minute);
   }
   return "";
 }

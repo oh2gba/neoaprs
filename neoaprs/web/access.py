@@ -43,6 +43,7 @@ SESSION_DAYS = 365
 # The cookie a ticket gives is named after the secret, so two daemons on one computer keep their own.
 LOCAL_COOKIE = "neoaprs_local_"
 LOCAL_DAYS = 30
+LOCAL_RENEW_DAYS = 90  # the cookie is renewed on a load until this long after a ticket first gave it
 BEARER = "Bearer "
 TICKET_SEC = 60.0
 MAX_TICKETS = 20
@@ -276,9 +277,11 @@ class Access:
         cookie = request.cookies.get(local_cookie(self.secret))
         return cookie is not None and self._local_valid(cookie.value)
 
-    def local_token(self) -> str:
-        """A token of this computer for the cookie: `expires.random.mac`, the mac under the secret."""
-        body = f"{int(self._clock().timestamp()) + LOCAL_DAYS * 86400}.{secrets.token_hex(16)}"
+    def local_token(self, first: int | None = None) -> str:
+        """A token of this computer for the cookie: `expires.random.first.mac`, the mac under the secret; `first`
+        is when a ticket first gave it (now unless given)."""
+        now = int(self._clock().timestamp())
+        body = f"{now + LOCAL_DAYS * 86400}.{secrets.token_hex(16)}.{now if first is None else first}"
         return f"{body}.{_local_mac(self.secret, body)}"
 
     def _local_valid(self, token: str) -> bool:
@@ -297,6 +300,18 @@ class Access:
             and self.is_local(request)
             and self._local_valid(cookie.value)
         )
+
+    def renewal(self, request: tornado.httputil.HTTPServerRequest) -> int | None:
+        """When the cookie that lets the request in was first given, if it is renewed now: within LOCAL_RENEW_DAYS
+        of that. A token without the time counts as given now."""
+        if not self.by_cookie(request):
+            return None
+        cookie = request.cookies[local_cookie(self.secret)]
+        parts = cookie.value.rpartition(".")[0].split(".")
+        now = int(self._clock().timestamp())
+        given = parts[2] if len(parts) == 3 else ""
+        first = int(given) if given.isascii() and given.isdigit() and len(given) <= _EXPIRES_DIGITS else now
+        return first if now - first < LOCAL_RENEW_DAYS * 86400 else None
 
     def proven(self, request: tornado.httputil.HTTPServerRequest, port: int) -> bool:
         """Whether the request carries a proof for `port` (localsecret.proof) made within PROOF_SEC, not used before."""
@@ -335,11 +350,12 @@ class Access:
         until = self._tickets.pop(ticket, None)
         return until is not None and until > self._clock().timestamp()
 
-    def give_local(self, handler: tornado.web.RequestHandler) -> None:
-        """Set the cookie of this computer's token, so that the browser or window is this computer's."""
+    def give_local(self, handler: tornado.web.RequestHandler, first: int | None = None) -> None:
+        """Set the cookie of this computer's token, so that the browser or window is this computer's; `first` is
+        when a ticket first gave it, for a renewal."""
         handler.set_cookie(
             local_cookie(self.secret),
-            self.local_token(),
+            self.local_token(first),
             expires_days=LOCAL_DAYS,
             path="/",
             httponly=True,
@@ -443,7 +459,8 @@ class _Answer(Secured):
 
 class Login(_Answer):
     """GET: 204 if let in, else 401 with `{"key": bool}`, whether a key is taken now. A page let in by this
-    computer's cookie gets it anew, so a page that is loaded now and then never sees it run out.
+    computer's cookie gets it anew until LOCAL_RENEW_DAYS after a ticket gave it; then it runs out and the page
+    is opened through NeoAPRS again.
 
     POST `{"key": "..."}`: 204 and cookie, 403 wrong, 429 shut out."""
 
@@ -453,8 +470,8 @@ class Login(_Answer):
             self.set_header("Content-Type", "application/json")
             self.finish(json.dumps({"key": self.server.controller.config.web_network}))
             return
-        if self.server.access.by_cookie(self.request):
-            self.server.access.give_local(self)
+        if (first := self.server.access.renewal(self.request)) is not None:
+            self.server.access.give_local(self, first)
         self.set_status(204)
 
     def post(self) -> None:
