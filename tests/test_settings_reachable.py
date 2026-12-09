@@ -91,6 +91,8 @@ NOT_YET_ON_THE_PAGE = {
     "rig_port": "a radio's own CAT port, with a radio model as the control only (with no flat key): empty by default",
     "rig_speed": "a radio's own CAT port's speed (with no flat key): empty by default, the model's own",
     "rig_mode": "the mode a radio's control sets with each frequency chosen (with no flat key): empty by default, the radio's mode is left alone",
+    "timetable": "a radio's own timetable of frequencies, its Timetable fold in the radio's box (with no flat key): empty by default, the frequency stays as chosen",
+    "timetable_on": "whether a radio follows its timetable, the Timetable line of the menu on its frequency mark, unticked by a frequency chosen by hand (with no flat key): followed by default, which with no timetable does nothing",
     "on_hf": "a TNC's band, chosen with its type under Packet, HF in Add radio and Radio type (with no flat key): false by default; true, the radio sends less often and repeats as a fill-in, which blocks nothing the page offers",
     "rx_card": "the sound card's own capture level, the Receive level row's slider where the card has that control (with no flat key): empty by default, the card stays as the system has it",
     "power_w": "a radio's own power, its line of the Antenna fold on My station (with no flat key): empty by default, its beacon carries no PHG",

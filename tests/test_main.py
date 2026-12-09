@@ -30,6 +30,7 @@ from neoaprs import nodevices
 from neoaprs.cli import dbcmd
 from neoaprs import PROGRAM, VERSION
 from neoaprs import daemon as entry
+from neoaprs.config import RAN_VERSION
 from neoaprs.daemon import _LogFile, _poll_for_signals, _stop_on_signals, setup_logging
 from neoaprs.migrations import SCHEMA_VERSION
 from neoaprs.store import DB_NAME
@@ -370,8 +371,8 @@ def test_the_daemon_on_a_tcp_port_logs_and_keeps_the_capture_and_stops_on_sigter
     assert [
         r[0] for r in db.execute("SELECT call FROM station WHERE lat IS NOT NULL AND call <> 'OH2GBA' ORDER BY call")
     ] == ["OH2PU-9", "OH2RDG", "OH2RDK-7", "OH2RDS"]
-    assert db.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 0, (
-        "--port is for this run only: nothing is stored"
+    assert db.execute("SELECT key FROM settings").fetchall() == [(RAN_VERSION,)], (
+        "--port is for this run only: nothing is stored but the version that ran"
     )
     db.close()
 

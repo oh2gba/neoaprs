@@ -1,6 +1,8 @@
 // A radio's Timetable in its box of the Radio group (TimetableFold.vue): a fold after Terminal and above Set-up, only
 // for a radio whose frequency its control sets; rows of a time on the page's clock and a frequency, Add time, a
 // remove per row and the day bar with its line at now and its (i); stored in UTC.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { flushPromises as flush, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
@@ -73,7 +75,7 @@ describe("the Timetable of a radio", () => {
   it("shows each row's time on the UTC clock and its frequency in MHz, with nothing under them but the day bar", () => {
     const { fold, times, mhz } = make(CONTROLLED, values({ "radio/2/timetable": "06:00=7041000,18:00=3585000" }));
     expect(times()).toEqual(["06:00", "18:00"]);
-    expect(mhz()).toEqual(["7.0410", "3.5850"]);
+    expect(mhz()).toEqual(["7.041", "3.585"]);
     expect(
       fold()
         .findAll(".timetable-row .unit")
@@ -96,7 +98,7 @@ describe("the Timetable of a radio", () => {
     const { fold, sets, times, mhz } = make(CONTROLLED, values({ "radio/2/timetable": "06:00=3585000" }));
     await fold().find("button.btn").trigger("click");
     expect(times()).toEqual(["06:00", "07:00"]);
-    expect(mhz()).toEqual(["3.5850", "7.0410"]);
+    expect(mhz()).toEqual(["3.585", "7.041"]);
     expect(sets()).toEqual([{ "radio/2/timetable": "06:00=3585000,07:00=7041000" }]);
   });
 
@@ -140,5 +142,22 @@ describe("the Timetable of a radio", () => {
     const info = fold().find(".timetable-day button.info-toggle");
     expect(info.attributes("aria-label")).toBe("About Timetable");
     expect(info.attributes("title")).toBeUndefined();
+  });
+
+  it("lets the field of MHz give way on a narrow box, so that opening the fold never widens the radio's box", () => {
+    const vue = readFileSync(resolve(__dirname, "TimetableFold.vue"), "utf8");
+    const row = /\.timetable-row \{([^}]*)\}/.exec(vue)?.[1] ?? "";
+    expect(row).toMatch(/grid-template-columns: 7ch auto minmax\(0, 11ch\) auto auto;/);
+    expect(vue).toMatch(/\.timetable-row \.input \{\s*width: 100%;\s*min-width: 0;\s*\}/);
+  });
+
+  it("writes a frequency on the day bar as its field does, never rounded to another one", () => {
+    const { fold, mhz } = make(CONTROLLED, values({ "radio/2/timetable": "06:00=14105000,18:00=7047500" }));
+    expect(mhz()).toEqual(["14.105", "7.0475"]);
+    expect(
+      fold()
+        .findAll(".daybar-part")
+        .map((p) => p.text()),
+    ).toEqual(["7.0475", "14.105", "7.0475"]);
   });
 });

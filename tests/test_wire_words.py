@@ -121,6 +121,7 @@ NAME = {
     "NeoSay.page",
     "Hello.topics",
     "Hello.version",
+    "Hello.updated_from",
     "HopRow.call",
     "HttpsState.fingerprint",
     "IgateState.default_filter",

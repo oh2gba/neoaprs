@@ -16,8 +16,8 @@ from .radiospec import FM_ID, KIND_WORDS, RadioError, RadioId, RadioSpec, check_
 from .radiosql import CHANGEABLE
 from .radioregistry import unavailable_types
 from .radiotypes import BY_KEY, type_of
-from .radiotypes.common import ON_HF
-from .radiotype import RadioTypeError
+from .radiotypes.common import BAND
+from .radiotype import RadioType, RadioTypeError
 from .rigchecks import settled
 from .sendonrule import Kept, kept_in_force
 from .store import RadioWrite
@@ -175,8 +175,8 @@ def _refuse_last(config: Config, spec: RadioSpec, what: str) -> None:
         )
 
 
-def new_radio(config: Config, type: str, name: str = "", on: bool = True, *, on_hf: bool = False) -> RadioSpec:
-    """Return a new radio placed last, id 0 until stored, on HF if `on_hf`; raise RadioTypeError or RadioError."""
+def _available(type: str) -> RadioType:
+    """Return the type; raise RadioTypeError for one whose program this installation does not carry."""
     rtype = type_of(type)
     if rtype.key in unavailable_types():
         raise RadioTypeError(
@@ -184,6 +184,12 @@ def new_radio(config: Config, type: str, name: str = "", on: bool = True, *, on_
             "radio.unknown_type",
             type=rtype.key,
         )
+    return rtype
+
+
+def new_radio(config: Config, type: str, name: str = "", on: bool = True, *, slowed: bool = False) -> RadioSpec:
+    """Return a new radio placed last, id 0 until stored, on HF if `slowed`; raise RadioTypeError or RadioError."""
+    rtype = _available(type)
     live = config.live_radios
     return RadioSpec(
         0,
@@ -192,70 +198,74 @@ def new_radio(config: Config, type: str, name: str = "", on: bool = True, *, on_
         check_name(name, live, None),
         on,
         max((s.position for s in live), default=0) + 1,
-        settings=_band(rtype.key, True, f"the new {rtype.key} radio") if on_hf else {},
+        settings=_band(rtype.key, True, f"the new {rtype.key} radio") if slowed else {},
     )
 
 
-def _band(type: str, on_hf: bool, told: str) -> dict[str, str]:
-    """Return the setting `on_hf` of a radio of the type on HF or not; raise RadioError for HF on a type without it."""
-    if type_of(type).field(ON_HF.key) is not None:
-        return {ON_HF.key: "true" if on_hf else "false"}
-    if on_hf:
+def _band(type: str, slowed: bool, told: str) -> dict[str, str]:
+    """Return the setting BAND (`on_hf`) of a radio of the type on HF or not; raise RadioError for HF on a type without it."""
+    if type_of(type).field(BAND) is not None:
+        return {BAND: "true" if slowed else "false"}
+    if slowed:
         raise RadioError(f"{told}: the type {type} does not run on HF", "failed")
     return {}
 
 
+def _flag(id: RadioId, column: str, value: object) -> bool:
+    if not isinstance(value, bool):
+        raise RadioError(f"radio/{id}/{column}: true or false, not {value!r}", "failed")
+    return value
+
+
+def _type_of_kind(config: Config, spec: RadioSpec, type: str) -> str:
+    """Return the key of a type of the radio's own kind; raise RadioTypeError or RadioError."""
+    rtype = _available(type)
+    if rtype.kind != spec.kind:
+        key, name = f"radio/{spec.id}/type", log_name(spec, config.radios)
+        raise RadioError(
+            f"{key}: {rtype.key} is a type of another kind than radio {name} ({KIND_WORDS[spec.kind]})",
+            "radio.type_kind",
+            type=rtype.key,
+            kind=KIND_WORDS[spec.kind],
+            name=name,
+        )
+    return rtype.key
+
+
+def _position(id: RadioId, position: object) -> int:
+    if not isinstance(position, int) or isinstance(position, bool) or not 1 <= position <= MAX_POSITION:
+        raise RadioError(f"radio/{id}/position: a whole number from 1 to {MAX_POSITION}, not {position!r}", "failed")
+    return position
+
+
 def changed_radio(config: Config, id: RadioId, columns: Mapping[str, object]) -> RadioSpec:
-    """Return the radio with name, type (of its own kind), enabled flag, position or `on_hf` changed.
+    """Return the radio with name, type (of its own kind), enabled flag, position or band (BAND) changed.
 
     Raise RadioError for what is not allowed; the last enabled radio cannot be switched off.
     """
     spec = live_radio(config, id)
-    if unknown := sorted(set(columns) - {*CHANGEABLE, ON_HF.key}):
+    if unknown := sorted(set(columns) - {*CHANGEABLE, BAND}):
         # The page's commands change no other column.
         raise RadioError(
-            f"radio {id}: its {', '.join(unknown)} cannot be changed (its {', '.join((*CHANGEABLE, ON_HF.key))} can)",
+            f"radio {id}: its {', '.join(unknown)} cannot be changed (its {', '.join((*CHANGEABLE, BAND))} can)",
             "failed",
         )
     new = spec
     if "name" in columns:
         new = replace(new, name=check_name(str(columns["name"]), config.live_radios, id))
     if "type" in columns:
-        rtype = type_of(str(columns["type"]))
-        if rtype.key in unavailable_types():
-            raise RadioTypeError(
-                f"{rtype.key!r} is not a type of radio of this installation (its program is not carried here)",
-                "radio.unknown_type",
-                type=rtype.key,
-            )
-        if rtype.kind != spec.kind:
-            key, name = f"radio/{id}/type", log_name(spec, config.radios)
-            raise RadioError(
-                f"{key}: {rtype.key} is a type of another kind than radio {name} ({KIND_WORDS[spec.kind]})",
-                "radio.type_kind",
-                type=rtype.key,
-                kind=KIND_WORDS[spec.kind],
-                name=name,
-            )
-        new = replace(new, type=rtype.key)
+        new = replace(new, type=_type_of_kind(config, spec, str(columns["type"])))
     if "enabled" in columns:
-        if not isinstance(columns["enabled"], bool):
-            raise RadioError(f"radio/{id}/enabled: true or false, not {columns['enabled']!r}", "failed")
-        if not columns["enabled"]:
+        if not _flag(id, "enabled", columns["enabled"]):
             _refuse_last(config, spec, "switched off")
-        new = replace(new, enabled=columns["enabled"])
+        new = replace(new, enabled=bool(columns["enabled"]))
     if "position" in columns:
-        position = columns["position"]
-        if not isinstance(position, int) or isinstance(position, bool) or not 1 <= position <= MAX_POSITION:
-            raise RadioError(
-                f"radio/{id}/position: a whole number from 1 to {MAX_POSITION}, not {position!r}", "failed"
-            )
-        new = replace(new, position=position)
-    if ON_HF.key in columns:
-        if not isinstance(columns[ON_HF.key], bool):
-            raise RadioError(f"radio/{id}/{ON_HF.key}: true or false, not {columns[ON_HF.key]!r}", "failed")
-        told = f"radio {log_name(spec, config.radios)}"
-        new = replace(new, settings={**new.settings, **_band(new.type, bool(columns[ON_HF.key]), told)})
+        new = replace(new, position=_position(id, columns["position"]))
+    if BAND in columns:
+        slowed = _flag(id, BAND, columns[BAND])
+        new = replace(
+            new, settings={**new.settings, **_band(new.type, slowed, f"radio {log_name(spec, config.radios)}")}
+        )
     return new
 
 

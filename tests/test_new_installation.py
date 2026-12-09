@@ -13,7 +13,8 @@ from typing import Any
 
 import pytest
 
-from neoaprs.config import DEFAULTS, MESSAGE_RADIOS
+from neoaprs import VERSION
+from neoaprs.config import DEFAULTS, MESSAGE_RADIOS, RAN_VERSION
 from neoaprs.controller import Controller
 from neoaprs.radiodriver import RunOverrides
 from neoaprs.radioedits import start_notes
@@ -72,8 +73,10 @@ async def test_a_new_installation_starts_with_no_radio_and_the_first_one_added_i
     await e.stop()
     rows = tables(tmp_path)
     assert (
-        rows["radio"] == [(1, "fm", "kiss", "", 1, 1, None)] and rows["radio_setting"] == [] and rows["settings"] == []
-    ), "radio 1 with the defaults of its type"
+        rows["radio"] == [(1, "fm", "kiss", "", 1, 1, None)]
+        and rows["radio_setting"] == []
+        and rows["settings"] == [(RAN_VERSION, VERSION, 1)]
+    ), "radio 1 with the defaults of its type, and no setting but the version that ran"
     assert foreign_key_check(tmp_path) == [], "every row names a radio that has its row"
 
 

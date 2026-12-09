@@ -10,8 +10,9 @@ export const layersettings: Record<keyof typeof source, Message> = {
   "layers.settings.aircraft_tip2": "Ilma-alukset näkyvät kartalla, kun Ilma-alukset on valittu Tasot-ruudussa.",
   "layers.settings.ships_tip_label": "Tietoa aluksista",
   "layers.settings.ships_tip1":
-    "Fintraffic kattaa Suomen vesialueet ja on valittavissa vain, kun karttasi yltää niille. Tai käytä omaa vastaanotinta.",
-  "layers.settings.ships_tip2": "Alukset näkyvät kartalla, kun Alukset on valittu Tasot-ruudussa.",
+    "Open Waters tuo aluksia monen maan rannikoilta. Fintraffic kattaa Suomen vesialueet, vain kun karttasi yltää niille.",
+  "layers.settings.ships_tip2":
+    "Tai käytä omaa vastaanotinta. Alukset näkyvät kartalla, kun Alukset on valittu Tasot-ruudussa.",
   "layers.receiver.own": "Oma vastaanotin",
   "layers.receiver.address": "Vastaanottimen osoite",
   "layers.receiver.empty": "Tämä tietokone",
@@ -27,7 +28,6 @@ export const layersettings: Record<keyof typeof source, Message> = {
   "layers.receiver.state.receiving": "vastaanottaa",
   "layers.receiver.state.no_answer": "ei vastausta",
   "layers.receiver.line.looking": "Etsitään vastaanotinta",
-  "layers.receiver.line.no_answer": "Vastaanotin ei vastaa",
   "layers.receiver.state.no_ais": "ei AIS:ää",
   "layers.receiver.line.no_ais": "Yhdistetty, mutta sieltä ei tule AIS:ää",
   "layers.receiver.line.aircraft": {

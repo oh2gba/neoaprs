@@ -2270,8 +2270,9 @@ export const de: Catalogue = {
   "layers.settings.aircraft_tip2": "Flugzeuge erscheinen auf der Karte, wenn Flugzeuge im Ebenen-Feld angehakt ist.",
   "layers.settings.ships_tip_label": "Über Schiffe",
   "layers.settings.ships_tip1":
-    "Fintraffic deckt die Gewässer Finnlands ab und steht nur zur Wahl, wo deine Karte sie erreicht. Oder nimm einen eigenen Empfänger.",
-  "layers.settings.ships_tip2": "Schiffe erscheinen auf der Karte, wenn Schiffe im Ebenen-Feld angehakt ist.",
+    "Open Waters bringt Schiffe von den Küsten vieler Länder. Fintraffic deckt Finnland ab, nur wo deine Karte es erreicht.",
+  "layers.settings.ships_tip2":
+    "Oder nimm einen eigenen Empfänger. Schiffe erscheinen auf der Karte, wenn Schiffe im Ebenen-Feld angehakt ist.",
   "layers.receiver.own": "Mein eigener Empfänger",
   "layers.receiver.address": "Adresse des Empfängers",
   "layers.receiver.empty": "Dieser Computer",
@@ -2287,7 +2288,6 @@ export const de: Catalogue = {
   "layers.receiver.state.receiving": "empfange",
   "layers.receiver.state.no_answer": "keine Antwort",
   "layers.receiver.line.looking": "Suche den Empfänger",
-  "layers.receiver.line.no_answer": "Keine Antwort vom Empfänger",
   "layers.receiver.state.no_ais": "kein AIS",
   "layers.receiver.line.no_ais": "Verbunden, aber von dort kommt kein AIS",
   "layers.receiver.line.aircraft": {

@@ -25,7 +25,7 @@ export type SourceName = MapLayer["source"];
 /** A source on the internet. */
 export type ServiceName = Exclude<SourceName, "none" | "receiver" | "radarcape">;
 /** A source Open Waters had ships from whose credit is owed with its own. */
-export type UpstreamName = LayerThingsMessage["credits"][number];
+type UpstreamName = LayerThingsMessage["credits"][number];
 /** What the map credits: a service, or a source of Open Waters. */
 export type CreditName = ServiceName | UpstreamName;
 /** A source that is a device of the station's own: no credit is owed and an address is typed. */

@@ -10,8 +10,9 @@ export const layersettings: Record<keyof typeof source, Message> = {
   "layers.settings.aircraft_tip2": "Vliegtuigen staan op de kaart als Vliegtuigen is aangevinkt in het vak Lagen.",
   "layers.settings.ships_tip_label": "Over schepen",
   "layers.settings.ships_tip1":
-    "Fintraffic dekt de wateren van Finland en staat er alleen bij waar je kaart die bereikt. Of gebruik een eigen ontvanger.",
-  "layers.settings.ships_tip2": "Schepen staan op de kaart als Schepen is aangevinkt in het vak Lagen.",
+    "Open Waters brengt schepen van de kusten van veel landen. Fintraffic dekt Finland, te kiezen als je kaart er komt.",
+  "layers.settings.ships_tip2":
+    "Of gebruik een eigen ontvanger. Schepen staan op de kaart als Schepen is aangevinkt in het vak Lagen.",
   "layers.receiver.own": "Mijn eigen ontvanger",
   "layers.receiver.address": "Adres van de ontvanger",
   "layers.receiver.empty": "Deze computer",
@@ -27,7 +28,6 @@ export const layersettings: Record<keyof typeof source, Message> = {
   "layers.receiver.state.receiving": "ontvangt",
   "layers.receiver.state.no_answer": "geen antwoord",
   "layers.receiver.line.looking": "De ontvanger zoeken",
-  "layers.receiver.line.no_answer": "Geen antwoord van de ontvanger",
   "layers.receiver.state.no_ais": "geen AIS",
   "layers.receiver.line.no_ais": "Verbonden, maar er komt geen AIS van",
   "layers.receiver.line.aircraft": {

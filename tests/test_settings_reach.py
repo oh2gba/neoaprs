@@ -191,6 +191,7 @@ OWN_OTHER = frozenset(
         "keying",
         "path",  # calls
         "rig",  # a model's number, or the operator's program at a checked HOST:PORT (rigsetting.rig_of)
+        "timetable",  # read into rows of a time and a number of Hz (timetable.rows_of); the text goes nowhere
     }
 )
 FREE_KINDS = ("text", "port", "path")  # the kinds of field whose value is free text

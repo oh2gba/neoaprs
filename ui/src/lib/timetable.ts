@@ -3,7 +3,7 @@
 // around midnight. The page shows and takes the times on its clock, UTC or local by the setting (lib/format.ts),
 // at today's offset from UTC.
 import { clockZone, dayOf, momentOf, pad2, wallOf } from "@/lib/format";
-import { hzOfMhz, mhzText } from "@/lib/dial";
+import { exactMhzText, hzOfMhz } from "@/lib/dial";
 import { LIMITS } from "@/protocol/lists";
 
 export const DAY_MIN = 24 * 60;
@@ -44,7 +44,7 @@ export const textOf = (rows: readonly TimetableRow[]): string =>
     .join(",");
 
 /** `HH:MM` of a minute of the day. */
-export const clockOf = (minute: number): string => `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+const clockOf = (minute: number): string => `${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 
 /** The minute of the page's day of a minute of the UTC day, at today's offset. */
 export function shownMinute(utcMinute: number, nowMs: number, zone: string = clockZone()): number {
@@ -67,10 +67,10 @@ export function utcMinuteOf(time: string, nowMs: number, zone: string = clockZon
 
 /** The fields of the stored rows, the times on the page's clock. */
 export const draftsOf = (rows: readonly TimetableRow[], nowMs: number, zone: string = clockZone()): TimetableDraft[] =>
-  rows.map((row) => ({ time: clockOf(shownMinute(row.minute, nowMs, zone)), mhz: mhzText(row.hz, 4) }));
+  rows.map((row) => ({ time: clockOf(shownMinute(row.minute, nowMs, zone)), mhz: exactMhzText(row.hz) }));
 
 /** The frequency of a typed number of MHz, at least the lowest dial; null if it is none. */
-export function hzOfField(mhz: string): number | null {
+function hzOfField(mhz: string): number | null {
   const hz = hzOfMhz(mhz);
   return hz !== null && hz >= LIMITS.radio.dialMinMhz * 1_000_000 ? hz : null;
 }
@@ -99,7 +99,7 @@ export interface Stretch {
 }
 
 /** The tones the bar parts frequencies by; the same frequency has the same tone. */
-export const TONES = 4;
+const TONES = 4;
 
 /** The day bar on the page's clock: each row from its time to the next one's, the stretch over midnight in two. */
 export function dayStretches(rows: readonly TimetableRow[], nowMs: number, zone: string = clockZone()): Stretch[] {

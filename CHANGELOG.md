@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Map, Ships:** ships from Open Waters, with no key; AISStream closes at the end of 2026, and a station that used it moves over by itself.
+- **Map, Ships:** ships from Open Waters, no key needed; AISStream closes at the end of 2026, and stations using it move over by themselves.
 
 ## 0.42.2
 

@@ -384,11 +384,11 @@ class Controller(Services):
 
     # ---- the radios the operator adds, changes and removes
     async def add_radio(
-        self, type: str, name: str = "", *, enabled: bool = True, on_hf: bool = False
+        self, type: str, name: str = "", *, enabled: bool = True, slowed: bool = False
     ) -> RadioId | None:
-        """Add a radio of `type` after the others (on HF if `on_hf`), store it and start it; return its id or None."""
+        """Add a radio of `type` after the others (on HF if `slowed`), store it and start it; return its id or None."""
         async with self.config_lock:
-            spec = radioedits.new_radio(self.config, type, name, enabled, on_hf=on_hf)
+            spec = radioedits.new_radio(self.config, type, name, enabled, slowed=slowed)
             if self.radios_unread:
                 log.warning(
                     "the radio is not added: the radios could not be read at the start, and none is added until the next start"
@@ -415,7 +415,7 @@ class Controller(Services):
             return id
 
     async def change_radio(self, id: RadioId, **columns: object) -> bool:
-        """Store and put in force a radio's name, type, tickbox, `position` or `on_hf`."""
+        """Store and put in force a radio's name, type, tickbox, `position` or band (radioedits.BAND)."""
         async with self.config_lock:
             return await self._save(radioedits.put(self.config, radioedits.changed_radio(self.config, id, columns)))
 

@@ -139,6 +139,15 @@ describe("Settings, Map: aircraft and ships", () => {
     expect(note).not.toMatch(/aircraft\.json|port|file|\//i);
   });
 
+  it("names in the Ships (i) every source the list can hold", async () => {
+    const { wrapper } = make({});
+    const field = wrapper.find("#set-map-ships").element.closest(".field");
+    field?.querySelector<HTMLElement>(".info-toggle")?.click();
+    await wrapper.vm.$nextTick();
+    const note = field?.textContent ?? "";
+    for (const source of ["Open Waters", "Fintraffic", "a receiver of your own"]) expect(note).toContain(source);
+  });
+
   it("keeps This computer in the address box of My own receiver for aircraft and for ships", () => {
     const { wrapper } = make({ "map/aircraft": "receiver", "map/ships": "receiver" });
     expect(wrapper.find("#set-map-aircraft_host").attributes("placeholder")).toBe("This computer");
@@ -190,7 +199,7 @@ describe("Settings, Map: aircraft and ships", () => {
 });
 
 describe("the state of an own receiver in words", () => {
-  it("says looking, receiving with the count and the age, and no answer", () => {
+  it("says looking, receiving with the count and the age, and no answer once, in its pill", () => {
     expect(receiverLook("aircraft", { state: "looking", things: 0, heard_at: null }, NOW)).toMatchObject({
       state: "looking",
       line: "Looking for the receiver",
@@ -202,7 +211,7 @@ describe("the state of an own receiver in words", () => {
     });
     expect(receiverLook("aircraft", { state: "no_answer", things: 0, heard_at: null }, NOW)).toMatchObject({
       state: "no answer",
-      line: "No answer from the receiver",
+      line: "",
     });
   });
 

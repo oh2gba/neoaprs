@@ -238,7 +238,7 @@ describe("the pictures of the scenes", () => {
     }
   });
 
-  it("send Neo's package in one loop: four orange chips out, one answer back, the owner's card lit at the server", async () => {
+  it("send Neo's package in one loop: four orange chips out, one answer back in the accent, the owner's card lit at the server", async () => {
     await info("messages.neo").find("button").trigger("click");
     const svg = dialog()?.querySelector("svg.explainpic") as SVGSVGElement;
     const chips = [...svg.querySelectorAll("rect.hp-chip")].map((rect) => {
@@ -246,16 +246,22 @@ describe("the pictures of the scenes", () => {
       return [
         text.textContent?.trim(),
         rect.getAttribute("class"),
-        text.getAttribute("class")?.includes("hp-on-accent"),
+        text
+          .getAttribute("class")
+          ?.split(" ")
+          .find((name) => name.startsWith("hp-on-")),
       ];
     });
     expect(chips).toEqual([
-      ["Manual", "hp-chip hp-motion hp-motion-added", true],
-      ["Source", "hp-chip hp-motion hp-motion-added", true],
-      ["Your line", "hp-chip hp-motion hp-motion-asked", true],
-      ["Log summary", "hp-chip hp-motion hp-motion-asked", true],
-      ["The answer", "hp-chip hp-motion hp-motion-answer", true],
+      ["Manual", "hp-chip hp-travel hp-motion hp-motion-added", "hp-on-travel"],
+      ["Source", "hp-chip hp-travel hp-motion hp-motion-added", "hp-on-travel"],
+      ["Your line", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
+      ["Log summary", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
+      ["The answer", "hp-chip hp-motion hp-motion-answer", "hp-on-accent"],
     ]);
+    const css = readFileSync(resolve(__dirname, "../styles/helppictures.css"), "utf8");
+    expect(css).toMatch(/\.explainpic \.hp-travel \{\s*fill: var\(--travel-bg\);\s*\}/);
+    expect(css).toMatch(/\.explainpic text\.hp-on-travel \{\s*fill: var\(--travel-fg\);\s*\}/);
     expect(svg.querySelectorAll("rect.hp-glow.hp-motion-reads")).toHaveLength(1);
     expect(svg.textContent).toContain("neo.oh2gba.eu");
     expect(svg.textContent).toContain("OH2GBA reads along");

@@ -16,7 +16,7 @@ from tornado.httpclient import HTTPClientError
 
 from neoaprs import VERSION
 from neoaprs.clock import iso
-from neoaprs.config import DEFAULTS, RAN_VERSION, STATION_KEYS, UPDATED_FROM
+from neoaprs.config import DEFAULTS, RAN_VERSION, STATION_KEYS
 from neoaprs.web.views import CONFIG_KEYS
 from neoaprs.source import Source
 from tests.support.air import ack_info, message_info, on_air, reject_info, said
@@ -432,8 +432,7 @@ async def as_the_operator_left_it(e: Env) -> bool:
     radios = await e.ctl.store.radios()
     return (
         await e.ctl.store.settings()
-        == {key: text for key, text in OPERATOR.items() if key in STATION_KEYS}
-        | {RAN_VERSION: VERSION, UPDATED_FROM: ""}
+        == {key: text for key, text in OPERATOR.items() if key in STATION_KEYS} | {RAN_VERSION: VERSION}
         and [(s.id, s.kind, s.type, s.enabled, dict(s.settings)) for s in radios]
         == [(1, "fm", "kenwood-tnc2", True, {"path": "WIDE1-1,WIDE2-1"})]
         and e.ctl.config.to_data() == ON_AIR.to_data()

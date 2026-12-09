@@ -27,12 +27,12 @@ export interface ReceiverLook {
 }
 
 /**
- * The line: "Looking for the receiver", "Receiving: 42 aircraft, 3 s ago", "No answer from the
- * receiver", etc.
+ * The line: "Looking for the receiver", "Receiving: 42 aircraft, 3 s ago", etc.; none for no answer, which its
+ * pill says.
  */
 function lineOf(layer: LayerName, receiver: LayerReceiver, nowMs: number): string {
   if (receiver.state === "looking") return t("layers.receiver.line.looking");
-  if (receiver.state === "no_answer") return t("layers.receiver.line.no_answer");
+  if (receiver.state === "no_answer") return "";
   if (receiver.state === "no_ais") return t("layers.receiver.line.no_ais");
   if (receiver.state === "connected")
     return t(layer === "ships" ? "layers.receiver.line.ships_none" : "layers.receiver.line.aircraft_none");

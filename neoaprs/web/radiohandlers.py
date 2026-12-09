@@ -154,7 +154,7 @@ async def radio_add(ctx: Ctx, cmd: RadioAdd) -> None:
     # The row follows in the next `radios` patch; the page waits for it.
     refuse_label(cmd.cmd, cmd.name, ctx.ctl.config.radios, None)
     with radio_refused(cmd.cmd):
-        id = await ctx.ctl.add_radio(cmd.type, cmd.name, on_hf=cmd.on_hf)
+        id = await ctx.ctl.add_radio(cmd.type, cmd.name, slowed=cmd.on_hf)
     if id is None:
         _stored(cmd.cmd, False)
     ctx.conn.send({"type": "radio_added", "id": id})

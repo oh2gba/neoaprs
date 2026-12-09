@@ -47,10 +47,11 @@ describe("the times on the page's clock", () => {
     for (const wrong of ["", "24:00", "12:60", "noon", "1:2"]) expect(utcMinuteOf(wrong, NOW, "UTC"), wrong).toBeNull();
   });
 
-  it("are the fields of the stored rows, the frequency in MHz to the 100 Hz", () => {
-    expect(draftsOf(rowsOf("06:00=7041000,18:00=3585000"), NOW, HELSINKI)).toEqual([
-      { time: "09:00", mhz: "7.0410" },
-      { time: "21:00", mhz: "3.5850" },
+  it("are the fields of the stored rows, the frequency in MHz as it was typed, never rounded to another", () => {
+    expect(draftsOf(rowsOf("06:00=7041000,18:00=3585000,20:00=7047500"), NOW, HELSINKI)).toEqual([
+      { time: "09:00", mhz: "7.041" },
+      { time: "21:00", mhz: "3.585" },
+      { time: "23:00", mhz: "7.0475" },
     ]);
   });
 });

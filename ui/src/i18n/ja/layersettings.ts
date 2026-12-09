@@ -10,8 +10,9 @@ export const layersettings: Record<keyof typeof source, Message> = {
   "layers.settings.aircraft_tip2": "レイヤーの箱で航空機にチェックを入れると、地図に航空機が表示されます。",
   "layers.settings.ships_tip_label": "船舶について",
   "layers.settings.ships_tip1":
-    "Fintraffic はフィンランドの海域をカバーし、地図がその海域に届く場合だけ表示されます。自分の受信機も使えます。",
-  "layers.settings.ships_tip2": "レイヤーの箱で船舶にチェックを入れると、地図に船舶が表示されます。",
+    "Open Waters は多くの国の沿岸の船舶を届けます。Fintraffic はフィンランドの海域をカバーし、地図がその海域に届く場合だけ表示されます。",
+  "layers.settings.ships_tip2":
+    "自分の受信機も使えます。レイヤーの箱で船舶にチェックを入れると、地図に船舶が表示されます。",
   "layers.receiver.own": "自分の受信機",
   "layers.receiver.address": "受信機のアドレス",
   "layers.receiver.empty": "このコンピューター",
@@ -27,7 +28,6 @@ export const layersettings: Record<keyof typeof source, Message> = {
   "layers.receiver.state.receiving": "受信中",
   "layers.receiver.state.no_answer": "応答なし",
   "layers.receiver.line.looking": "受信機を探しています",
-  "layers.receiver.line.no_answer": "受信機から応答がありません",
   "layers.receiver.state.no_ais": "AISなし",
   "layers.receiver.line.no_ais": "接続済みですが、AISが届きません",
   "layers.receiver.line.aircraft": { other: "受信中: 航空機 {n} 機、{span}前" },

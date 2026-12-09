@@ -5,7 +5,16 @@
 // class, which moves or lights it (styles/helppictures.css).
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { locale } from "@/i18n";
-import { FRAME_WIDTH, PILL_HEIGHT, guessWidth, sceneOf, type Motion, type Pill, type SceneName } from "@/lib/scenes";
+import {
+  FRAME_WIDTH,
+  PILL_HEIGHT,
+  guessWidth,
+  sceneOf,
+  type Box,
+  type Motion,
+  type Pill,
+  type SceneName,
+} from "@/lib/scenes";
 
 const props = defineProps<{ scene: SceneName; call: string; label: string }>();
 const drawn = computed(() => sceneOf(props.scene, props.call));
@@ -35,7 +44,21 @@ const squeeze = (at: number, text: string, font: "label" | "word", max: number) 
 const fontOf = (pill: Pill): "label" | "word" => (pill.chip ? "word" : "label");
 const pillWidth = (at: number, pill: Pill): number =>
   Math.ceil(Math.min(width(at, pill.text, fontOf(pill)), pill.max) + 10);
-const moving = (motion: Motion | undefined): string | undefined => motion && `hp-motion hp-motion-${motion}`;
+const LOOKS: Record<Box["look"], string> = { card: "hp-card", frame: "hp-frame", map: "hp-map", glow: "hp-glow" };
+const MOTIONS: Record<Motion, string> = {
+  asked: "hp-motion hp-motion-asked",
+  added: "hp-motion hp-motion-added",
+  answer: "hp-motion hp-motion-answer",
+  reads: "hp-motion hp-motion-reads",
+};
+const moving = (motion: Motion | undefined): string | undefined => motion && MOTIONS[motion];
+/** The plate of a pill and the class of its words: a chip orange or in the accent, else the frame's code. */
+const plateOf = (pill: Pill): [string, string] =>
+  pill.chip === "travel"
+    ? ["hp-chip hp-travel", "hp-word hp-on-travel"]
+    : pill.chip === "accent"
+      ? ["hp-chip", "hp-word hp-on-accent"]
+      : ["hp-solid", "hp-label"];
 </script>
 
 <template>
@@ -50,7 +73,7 @@ const moving = (motion: Motion | undefined): string | undefined => motion && `hp
     <template v-for="(shape, at) in drawn.shapes" :key="at">
       <rect
         v-if="shape.kind === 'box'"
-        :class="[`hp-${shape.look}`, moving(shape.motion)]"
+        :class="[LOOKS[shape.look], moving(shape.motion)]"
         :x="shape.x"
         :y="shape.y"
         :width="shape.w"
@@ -60,7 +83,7 @@ const moving = (motion: Motion | undefined): string | undefined => motion && `hp
       <path v-else-if="shape.kind === 'stroke'" :class="shape.look" :d="shape.d" />
       <template v-else-if="shape.kind === 'pill'">
         <rect
-          :class="[shape.chip ? 'hp-chip' : 'hp-solid', moving(shape.motion)]"
+          :class="[plateOf(shape)[0], moving(shape.motion)]"
           :x="shape.x"
           :y="shape.y"
           :width="pillWidth(at, shape)"
@@ -68,7 +91,7 @@ const moving = (motion: Motion | undefined): string | undefined => motion && `hp
           rx="4"
         />
         <text
-          :class="[shape.chip ? 'hp-word hp-on-accent' : 'hp-label', 'hp-label-start', moving(shape.motion)]"
+          :class="[plateOf(shape)[1], 'hp-label-start', moving(shape.motion)]"
           :x="shape.x + 5"
           :y="shape.y + 13"
           :data-fit="at"

@@ -134,6 +134,8 @@ SLOW_PACKET_LIMITS = Limits(None, HF_BEACON_MIN_MIN, HF_BEACON_JITTER_SEC, HF_RE
 SLOW_PACKET_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=False, gateway_heard=True, shared_channel=False)
 # a KISS TNC on an HF radio, chosen with its type under Packet, HF: paced as SLOW_PACKET_LIMITS (radiotypes.in_force)
 ON_HF = Field("on_hf", "bool", boolean, "false", text="radio.field.on_hf")
+# its key, by which the radios' edits name a TNC's band
+BAND = ON_HF.key
 # the fill-in hop: the path of the LoRa networks, which their iGates repeat, of Packet on HF and of Mercury
 LORA_PATH = SLOW_PACKET_PATH = MERCURY_PATH = "WIDE1-1"
 

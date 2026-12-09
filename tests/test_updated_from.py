@@ -50,7 +50,7 @@ async def test_an_update_from_0_42_2_knows_no_older_version_and_the_next_update_
     store = await store_of_0_42_2(tmp_path)
     assert await store.setting(RAN_VERSION) is None
     assert await ran("0.43.0", store) == "", "0.42.2 noted nothing"
-    assert (await store.setting(RAN_VERSION), await store.setting(UPDATED_FROM)) == ("0.43.0", "")
+    assert (await store.setting(RAN_VERSION), await store.setting(UPDATED_FROM)) == ("0.43.0", None), "no empty row"
     assert await ran("0.43.0", store) == ""
     assert await ran("0.45.0", store) == "0.43.0", "updated across two versions"
     assert await ran("0.45.0", store) == "0.43.0", "kept while the same version starts again"
@@ -63,6 +63,7 @@ async def test_a_copy_put_back_or_a_row_that_is_no_older_version_gives_none(tmp_
     assert await store.put_settings({RAN_VERSION: before, UPDATED_FROM: "0.40.0"})
     assert await ran("0.45.0", store) == ""
     assert await store.setting(RAN_VERSION) == "0.45.0"
+    assert await ran("0.45.0", store) == "", "the older version noted before is not taken up again"
 
 
 async def test_without_a_database_nothing_is_noted() -> None:

@@ -37,7 +37,7 @@ export type SceneName = (typeof SCENES)[number];
 /** The loop a shape follows in Neo's scene: what is asked, what the server adds, the answer, the owner reading. */
 export type Motion = "asked" | "added" | "answer" | "reads";
 /** A box of the picture: a station or a gateway (`card`), a frame round several, a piece of map, a lit card. */
-interface Box {
+export interface Box {
   kind: "box";
   look: "card" | "frame" | "map" | "glow";
   x: number;
@@ -63,15 +63,15 @@ export interface Text {
   max: number;
   start?: boolean;
 }
-/** What is sent, in a pill as wide as its text, from its left edge at x: the frame's code, or an orange chip with a
- * word of the page's language. */
+/** What is sent, in a pill as wide as its text, from its left edge at x: the frame's code, or a chip with a word of
+ * the page's language, orange while it travels out (`travel`), in the accent when it comes back (`accent`). */
 export interface Pill {
   kind: "pill";
   x: number;
   y: number;
   text: string;
   max: number;
-  chip?: boolean;
+  chip?: "travel" | "accent";
   motion?: Motion;
 }
 export type Shape = Box | Stroke | Text | Pill;
@@ -120,10 +120,10 @@ const pill = (x: number, y: number, text: string, max = FRAME_WIDTH - x - 12): P
   text,
   max,
 });
-/** An orange chip of a word that moves with `motion`. */
+/** A chip of a word that moves with `motion`: orange, but the answer in the accent. */
 const chip = (x: number, y: number, text: string, motion: Motion): Pill => ({
   ...pill(x, y, text, NEO_CHIP),
-  chip: true,
+  chip: motion === "answer" ? "accent" : "travel",
   motion,
 });
 /** A card with a call or code in its middle. */

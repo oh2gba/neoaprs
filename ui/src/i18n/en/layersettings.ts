@@ -8,8 +8,9 @@ export const layersettings = {
   "layers.settings.aircraft_tip2": "Aircraft show on the map when Aircraft is ticked in the Layers box.",
   "layers.settings.ships_tip_label": "About ships",
   "layers.settings.ships_tip1":
-    "Fintraffic covers the waters of Finland and is listed only where your map reaches them. Or use a receiver of your own.",
-  "layers.settings.ships_tip2": "Ships show on the map when Ships is ticked in the Layers box.",
+    "Open Waters brings ships from the coasts of many countries. Fintraffic covers Finland, listed where your map reaches it.",
+  "layers.settings.ships_tip2":
+    "Or use a receiver of your own. Ships show on the map when Ships is ticked in the Layers box.",
   "layers.receiver.own": "My own receiver",
   "layers.receiver.address": "Receiver's address",
   "layers.receiver.empty": "This computer",
@@ -25,7 +26,6 @@ export const layersettings = {
   "layers.receiver.state.receiving": "receiving",
   "layers.receiver.state.no_answer": "no answer",
   "layers.receiver.line.looking": "Looking for the receiver",
-  "layers.receiver.line.no_answer": "No answer from the receiver",
   "layers.receiver.state.no_ais": "no AIS",
   "layers.receiver.line.no_ais": "Connected, but no AIS comes from it",
   "layers.receiver.line.aircraft": {

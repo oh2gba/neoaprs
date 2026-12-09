@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hzOfMhz, mhzText, radioDial } from "@/lib/dial";
+import { exactMhzText, hzOfMhz, mhzText, radioDial } from "@/lib/dial";
 import { pageRadio } from "@/lib/radios";
 import type { RadioRow, RigRow } from "@/protocol/protocol";
 import { frequenciesState, hfRow, radioRow, rigRow } from "@/test/fixtures";
@@ -22,6 +22,12 @@ describe("a radio's dial in MHz", () => {
       "14.11",
       "15",
     ]);
+  });
+
+  it("is written to the Hz where a frequency must not become another: three places at least, more where the Hz need them", () => {
+    expect([14_105_000, 7_047_500, 3_585_100, 7_040_000, 144_800_000, 7_047_512].map((hz) => exactMhzText(hz))).toEqual(
+      ["14.105", "7.0475", "3.5851", "7.040", "144.800", "7.047512"],
+    );
   });
 
   it("is read from a typed number with a point or a comma and up to six decimals, and judged by nothing but its form", () => {

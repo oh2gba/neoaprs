@@ -9,8 +9,9 @@ export const layersettings: Readonly<Record<keyof typeof en, Message>> = {
   "layers.settings.aircraft_tip2": "As aeronaves aparecem no mapa quando Aeronaves está marcado na caixa Camadas.",
   "layers.settings.ships_tip_label": "Sobre os navios",
   "layers.settings.ships_tip1":
-    "A Fintraffic cobre as águas da Finlândia e só aparece onde seu mapa chega a elas. Ou use um receptor seu.",
-  "layers.settings.ships_tip2": "Os navios aparecem no mapa quando Navios está marcado na caixa Camadas.",
+    "O Open Waters traz navios das costas de muitos países. A Fintraffic cobre a Finlândia, só onde seu mapa chega a ela.",
+  "layers.settings.ships_tip2":
+    "Ou use um receptor seu. Os navios aparecem no mapa quando Navios está marcado na caixa Camadas.",
   "layers.receiver.own": "Meu próprio receptor",
   "layers.receiver.address": "Endereço do receptor",
   "layers.receiver.empty": "Este computador",
@@ -26,7 +27,6 @@ export const layersettings: Readonly<Record<keyof typeof en, Message>> = {
   "layers.receiver.state.receiving": "recebendo",
   "layers.receiver.state.no_answer": "sem resposta",
   "layers.receiver.line.looking": "Procurando o receptor",
-  "layers.receiver.line.no_answer": "Sem resposta do receptor",
   "layers.receiver.state.no_ais": "sem AIS",
   "layers.receiver.line.no_ais": "Conectado, mas não chega AIS",
   "layers.receiver.line.aircraft": {

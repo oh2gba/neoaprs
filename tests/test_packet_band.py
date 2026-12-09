@@ -41,7 +41,7 @@ async def test_a_radio_of_0_42_2_with_the_tick_on_hf_stays_on_hf_and_one_without
 
 
 def test_a_tnc_added_on_hf_is_slowed_and_one_added_on_vhf_uhf_stores_nothing() -> None:
-    hf, vhf = new_radio(DEFAULTS, "kiss", on_hf=True), new_radio(DEFAULTS, "kiss")
+    hf, vhf = new_radio(DEFAULTS, "kiss", slowed=True), new_radio(DEFAULTS, "kiss")
     assert (dict(hf.settings), hf.slowed, hf.rtype.limits) == ({"on_hf": "true"}, True, SLOW_PACKET_LIMITS)
     assert (dict(vhf.settings), vhf.slowed) == ({}, False)
 
@@ -49,7 +49,7 @@ def test_a_tnc_added_on_hf_is_slowed_and_one_added_on_vhf_uhf_stores_nothing() -
 @pytest.mark.parametrize("type", ["direwolf", "direwolf-300", "tnc-text", "mercury", "lora-tcp", "dummy"])
 def test_a_type_without_the_choice_of_band_is_never_added_on_hf(type: str) -> None:
     with pytest.raises(RadioError, match=f"the type {type} does not run on HF") as refused:
-        new_radio(DEFAULTS, type, on_hf=True)
+        new_radio(DEFAULTS, type, slowed=True)
     assert refused.value.code == "failed"
 
 

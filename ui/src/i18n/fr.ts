@@ -2764,8 +2764,9 @@ export const fr: Catalogue = {
   "layers.settings.aircraft_tip2": "Les avions s'affichent sur la carte quand Avions est coché dans la boîte Couches.",
   "layers.settings.ships_tip_label": "À propos des navires",
   "layers.settings.ships_tip1":
-    "Fintraffic couvre les eaux de la Finlande et n'est proposé que là où votre carte les atteint. Ou utilisez un récepteur à vous.",
-  "layers.settings.ships_tip2": "Les navires s'affichent sur la carte quand Navires est coché dans la boîte Couches.",
+    "Open Waters apporte les navires des côtes de nombreux pays. Fintraffic couvre la Finlande, là où votre carte l'atteint.",
+  "layers.settings.ships_tip2":
+    "Ou utilisez un récepteur à vous. Les navires s'affichent sur la carte quand Navires est coché dans la boîte Couches.",
   "layers.receiver.own": "Mon propre récepteur",
   "layers.receiver.address": "Adresse du récepteur",
   "layers.receiver.empty": "Cet ordinateur",
@@ -2781,7 +2782,6 @@ export const fr: Catalogue = {
   "layers.receiver.state.receiving": "réception",
   "layers.receiver.state.no_answer": "pas de réponse",
   "layers.receiver.line.looking": "Recherche du récepteur",
-  "layers.receiver.line.no_answer": "Pas de réponse du récepteur",
   "layers.receiver.state.no_ais": "pas d'AIS",
   "layers.receiver.line.no_ais": "Connecté, mais aucun AIS n'en vient",
   "layers.receiver.line.aircraft": {

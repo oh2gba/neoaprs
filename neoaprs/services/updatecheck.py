@@ -149,7 +149,10 @@ class UpdateCheck:
             self.updated_from = self._older(await self._memory.setting(UPDATED_FROM) or "")
             return
         self.updated_from = self._older(ran)
-        await self._memory.put_settings({RAN_VERSION: self.version, UPDATED_FROM: self.updated_from})
+        noted = {RAN_VERSION: self.version}
+        if self.updated_from or await self._memory.setting(UPDATED_FROM):
+            noted[UPDATED_FROM] = self.updated_from  # no row while there is none
+        await self._memory.put_settings(noted)
         if self.updated_from:
             log.info("NeoAPRS %s runs, updated from %s", self.version, self.updated_from)
 

@@ -22,6 +22,12 @@ export function mhzText(hz: number, decimals = 3): string {
   return decimals === 0 ? String(whole) : `${whole}.${String(units % scale).padStart(decimals, "0")}`;
 }
 
+/** The dial in MHz to the Hz, never rounded to another frequency: three places at least, more only where the Hz
+ * need them (`14.105`, `7.0475`, `3.5851`). */
+export function exactMhzText(hz: number): string {
+  return mhzText(hz, 6).replace(/0{1,3}$/, "");
+}
+
 /** A number of MHz typed as Other (a point or a comma, at most six decimals) in Hz; null if it is none. */
 export function hzOfMhz(text: string): number | null {
   const found = /^(\d{1,6})(?:[.,](\d{0,6}))?$/.exec(text.trim());

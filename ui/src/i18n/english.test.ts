@@ -45,6 +45,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
     "error.setting.not_keying":
       "rig, rig:rts and rig:dtr are the setting's own values, written so in the settings file",
     "help.update.container.run": "docker run is the name of the command the operator typed",
+    "layers.settings.ships_tip1": "Open Waters is the name of the service, which is not translated",
   },
   de: {
     "symbol.primary.53": "German calls the craft by its English name, Space Shuttle",

@@ -14,10 +14,12 @@ from pathlib import Path
 
 import pytest
 
+from neoaprs import VERSION
 from neoaprs import daemon as entry
 from neoaprs import controller as controller_module
 from neoaprs import migrations as migrations_module
 from neoaprs import selfreplace
+from neoaprs.config import RAN_VERSION
 from neoaprs.controller import Controller
 from neoaprs.daemon import DATABASE_UNUSABLE, _LogFile, _private_data_dir, _take_the_data_folder, main, setup_logging
 from neoaprs.instancelock import LOCK_NAME, InstanceLock
@@ -213,8 +215,8 @@ async def test_a_migration_that_breaks_midway_ends_the_daemon_with_2_and_the_fil
     assert await second.stop() == 0
     db = raw(data / DB_NAME)
     assert db.execute("PRAGMA user_version").fetchone()[0] == NEXT + 1 and db.execute(
-        "SELECT value FROM settings"
-    ).fetchall() == [("OH2GBA",)]
+        "SELECT key, value FROM settings ORDER BY key"
+    ).fetchall() == [("station/call", "OH2GBA"), (RAN_VERSION, VERSION)]
     assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
     db.close()
 

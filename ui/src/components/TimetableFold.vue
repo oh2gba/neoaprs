@@ -12,7 +12,7 @@ import type { Settings } from "@/composables/useSettings";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
-import { mhzText } from "@/lib/dial";
+import { exactMhzText } from "@/lib/dial";
 import { clockZone, zoneText } from "@/lib/format";
 import type { PageRadio } from "@/lib/radios";
 import { boxIds, inputId } from "@/lib/settingsradio";
@@ -72,7 +72,7 @@ function remove(i: number): void {
 function add(): void {
   const hz = props.radio.row.rig?.hz ?? null;
   const last = drafts.value[drafts.value.length - 1];
-  const mhz = hz !== null ? mhzText(hz, 4) : (last?.mhz ?? "");
+  const mhz = hz !== null ? exactMhzText(hz) : (last?.mhz ?? "");
   drafts.value = [...drafts.value, { time: nextTime(drafts.value, now.value, zone.value), mhz }];
   store();
 }
@@ -142,7 +142,7 @@ const fieldId = (part: string, i: number): string => ids(`${inputId(key.value)}-
               left: `${(stretch.from / DAY_MIN) * 100}%`,
               width: `${((stretch.to - stretch.from) / DAY_MIN) * 100}%`,
             }"
-            ><span class="daybar-mhz mono">{{ mhzText(stretch.hz) }}</span></span
+            ><span class="daybar-mhz mono">{{ exactMhzText(stretch.hz) }}</span></span
           >
           <span class="daybar-now" :style="{ left: `${nowAt}%` }"></span>
         </div>
@@ -165,19 +165,20 @@ const fieldId = (part: string, i: number): string => ids(`${inputId(key.value)}-
   padding: 0;
   list-style: none;
 }
+/* the field of MHz gives way on a narrow box, so that a row never widens it */
 .timetable-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 7ch auto minmax(0, 11ch) auto auto;
+  justify-content: start;
   align-items: center;
   gap: 6px;
 }
-.timetable-time {
-  width: 7ch;
-}
-.timetable-mhz {
-  width: 11ch;
+.timetable-row .input {
+  width: 100%;
+  min-width: 0;
 }
 .timetable-row .unit {
-  min-width: 0;
+  white-space: nowrap;
 }
 .timetable-add {
   margin-bottom: 10px;

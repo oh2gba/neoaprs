@@ -111,8 +111,14 @@
   fill: var(--accent);
   stroke: none;
 }
+.explainpic .hp-travel {
+  fill: var(--travel-bg);
+}
 .explainpic text.hp-on-accent {
   fill: var(--accent-text);
+}
+.explainpic text.hp-on-travel {
+  fill: var(--travel-fg);
 }
 .explainpic .hp-glow {
   fill: var(--accent);

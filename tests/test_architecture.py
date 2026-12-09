@@ -1063,6 +1063,16 @@ RADIO_WORDS: dict[str, tuple[int, str, str]] = {
         "W3",
         "radio 1 where the page names none: Find my radio's and a station's path and Radio only (FM_ID, imported and used twice)",
     ),
+    "neoaprs/web/radiohandlers.py": (
+        1,
+        "open",
+        "the band of a radio added, the wire's on_hf (the name of the field of the TNC types that run on either band)",
+    ),
+    "neoaprs/web/radiowire.py": (
+        2,
+        "open",
+        "on_hf of radio_add and radio_change: the page sends the band by the name of the TNC types' own field",
+    ),
     "neoaprs/web/tncwire.py": (
         3,
         "W3",
