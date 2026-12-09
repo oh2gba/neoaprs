@@ -8,6 +8,7 @@ export const layerbox: Readonly<Record<keyof typeof en, Message>> = {
   "layers.box.grid": "Cuadrícula de locators",
   "layers.box.daynight": "Día y noche",
   "layers.box.satellites": "Satélites",
+  "layers.box.fireworks": "Fuegos artificiales",
   "layers.box.heard_on": "Estaciones oídas en",
   "layers.box.internet": "Internet",
   "layers.box.kinds": "Tipos",

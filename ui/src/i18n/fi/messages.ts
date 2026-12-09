@@ -47,15 +47,15 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_what": "Kysymykset ja palaute, jaetaan kehittäjälle",
   "messages.explain.neo.title": "Kuka täällä vastaa",
   "messages.explain.neo.line1":
-    "Rivisi menee neo.oh2gba.eu:hun lokiesi ja asetustesi koosteen kanssa. Siellä lisätään käyttöohje ja lähdekoodi, ja tekoäly vastaa.",
+    "Rivisi menee neo.oh2gba.eu:hun asetustesi, sijaintisi, lokiesi ja hiljattain kuultujen pakettien kanssa. Tekoäly vastaa ohjeen ja koodin avulla.",
   "messages.explain.neo.line2":
     "OH2GBA lukee jokaisen rivin. Kun hän vastaa itse, rivillä on hänen kutsunsa ja Neo on hiljaa.",
   "messages.explain.neo.picture":
-    "Rivisi ja lokikooste kulkevat NeoAPRS:stäsi neo.oh2gba.eu:hun, joka lisää käyttöohjeen ja lähdekoodin; tekoälyn vastaus palaa keskusteluusi.",
+    "Rivisi, asetuksesi ja lokisi kulkevat neo.oh2gba.eu:hun, joka lisää käyttöohjeen ja lähdekoodin; tekoälyn vastaus palaa keskusteluusi.",
   "messages.explain.neo.neoaprs": "Oma NeoAPRS",
   "messages.explain.neo.ai": "Tekoäly",
   "messages.explain.neo.your_line": "Rivisi",
-  "messages.explain.neo.logs": "Lokikooste",
+  "messages.explain.neo.logs": "Lokit",
   "messages.explain.neo.manual": "Käyttöohje",
   "messages.explain.neo.source": "Lähdekoodi",
   "messages.explain.neo.answer": "Vastaus",

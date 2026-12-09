@@ -16,7 +16,8 @@
 // the place, Statistics, Packets, Monitor (cards over the map), and layer toggles (MapLayers). A
 // station with a range (PHG or RNG) has a pale circle under the markers (lib/rangecircles.ts), and
 // picking it fits the map to the circle (useMapFollow). While the beacon is mobile and the GPS has
-// a fix, Follow me keeps the map centred on the fix.
+// a fix, Follow me keeps the map centred on the fix. With Fireworks ticked, a station in view whose
+// packet has just come in gets a short burst (lib/layers/fireworks.ts).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { locale, t } from "@/i18n";
@@ -50,7 +51,9 @@ import ReplayBar from "@/components/ReplayBar.vue";
 import { useMapReplay } from "@/composables/useMapReplay";
 import { hasPosition, type Positioned } from "@/lib/stations";
 import { useMapFilter } from "@/composables/useMapFilter";
+import { useMapLayers } from "@/composables/useMapLayers";
 import { useMapLook } from "@/composables/useMapLook";
+import { FIREWORKS_MAX, Fireworks, freshCalls, inView, lessMotion } from "@/lib/layers/fireworks";
 import { nonMetric } from "@/lib/units";
 import type { StationRow } from "@/protocol/protocol";
 
@@ -128,6 +131,12 @@ const archives = (): Archives => ({
 });
 const look = useMapLook();
 const filter = useMapFilter();
+const layers = useMapLayers();
+// each station's count of packets as last told, so that a packet heard now is told from the rows
+// loaded before
+const heardCounts = new Map<string, number>();
+freshCalls(heardCounts, page.stations.value.values());
+let fireworks: Fireworks | null = null;
 const styleFor = (dark: boolean) => basemapStyle(archives(), dark, glyphsUrl(), look.value);
 
 /** The daemon has other files: ask which, and set the style again if the addresses changed. */
@@ -247,6 +256,17 @@ function syncMarkers(): void {
   hover?.refresh();
 }
 
+/** A burst at each drawn station in view whose packet has just come in, the last FIREWORKS_MAX of them. */
+function burst(): void {
+  const fresh = freshCalls(heardCounts, page.stations.value.values());
+  const [shown, maker] = [map, engine];
+  if (fresh.length === 0 || !shown || !maker || props.replay || !layers.ticked("fireworks") || lessMotion()) return;
+  const rows = fresh.map(stationOf).filter((row): row is Positioned => row !== undefined && isDrawn(row));
+  fireworks ??= new Fireworks((element) => new maker.Marker({ element, anchor: "center" }));
+  for (const row of rows.filter((one) => inView(shown, one.lat, one.lon)).slice(-FIREWORKS_MAX))
+    fireworks.play(shown, row.lat, row.lon);
+}
+
 /**
  * The marker of the guide's place: made when there is one, moved when it changes, removed when it
  * is gone.
@@ -338,6 +358,7 @@ watch(
     syncMarkers();
     drawChangedTracks();
     drawRoute();
+    burst();
   },
 );
 watch([() => props.selected, () => props.others, () => page.aging.value.defaultMin], drawTracks);
@@ -394,6 +415,7 @@ onBeforeUnmount(() => {
   placed.clear();
   pinMarker?.remove();
   pinMarker = null;
+  fireworks?.clear();
   map?.remove();
   map = null;
 });

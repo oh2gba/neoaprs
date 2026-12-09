@@ -46,11 +46,11 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.neo_what": "Preguntas y comentarios, compartidos con el desarrollador",
   "messages.explain.neo.title": "Quién responde aquí",
   "messages.explain.neo.line1":
-    "Tu línea va a neo.oh2gba.eu con un resumen de tus registros y ajustes. Allí se añaden el manual y el código fuente, y una IA responde.",
+    "Tu línea va a neo.oh2gba.eu con tus ajustes y posición, tus registros y los paquetes oídos últimamente. Una IA responde con el manual y el código.",
   "messages.explain.neo.line2":
     "OH2GBA lee cada línea. Cuando responde él mismo, su indicativo va en la línea y Neo calla.",
   "messages.explain.neo.picture":
-    "Tu línea y un resumen de registros van de tu NeoAPRS a neo.oh2gba.eu, que añade el manual y el código; la respuesta de una IA vuelve a tu chat.",
+    "Tu línea, ajustes y registros van de tu NeoAPRS a neo.oh2gba.eu, que añade el manual y el código; la respuesta de una IA vuelve a tu chat.",
   "messages.explain.neo.neoaprs": "Tu NeoAPRS",
   "messages.explain.neo.ai": "IA",
   "messages.explain.neo.your_line": "Tu línea",

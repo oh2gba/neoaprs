@@ -6,6 +6,7 @@ export const layerbox = {
   "layers.box.grid": "Locator grid",
   "layers.box.daynight": "Day and night",
   "layers.box.satellites": "Satellites",
+  "layers.box.fireworks": "Fireworks",
   "layers.box.heard_on": "Stations heard on",
   "layers.box.internet": "Internet",
   "layers.box.kinds": "Kinds",

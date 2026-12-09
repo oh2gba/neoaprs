@@ -197,7 +197,9 @@ export class FakeMarker {
     this.lngLat = at;
     return this;
   }
+  /** On the map, again after a `remove`, as MapLibre's. */
   addTo(): this {
+    this.removed = false;
     return this;
   }
   remove(): void {

@@ -9,6 +9,7 @@ export const layerbox: Record<keyof typeof source, Message> = {
   "layers.box.grid": "Lokaattoriruudukko",
   "layers.box.daynight": "Päivä ja yö",
   "layers.box.satellites": "Satelliitit",
+  "layers.box.fireworks": "Ilotulitus",
   "layers.box.heard_on": "Asemat kuultu taajuudella",
   "layers.box.internet": "Internet",
   "layers.box.kinds": "Tyypit",

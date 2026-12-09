@@ -238,7 +238,7 @@ describe("the pictures of the scenes", () => {
     }
   });
 
-  it("send Neo's package in one loop: four orange chips out, one answer back in the accent, the owner's card lit at the server", async () => {
+  it("send Neo's package in one loop: five orange chips out, one answer back in the accent, the owner's card lit at the server", async () => {
     await info("messages.neo").find("button").trigger("click");
     const svg = dialog()?.querySelector("svg.explainpic") as SVGSVGElement;
     const chips = [...svg.querySelectorAll("rect.hp-chip")].map((rect) => {
@@ -256,7 +256,8 @@ describe("the pictures of the scenes", () => {
       ["Manual", "hp-chip hp-travel hp-motion hp-motion-added", "hp-on-travel"],
       ["Source", "hp-chip hp-travel hp-motion hp-motion-added", "hp-on-travel"],
       ["Your line", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
-      ["Log summary", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
+      ["Settings", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
+      ["Logs", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
       ["The answer", "hp-chip hp-motion hp-motion-answer", "hp-on-accent"],
     ]);
     const css = readFileSync(resolve(__dirname, "../styles/helppictures.css"), "utf8");

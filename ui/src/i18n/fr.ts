@@ -409,11 +409,11 @@ export const fr: Catalogue = {
   "messages.neo_what": "Questions et commentaires, partagés avec le développeur",
   "messages.explain.neo.title": "Qui répond ici",
   "messages.explain.neo.line1":
-    "Votre ligne part vers neo.oh2gba.eu avec un résumé de vos journaux et réglages. Le manuel et le code source y sont ajoutés, et une IA répond.",
+    "Votre ligne part vers neo.oh2gba.eu avec vos réglages et position, vos journaux et les paquets entendus récemment. Une IA répond avec manuel et code.",
   "messages.explain.neo.line2":
     "OH2GBA lit chaque ligne. Quand il répond lui-même, son indicatif figure sur la ligne et Neo se tait.",
   "messages.explain.neo.picture":
-    "Votre ligne et un résumé des journaux vont à neo.oh2gba.eu, qui ajoute le manuel et le code\u00a0; la réponse d'une IA revient dans votre chat.",
+    "Votre ligne, vos réglages et vos journaux vont à neo.oh2gba.eu, qui ajoute le manuel et le code\u00a0; la réponse d'une IA revient dans votre chat.",
   "messages.explain.neo.neoaprs": "Votre NeoAPRS",
   "messages.explain.neo.ai": "IA",
   "messages.explain.neo.your_line": "Votre ligne",
@@ -2694,6 +2694,7 @@ export const fr: Catalogue = {
   "layers.box.grid": "Grille de locators",
   "layers.box.daynight": "Jour et nuit",
   "layers.box.satellites": "Satellites",
+  "layers.box.fireworks": "Feux d'artifice",
   "layers.box.heard_on": "Stations entendues sur",
   "layers.box.internet": "Internet",
   "layers.box.kinds": "Types",

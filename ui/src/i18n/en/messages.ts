@@ -45,15 +45,15 @@ export const messages = {
   "messages.neo_what": "Questions and feedback, shared with the developer",
   "messages.explain.neo.title": "Who answers here",
   "messages.explain.neo.line1":
-    "Your line goes to neo.oh2gba.eu with a summary of your logs and settings. There the manual and the source are added, and an AI answers.",
+    "Your line goes to neo.oh2gba.eu with your settings and position, your logs and the packets heard lately. An AI answers from the manual and source.",
   "messages.explain.neo.line2":
     "OH2GBA reads every line. When he answers himself, his call is on the line and Neo keeps quiet.",
   "messages.explain.neo.picture":
-    "Your line and a log summary go from your NeoAPRS to neo.oh2gba.eu, which adds the manual and the source; an AI's answer comes back to your chat.",
+    "Your line, settings and logs go from your NeoAPRS to neo.oh2gba.eu, which adds the manual and the source; an AI's answer comes back to your chat.",
   "messages.explain.neo.neoaprs": "Your NeoAPRS",
   "messages.explain.neo.ai": "AI",
   "messages.explain.neo.your_line": "Your line",
-  "messages.explain.neo.logs": "Log summary",
+  "messages.explain.neo.logs": "Logs",
   "messages.explain.neo.manual": "Manual",
   "messages.explain.neo.source": "Source",
   "messages.explain.neo.answer": "The answer",

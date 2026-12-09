@@ -18,6 +18,14 @@
 .setup .radiofind {
   grid-template-columns: 6em 1fr;
 }
+/* the Call step: the call keeps a line for its complaint, so the switch under it never moves; the
+   switch's label is as wide as its words, its tick after it */
+.setup .setup-callfield {
+  grid-template-rows: auto minmax(1.3em, auto);
+}
+.setup .field.setup-server {
+  grid-template-columns: auto 1fr;
+}
 /* the Radio step's boxes (the Radio group's, components/SetupRadio.vue) are the Settings tab's
    (settings.css); here a box is never wider than the panel (a fieldset is as wide as its content
    unless told), so six of them on a phone wrap their rows instead of running off the side */

@@ -73,7 +73,7 @@ describe("useSetupGuide: the steps", () => {
     expect(guide.open).toBe(false);
     expect(guide.step).toBe(0);
     // The Radio step has no answers: it is live.
-    expect(guide.fields).toEqual({ call: "", lat: "", lon: "", symbol: "/-" });
+    expect(guide.fields).toEqual({ call: "", lat: "", lon: "", symbol: "/-", server: "true" });
     expect(guide.valid).toEqual([false, false, true, true]);
   });
 

@@ -47,15 +47,15 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_what": "質問とフィードバック（開発者と共有されます）",
   "messages.explain.neo.title": "ここで答えるのは",
   "messages.explain.neo.line1":
-    "あなたの行は、ログと設定の要約と一緒に neo.oh2gba.eu へ送られます。そこでマニュアルとソースが加えられ、AI が答えます。",
+    "あなたの行は、設定と位置、ログ、最近受信したパケットと一緒に neo.oh2gba.eu へ送られます。AI がマニュアルとソースを使って答えます。",
   "messages.explain.neo.line2":
     "OH2GBA はすべての行を読みます。本人が答えるときはその行にコールサインが付き、Neo は答えません。",
   "messages.explain.neo.picture":
-    "あなたの行とログの要約が NeoAPRS から neo.oh2gba.eu へ行き、マニュアルとソースが加わり、AI の答えがチャットに戻ります。",
+    "あなたの行と設定とログが NeoAPRS から neo.oh2gba.eu へ行き、マニュアルとソースが加わり、AI の答えがチャットに戻ります。",
   "messages.explain.neo.neoaprs": "自分の NeoAPRS",
   "messages.explain.neo.ai": "AI",
   "messages.explain.neo.your_line": "あなたの行",
-  "messages.explain.neo.logs": "ログの要約",
+  "messages.explain.neo.logs": "ログ",
   "messages.explain.neo.manual": "マニュアル",
   "messages.explain.neo.source": "ソース",
   "messages.explain.neo.answer": "答え",

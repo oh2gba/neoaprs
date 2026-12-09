@@ -144,7 +144,7 @@
 .explainpic .hp-motion-reads {
   animation-name: neo-reads;
 }
-/* your line and the log summary: at your NeoAPRS, to the server, on to the AI, where they become the answer */
+/* your line, settings and logs: at your NeoAPRS, to the server, on to the AI, where they become the answer */
 @keyframes neo-asked {
   0% {
     opacity: 0;

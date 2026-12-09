@@ -47,15 +47,15 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_what": "Vragen en feedback, gedeeld met de ontwikkelaar",
   "messages.explain.neo.title": "Wie hier antwoordt",
   "messages.explain.neo.line1":
-    "Je regel gaat naar neo.oh2gba.eu met een samenvatting van je logs en instellingen. Daar komen de handleiding en de broncode bij, en een AI antwoordt.",
+    "Je regel gaat naar neo.oh2gba.eu met je instellingen en positie, je logs en de recent gehoorde pakketten. Een AI antwoordt met handleiding en code.",
   "messages.explain.neo.line2":
     "OH2GBA leest elke regel. Antwoordt hij zelf, dan staat zijn roepnaam bij de regel en zwijgt Neo.",
   "messages.explain.neo.picture":
-    "Je regel en een logoverzicht gaan van je NeoAPRS naar neo.oh2gba.eu, dat de handleiding en broncode toevoegt; het antwoord van een AI komt in je chat.",
+    "Je regel, instellingen en logs gaan van je NeoAPRS naar neo.oh2gba.eu, dat handleiding en broncode toevoegt; het antwoord van een AI komt in je chat.",
   "messages.explain.neo.neoaprs": "Je NeoAPRS",
   "messages.explain.neo.ai": "AI",
   "messages.explain.neo.your_line": "Je regel",
-  "messages.explain.neo.logs": "Logoverzicht",
+  "messages.explain.neo.logs": "Logs",
   "messages.explain.neo.manual": "Handleiding",
   "messages.explain.neo.source": "Broncode",
   "messages.explain.neo.answer": "Het antwoord",

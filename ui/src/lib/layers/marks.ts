@@ -6,7 +6,7 @@
 import { AIRCRAFT_SHAPES, type AircraftShape } from "@/lib/layers/aircraftshapes";
 
 export type MarkName =
-  "layers" | "track" | "circle" | "grid" | "daynight" | "satellite" | "hull" | "diamond" | AircraftShape;
+  "layers" | "track" | "circle" | "grid" | "daynight" | "satellite" | "burst" | "hull" | "diamond" | AircraftShape;
 
 export interface Mark {
   /** The path on a 16 by 16 square, pointing north. */
@@ -49,6 +49,12 @@ export const MARKS: Readonly<Record<MarkName, Mark>> = {
     d: "M6 4.5 H10 V11.5 H6 Z M0.5 6 H6 V10 H0.5 Z M10 6 H15.5 V10 H10 Z",
     fill: true,
     token: "--map-satellite",
+  },
+  /** fireworks: a small ring with eight short rays round it */
+  burst: {
+    d: "M8 5.5 A2.5 2.5 0 1 1 7.99 5.5 Z M8 1 V3 M8 13 V15 M1 8 H3 M13 8 H15 M3 3 L4.4 4.4 M11.6 11.6 L13 13 M13 3 L11.6 4.4 M4.4 11.6 L3 13",
+    fill: false,
+    token: "--accent",
   },
   /** a ship: a hull seen from above, its bow ahead */
   hull: {

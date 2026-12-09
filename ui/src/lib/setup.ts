@@ -1,12 +1,14 @@
 // The first-run guide's rules (components/SetupGuide.vue): the steps, the offered symbols,
 // per-field problems as typed, and which settings the answers change. The daemon checks everything
 // again on save; this stops the guide sending what would be refused. The Radio step is live like
-// the Settings Radio group; Finish needs `radioReady`.
+// the Settings Radio group; Finish needs `radioReady`. The Call step also has the switch of the
+// project's server (lib/projectserver.ts), saved at Finish with the answers.
 import { t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 import { normalizeCall } from "@/lib/calls";
 import { callOk, parseNumber, problemOf, symbolProblem } from "@/lib/fieldcheck";
 import { lazyText } from "@/lib/lazytext";
+import { SERVER_KEY } from "@/lib/projectserver";
 import type { PageRadio } from "@/lib/radios";
 import { boxKeys, fieldOfKey } from "@/lib/settingsradio";
 
@@ -49,6 +51,8 @@ export interface SetupFields {
   lon: string;
   /** The table character and the code character: `/-`. */
   symbol: string;
+  /** The switch of the project's server: `true` or `false`. */
+  server: string;
 }
 
 export type FieldName = keyof SetupFields;
@@ -59,6 +63,7 @@ export const STEP_OF: Record<FieldName, number> = {
   lat: 1,
   lon: 1,
   symbol: 2,
+  server: 0,
 };
 
 /**
@@ -71,6 +76,7 @@ export const KEY_OF: Record<string, FieldName> = {
   "station/lon": "lon",
   "station/symbol_table": "symbol",
   "station/symbol_code": "symbol",
+  [SERVER_KEY]: "server",
 };
 
 export const RADIO_STEP = STEP_IDS.indexOf("setup.step.radio");
@@ -142,6 +148,7 @@ export function fieldsFrom(values: Readonly<Record<string, string>>): SetupField
     lat: values["station/lat"] ?? "",
     lon: values["station/lon"] ?? "",
     symbol: `${values["station/symbol_table"] ?? "/"}${values["station/symbol_code"] ?? "-"}`,
+    server: values[SERVER_KEY] ?? "true",
   };
 }
 
@@ -168,9 +175,11 @@ export function setupChanges(f: SetupFields, values: Readonly<Record<string, str
     "station/lon": parseNumber(f.lon) === null ? f.lon.trim() : degreesText(parseNumber(f.lon) ?? 0),
     "station/symbol_table": f.symbol.slice(0, 1),
     "station/symbol_code": f.symbol.slice(1),
+    [SERVER_KEY]: f.server,
   };
   if (isNewStation(values)) wanted["beacon/interval_min"] = NEW_STATION_BEACON_MIN;
-  return Object.fromEntries(Object.entries(wanted).filter(([key, text]) => !sameNumber(text, values[key] ?? "")));
+  const held: Readonly<Record<string, string>> = { [SERVER_KEY]: "true", ...values };
+  return Object.fromEntries(Object.entries(wanted).filter(([key, text]) => !sameNumber(text, held[key] ?? "")));
 }
 
 /**

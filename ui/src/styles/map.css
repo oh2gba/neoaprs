@@ -238,6 +238,42 @@
     box-shadow: 0 0 0 2px var(--map-plate);
   }
 }
+/* Fireworks (lib/layers/fireworks.ts): a ring in the accent with the map's halo, centred on the
+   station, widening and fading in 0.9 s; nothing to point at, nothing where less motion is asked */
+.firework {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.firework-ring {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px var(--map-halo),
+    inset 0 0 0 1px var(--map-halo);
+  opacity: 0;
+  animation: firework 0.9s ease-out;
+}
+@keyframes firework {
+  from {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .firework {
+    display: none;
+  }
+}
 /* Follow me: the top right of the map, in the free band over the station cards */
 .followme {
   position: absolute;

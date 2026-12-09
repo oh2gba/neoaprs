@@ -411,15 +411,15 @@ export const de: Catalogue = {
   "messages.neo_what": "Fragen und Feedback, der Entwickler liest mit",
   "messages.explain.neo.title": "Wer hier antwortet",
   "messages.explain.neo.line1":
-    "Deine Zeile geht mit einem Auszug deiner Logs und Einstellungen an neo.oh2gba.eu. Dort kommen Handbuch und Quellcode dazu, und eine KI antwortet.",
+    "Deine Zeile geht mit Einstellungen, Standort, Logs und zuletzt gehörten Paketen an neo.oh2gba.eu. Eine KI antwortet mit Handbuch und Quellcode.",
   "messages.explain.neo.line2":
     "OH2GBA liest jede Zeile. Antwortet er selbst, steht sein Rufzeichen an der Zeile und Neo schweigt.",
   "messages.explain.neo.picture":
-    "Deine Zeile und ein Log-Auszug gehen an neo.oh2gba.eu, dort kommen Handbuch und Quellcode dazu; die Antwort einer KI kommt in deinen Chat zurück.",
+    "Deine Zeile, Einstellungen und Logs gehen an neo.oh2gba.eu, dort kommen Handbuch und Quellcode dazu; die Antwort einer KI kommt in deinen Chat.",
   "messages.explain.neo.neoaprs": "Dein NeoAPRS",
   "messages.explain.neo.ai": "KI",
   "messages.explain.neo.your_line": "Deine Zeile",
-  "messages.explain.neo.logs": "Log-Auszug",
+  "messages.explain.neo.logs": "Logs",
   "messages.explain.neo.manual": "Handbuch",
   "messages.explain.neo.source": "Quellcode",
   "messages.explain.neo.answer": "Die Antwort",
@@ -1192,6 +1192,7 @@ export const de: Catalogue = {
   "layers.box.grid": "Locator-Raster",
   "layers.box.daynight": "Tag und Nacht",
   "layers.box.satellites": "Satelliten",
+  "layers.box.fireworks": "Feuerwerk",
   "layers.box.heard_on": "Stationen gehört auf",
   "layers.box.internet": "Internet",
   "layers.box.kinds": "Arten",

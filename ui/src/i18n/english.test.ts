@@ -61,7 +61,7 @@ const ALLOWED: Record<string, Record<string, string>> = {
 
 /** One word a text of a language says as the English does, because the language says it so too (a loan or a cognate), by language: a new such word is looked at before it is let in. */
 const SAME_WORD: Record<string, string> = {
-  de: `flrig chat doppler downlink elevation uplink app bits bulletin bulletins bus code details digipeater eyeball feedback filter gateway gateways hotel igates item jogger km laptop locator mac monitor name
+  de: `flrig chat doppler downlink elevation uplink app bits bulletin bulletins bus code details digipeater eyeball feedback filter gateway gateways hotel igates item jogger km laptop locator logs mac monitor name
   normal omni pause port ports position radius rate restaurant rover signal skywarn station status symbol tanker terminal test tests text tornado update wind yacht ack chats ping link via fill-in`,
   es: "manual flrig chat doppler downlink uplink bits digipeater digipeaters dir hospital hotel igates jeep km locator mac monitor normal omni radio radios rover skywarn terminal tornado ack beta chats ping control fill-in",
   fi: "flrig chat doppler km mac omni radio rover skywarn tornado ack beta ping",
@@ -71,9 +71,9 @@ const SAME_WORD: Record<string, string> = {
   it: "flrig chat doppler downlink uplink ack antenna app area beacon digipeater dir email feedback fix gateway item km locator mac monitor omni radio rover satellite simplex skywarn stop tornado via yacht beta ping link fill-in",
   ja: "flrig km mac skywarn ack fill-in",
   nl: `flrig chat doppler downlink uplink mode ack ambulance app bits bulletin bulletins bus code details digipeater digipeaters direct eyeball feedback filter fix gateway gateways help hops hotel igates in item items
-  jeep km laptop locator mac monitor node object omni radio restaurant route rover school simplex skywarn spectrum station stations status storm tanker terminal test tests third-party timer
+  jeep km laptop locator logs mac monitor node object omni radio restaurant route rover school simplex skywarn spectrum station stations status storm tanker terminal test tests third-party timer
   tornado type update via violet wind chats ping link contrast fill-in wide packets`,
-  "pt-BR": `manual flrig chat doppler downlink uplink altitude beacon beacons bits digipeater digipeaters dir eyeball feedback gateway gateways hospital hotel igates item km latitude locator longitude mac monitor
+  "pt-BR": `manual flrig chat doppler downlink uplink altitude beacon beacons bits digipeater digipeaters dir eyeball feedback gateway gateways hospital hotel igates item km latitude locator logs longitude mac monitor
   normal omni rover simplex skywarn status terminal tornado van via ack beta chats ping link fill-in`,
 };
 

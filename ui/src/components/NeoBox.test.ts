@@ -157,7 +157,7 @@ describe("NeoBox", () => {
     expect(shown.querySelector("h2, h3")?.textContent).toBe("Who answers here");
     expect(shown.querySelector("svg.explainpic")?.getAttribute("data-scene")).toBe("messages.neo");
     expect([...shown.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
-      "Your line goes to neo.oh2gba.eu with a summary of your logs and settings. There the manual and the source are added, and an AI answers.",
+      "Your line goes to neo.oh2gba.eu with your settings and position, your logs and the packets heard lately. An AI answers from the manual and source.",
       "OH2GBA reads every line. When he answers himself, his call is on the line and Neo keeps quiet.",
     ]);
     wrapper.unmount();

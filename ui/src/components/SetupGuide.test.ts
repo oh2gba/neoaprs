@@ -304,6 +304,54 @@ describe("SetupGuide: the call", () => {
   });
 });
 
+describe("SetupGuide: the switch of the project's server", () => {
+  const tick = (wrapper: VueWrapper) => wrapper.find<HTMLInputElement>("#setup-server");
+
+  it("is a tick under the call, with the Settings tab's words, on by default, and no line under it", () => {
+    const { wrapper } = make();
+    const fields = wrapper.findAll(".setup-body .field");
+    expect(fields.map((f) => f.find("input").attributes("id"))).toEqual(["setup-call", "setup-server"]);
+    expect(wrapper.find("label[for='setup-server']").text()).toBe("Connect to the NeoAPRS server");
+    expect(tick(wrapper).attributes("type")).toBe("checkbox");
+    expect(tick(wrapper).element.checked).toBe(true);
+    expect(fields[1]?.find(".field-error").exists()).toBe(false);
+  });
+
+  it("stays put while the call is typed: the call keeps the line of its complaint", async () => {
+    const { wrapper, type } = make();
+    expect(wrapper.find(".setup-body .field").classes()).toContain("setup-callfield");
+    expect(css("setup.css")).toMatch(
+      /\.setup \.setup-callfield\s*\{\s*grid-template-rows:\s*auto minmax\(1\.3em, auto\);/,
+    );
+    await type("setup-call", "n0call");
+    expect(wrapper.findAll(".setup-body .field")[0]?.find(".field-error").exists()).toBe(true);
+  });
+
+  it("unticked, is saved off with the answers at Finish, and not before", async () => {
+    const { wrapper, sent, stand, next } = make();
+    await tick(wrapper).setValue(false);
+    expect(sent.filter((c) => c.cmd === "set_config")).toEqual([]);
+    await stand(3);
+    await next();
+    expect(sent.filter((c) => c.cmd !== "list_ports")).toEqual([
+      PLACE,
+      { cmd: "set_config", values: { ...FINISH.values, "update/server": "false" } },
+    ]);
+  });
+
+  it("shows a station whose switch is off as unticked, and ticked again sends it on", async () => {
+    const { wrapper, sent, stand, next } = make({ config: fresh({ "update/server": "false" }) });
+    expect(tick(wrapper).element.checked).toBe(false);
+    await tick(wrapper).setValue(true);
+    await stand(3);
+    await next();
+    expect(sent.filter((c) => c.cmd === "set_config").at(-1)).toEqual({
+      cmd: "set_config",
+      values: { ...FINISH.values, "update/server": "true" },
+    });
+  });
+});
+
 describe("SetupGuide: the SSID of the call", () => {
   it("is a dropdown beside the call, with the (i) of the row; the call field takes the call without a dash", async () => {
     const { wrapper, type, guide } = make();

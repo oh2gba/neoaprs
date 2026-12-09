@@ -229,12 +229,14 @@ describe("the radio step", () => {
 });
 
 describe("what the guide starts with", () => {
-  it("is the daemon's settings: the call, the place and the symbol (the radios have no answers: the Radio step is live)", () => {
+  it("is the daemon's settings: the call, the place, the symbol and the switch of the project's server (the radios have no answers: the Radio step is live)", () => {
     const f = fieldsFrom(
       configValues({ "serial/baud": "9600", "station/symbol_table": "\\", "station/symbol_code": "k" }).values,
     );
-    expect(f).toEqual({ call: "OH2GBA", lat: "60.17", lon: "24.94", symbol: "\\k" });
+    expect(f).toEqual({ call: "OH2GBA", lat: "60.17", lon: "24.94", symbol: "\\k", server: "true" });
     expect(fieldsFrom({}).symbol).toBe("/-");
+    expect(fieldsFrom({}).server).toBe("true");
+    expect(fieldsFrom({ "update/server": "false" }).server).toBe("false");
   });
 });
 
@@ -273,6 +275,16 @@ describe("setupChanges", () => {
       "station/symbol_code": ">",
       "beacon/interval_min": "30",
     });
+  });
+
+  it("has the switch of the project's server only when the answer differs from it, on where the daemon has not said", () => {
+    expect(setupChanges(answered({ server: "false" }), fresh())["update/server"]).toBe("false");
+    expect(setupChanges(answered({ server: "true" }), { ...fresh(), "update/server": "false" })["update/server"]).toBe(
+      "true",
+    );
+    const { ["update/server"]: _, ...unsaid } = fresh();
+    expect(setupChanges(answered({ server: "true" }), unsaid)["update/server"]).toBeUndefined();
+    expect(setupChanges(answered({ server: "false" }), unsaid)["update/server"]).toBe("false");
   });
 
   it("is nothing when the answers are what the daemon has, however a number is written", () => {

@@ -47,15 +47,15 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_what": "Perguntas e feedback, compartilhados com o desenvolvedor",
   "messages.explain.neo.title": "Quem responde aqui",
   "messages.explain.neo.line1":
-    "Sua linha vai para neo.oh2gba.eu com um resumo dos seus logs e configurações. Lá entram o manual e o código-fonte, e uma IA responde.",
+    "Sua linha vai para neo.oh2gba.eu com seus ajustes e posição, seus logs e os pacotes ouvidos recentemente. Uma IA responde com o manual e o código.",
   "messages.explain.neo.line2":
     "OH2GBA lê cada linha. Quando ele mesmo responde, o indicativo dele aparece na linha e o Neo fica quieto.",
   "messages.explain.neo.picture":
-    "Sua linha e um resumo dos logs vão do seu NeoAPRS para neo.oh2gba.eu, que junta o manual e o código; a resposta de uma IA volta para o seu chat.",
+    "Sua linha, ajustes e logs vão do seu NeoAPRS para neo.oh2gba.eu, que junta o manual e o código; a resposta de uma IA volta para o seu chat.",
   "messages.explain.neo.neoaprs": "Seu NeoAPRS",
   "messages.explain.neo.ai": "IA",
   "messages.explain.neo.your_line": "Sua linha",
-  "messages.explain.neo.logs": "Resumo de logs",
+  "messages.explain.neo.logs": "Logs",
   "messages.explain.neo.manual": "Manual",
   "messages.explain.neo.source": "Código-fonte",
   "messages.explain.neo.answer": "A resposta",
