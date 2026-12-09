@@ -256,8 +256,8 @@ export function typeText(key: string): string {
 }
 
 /**
- * The name of a type in a list of types (`value` as typeValue makes it): a Packet type by its own name with its
- * band after it ("KISS TNC (HF)"), as its heading says Packet.
+ * The name of a type in a list of types (`value` as typeValue makes it): a Packet type by its own name, as its heading says
+ * Packet, and a TNC, which runs on either band, with its band after it ("KISS TNC (HF)").
  */
 export function bandTypeText(value: string): string {
   const { type: key, onHf } = chosenType(value);
@@ -265,6 +265,7 @@ export function bandTypeText(value: string): string {
   if (type === undefined || type.kind !== "fm" || type.dummy) return typeText(key);
   const band = type.band !== "" ? type.band : onHf === true ? "hf" : "vhf_uhf";
   const own = ownName(type);
+  if (own !== null && !takesBand(type)) return capitalFirst(own);
   return own === null ? typeText(key) : t("radio.listed_band", { type: capitalFirst(own), band: t(BAND_WORDS[band]) });
 }
 

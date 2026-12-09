@@ -631,8 +631,8 @@ describe("the radios' own settings in the form", () => {
     ).toEqual([
       "KISS TNC (HF)",
       "KISS TNC (VHF/UHF)",
-      "Sound card, 1200 (VHF/UHF)",
-      "Sound card, 300 (HF)",
+      "Sound card, 1200",
+      "Sound card, 300",
       "Mercury, sound card",
       "Dummy packet radio",
     ]);

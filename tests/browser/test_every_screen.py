@@ -308,7 +308,7 @@ def test_a_radios_damaged_frames_and_a_wide_digipeaters_card_hold_together(
     assert "12" in said, said
     assert kind == listed and kind != "", (kind, listed)
     if language == "en":
-        assert (said, kind) == ("12 damaged frames", "Wide digipeater")
+        assert (said, kind) == ("12 damaged frames", "Wide-area digipeater")
     assert not found, f"{language} at {width} px:\n  " + "\n  ".join(found[:40])
 
 

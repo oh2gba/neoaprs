@@ -127,6 +127,8 @@ async def test_the_daemon_asks_its_page_and_tells_a_page_of_the_browser_the_newe
         "NEOAPRS_CHAT_URL",
         "NEOAPRS_FREQUENCIES_URL",
         "NEOAPRS_SATELLITES_URL",
+        "NEOAPRS_SKEDS_URL",
+        "NEOAPRS_NEO_URL",
     ):
         monkeypatch.setenv(asks_the_server_too, fake.url)  # the switch turns these on too: none goes past this machine
     e = Env(tmp_path, web=True, settings={"update/url": fake.url})
@@ -247,6 +249,8 @@ async def test_the_page_asks_the_daemon_what_is_new_and_gets_the_sections(
         "NEOAPRS_CHAT_URL",
         "NEOAPRS_FREQUENCIES_URL",
         "NEOAPRS_SATELLITES_URL",
+        "NEOAPRS_SKEDS_URL",
+        "NEOAPRS_NEO_URL",
     ):
         monkeypatch.setenv(asks_the_server_too, fake.url)  # the switch turns these on too: none goes past this machine
     e = Env(tmp_path, web=True, settings={"update/url": fake.url})

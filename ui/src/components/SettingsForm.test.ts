@@ -645,19 +645,19 @@ describe("SettingsForm", () => {
         [
           "Packet, VHF/UHF",
           [
-            "Sound card, 1200 (VHF/UHF)",
+            "Sound card, 1200",
             "KISS TNC (VHF/UHF)",
             "TM-D710, TH-D72 (VHF/UHF)",
             "TH-D7, TM-D700, TNC-2 (VHF/UHF)",
             "Kantronics KPC-3+ (VHF/UHF)",
             "Direwolf (VHF/UHF)",
-            "Yaesu FTM, receive only (VHF/UHF)",
+            "Yaesu FTM, receive only",
           ],
         ],
         [
           "Packet, HF",
           [
-            "Sound card, 300 (HF)",
+            "Sound card, 300",
             "KISS TNC (HF)",
             "TM-D710, TH-D72 (HF)",
             "TH-D7, TM-D700, TNC-2 (HF)",
