@@ -690,6 +690,44 @@ def test_the_owners_lines_are_marked_as_his_for_claude_before_the_line_and_after
     assert "Person: Owner (OH2GBA)" not in so_far
 
 
+def test_neo_keeps_out_of_a_chat_the_owner_is_in_until_he_closes_it_or_a_day_has_passed(server: Server) -> None:
+    ident, other = install_id(), install_id()
+    for one in (ident, other):
+        server.seen(one)
+    server.claude(claude_says("question", "Open Settings."))
+    assert server.say(ident, "How do I set my call?")[0] == 200
+    assert len(server.answered(ident, 2)["lines"]) == 2
+    outbox = server.store / "outbox"
+    outbox.mkdir(parents=True)
+    (outbox / f"{digest(ident)}.1733480000.OH2GBA.txt").write_text("John here. Which radio is it?")
+    server.tick()
+    server.answered(ident, 3)
+    asked = len(server.requests())
+
+    assert server.say(ident, "An FTX-1.")[0] == 200
+    lines = server.answered(ident, 4)["lines"]
+    assert [line["from"] for line in lines] == ["user", "neo", "neo", "user"], "no line of Neo after the person's"
+    assert lines[-1]["state"] == "done"
+    assert len(server.requests()) == asked, "Claude was not asked"
+    assert server.listed()[-1]["kind"] == "quiet"
+    assert "(nothing: the owner is in this chat)" in server.mails()[-1]["body"]
+
+    assert server.say(other)[0] == 200
+    assert server.answered(other, 2)["lines"][-1]["from"] == "neo", "another chat is answered as ever"
+
+    mark = server.store / "quiet" / digest(ident)
+    mark.unlink()  # the status page does so when the ticket is closed
+    assert server.say(ident, "And the path?")[0] == 200
+    assert server.answered(ident, 6)["lines"][-1]["from"] == "neo"
+
+    mark.touch()
+    long_ago = time.time() - 86400 - 60
+    os.utime(mark, (long_ago, long_ago))
+    assert server.say(ident, "Thanks.")[0] == 200
+    assert server.answered(ident, 8)["lines"][-1]["from"] == "neo"
+    assert not mark.exists()
+
+
 def test_our_line_stays_in_the_outbox_while_its_chat_cannot_be_written(server: Server) -> None:
     ident = install_id()
     outbox = server.store / "outbox"

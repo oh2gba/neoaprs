@@ -61,6 +61,7 @@ const MAX_LIST_BYTES   = 20 * 1024 * 1024;   // past it the older half of list.j
 const MAX_CHAT_LINES   = 200;      // lines a chat file keeps
 const MAX_HISTORY      = 10;       // lines of the chat so far that go with a question
 const MAX_ASKED_LOGS   = 16384;    // bytes of the logs that go with a question: the newest
+const QUIET_SEC        = 86400;    // Neo keeps out of a chat this long after the owner's last line there
 const DAY_CALLS        = 300;      // calls to Claude a UTC day in all
 const MONTH_CALLS      = 3000;     // calls to Claude a UTC month in all
 const ANSWERS_A_DAY    = 12;       // answers from Claude to one installation a UTC day
@@ -579,16 +580,49 @@ function neo_work(): void
         [$path, $item] = $next;
         $tries = (is_int($item['tries'] ?? null) ? $item['tries'] : 0) + 1;
         neo_write_whole($path, json_encode(['tries' => $tries] + $item));
-        $lock = neo_lock($dir);
-        neo_chat_write($item['hash'], neo_with_state(neo_chat($item['hash']), $item['line'], 'working'));
-        flock($lock, LOCK_UN);
-        $answer = $tries > MAX_TRIES ? ['why' => "$tries runs did not finish it"] : neo_ask($dir, $item, $started);
-        neo_finish($dir, $path, $item, $answer);
+        if (neo_quiet($dir, $item['hash'], $started)) {
+            neo_pass($dir, $path, $item);
+        } else {
+            $lock = neo_lock($dir);
+            neo_chat_write($item['hash'], neo_with_state(neo_chat($item['hash']), $item['line'], 'working'));
+            flock($lock, LOCK_UN);
+            $answer = $tries > MAX_TRIES ? ['why' => "$tries runs did not finish it"] : neo_ask($dir, $item, $started);
+            neo_finish($dir, $path, $item, $answer);
+        }
     }
     $more = neo_next_item($dir) !== null;
     flock($worker, LOCK_UN);
     fclose($worker);
     if ($more) neo_kick();
+}
+
+/**
+ * Whether Neo keeps out of a chat: the owner wrote there in the last QUIET_SEC (the mark quiet/<hash>, set by
+ * neo_outbox) and has not closed the ticket since (the status page removes the mark).
+ */
+function neo_quiet(string $dir, string $hash, int $now): bool
+{
+    $mark = "$dir/quiet/$hash";
+    clearstatcache(true, $mark);
+    $at = @filemtime($mark);
+    if ($at === false) return false;
+    if ($at > $now - QUIET_SEC) return true;
+    @unlink($mark);
+    return false;
+}
+
+/** A line in a chat the owner is in: taken, listed and mailed, with no answer of Neo; the item leaves the queue. */
+function neo_pass(string $dir, string $path, array $item): void
+{
+    $lock = neo_lock($dir);
+    $written = neo_chat_write($item['hash'], neo_with_state(neo_chat($item['hash']), $item['line'], 'done'));
+    flock($lock, LOCK_UN);
+    if (!$written) {
+        neo_log('neo', 'the chat ' . substr($item['hash'], 0, 8) . ' could not be written; the line stays in the queue');
+        return;
+    }
+    @unlink($path);
+    neo_record($dir, $item, 'quiet', '', time());
 }
 
 /** Put the answer into the chat, the list and a mail; the item leaves the queue. */
@@ -621,7 +655,7 @@ function neo_record(string $dir, array $item, string $kind, string $reply, int $
     $short = substr($item['hash'], 0, 8);
     $body = "Installation $short (" . $item['hash'] . ")\nNeoAPRS " . (string) $item['version'] . ' on ' . (string) $item['platform'] . ', page in ' . (string) $item['lang'] . "\n"
         . 'Bundle: ' . ((string) ($item['bundle'] ?? '') ?: 'none') . "\n\n"
-        . "The line:\n" . (string) $item['text'] . "\n\nWhat Neo replied:\n" . $reply . "\n\n"
+        . "The line:\n" . (string) $item['text'] . "\n\nWhat Neo replied:\n" . ($reply !== '' ? $reply : '(nothing: the owner is in this chat)') . "\n\n"
         . 'To reply in the chat: server/neo.sh reply ' . $item['hash'] . " \"text\"\n";
     if (!neo_mail_allowed($dir, $now)) {
         neo_log('neo', "the mail of a line of $short was not sent: " . MAILS_AN_HOUR . ' mails in the last hour');
@@ -669,6 +703,7 @@ function neo_outbox(string $dir, int $now): void
                 continue;
             }
             neo_list($dir, ['at' => neo_iso($now), 'hash' => $hash, 'kind' => 'ours', 'reply' => $text] + ($by !== '' ? ['by' => $by] : []));
+            if (is_dir("$dir/quiet") || @mkdir("$dir/quiet", 0700)) @touch("$dir/quiet/$hash", $now);
         }
         @unlink($path);
     }
