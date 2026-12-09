@@ -79,6 +79,7 @@ class Server:
         self.answer: tuple[int, dict[str, Any]] | None = None
         self.registrar = FakeRegistrar()
         self.refuse_key = False
+        self.young = False
 
     async def fetch(
         self, url: str, version: str, platform: str, etag: str, modified: str, most: int, headers: dict[str, str]
@@ -88,7 +89,9 @@ class Server:
         if self.down:
             return None
         if self.refuse_key:
-            return Fresh(403)
+            return Fresh(403, json.dumps({"ok": False, "reason": "key"}).encode())
+        if self.young:
+            return Fresh(403, json.dumps({"ok": False, "reason": "young"}).encode())
         if self.chat is None:
             return Fresh(404)
         body = json.dumps(self.chat).encode()
@@ -290,13 +293,66 @@ async def test_an_installation_that_never_wrote_reads_nothing_until_the_update_c
     assert kept.rows[NEO_KEY] == key and server.headers[-1]["X-NeoAPRS-Chat"] == key, "after a restart the same key"
 
 
-async def test_a_chat_the_server_refuses_for_another_key_is_offline_and_its_lines_are_kept_back() -> None:
+async def test_a_chat_kept_for_another_key_is_the_state_key_and_not_asked_again_until_a_restart() -> None:
+    server = Server()
+    kept = Kept({NEO_KEY: KEY})
+    me = Neo(server, memory=kept)
+    await me.service.start()
+    server.refuse_key = True
+    await me.service.poll()
+    assert me.service.state == "key" and not me.service.can_say and me.rows() == []
+    await me.service.poll()
+    assert len(server.fetched) == 1, "read once, not for ever"
+    with pytest.raises(NeoError):
+        await me.service.say("Hello?", "en", {})
+    again = Neo(server, memory=kept)
+    await again.service.start()
+    server.refuse_key = False
+    await again.service.poll()
+    assert again.service.state == "ok" and server.headers[-1]["X-NeoAPRS-Chat"] == KEY, "a restart tries the key again"
+
+
+async def test_a_read_refused_while_the_id_is_young_is_offline_and_read_again() -> None:
+    server = Server()
+    me = Neo(server, memory=Kept({NEO_KEY: KEY}))
+    await me.service.start()
+    server.young = True
+    await me.service.poll()
+    assert me.service.state == "offline" and me.service.can_say
+    server.young = False
+    await me.service.poll()
+    assert me.service.state == "ok" and len(server.fetched) == 2
+
+
+async def test_a_line_the_server_refuses_for_another_key_stays_sent_and_is_not_posted_again() -> None:
     server = Server()
     me = Neo(server, memory=Kept({NEO_KEY: KEY}))
     await me.service.start()
     server.refuse_key = True
+    await me.service.say("Is my chat there?", "en", {})
+    assert me.service.state == "key" and me.rows() == [(-1, "user", "Is my chat there?", "sent")]
+    me.clock.now += RETRY_SEC * 100
+    await me.service.retry()
     await me.service.poll()
-    assert me.service.state == "offline" and me.rows() == []
+    assert len(server.posted) == 1 and server.fetched == []
+
+
+class Refusing(Kept):
+    """A database that takes no write."""
+
+    async def put_settings(self, data: dict[str, str]) -> bool:
+        return False
+
+
+async def test_a_key_the_database_did_not_take_is_never_sent_and_the_line_goes_without_one() -> None:
+    server = Server()
+    kept = Refusing({})
+    me = Neo(server, memory=kept)
+    await me.service.start()
+    await me.service.say("Hello Neo", "en", {})
+    ((_, fields, _),) = server.posted
+    assert "chat" not in fields and kept.rows == {}
+    assert all("X-NeoAPRS-Chat" not in said for said in server.headers), "no read with a key that is not kept"
 
 
 async def test_a_server_that_is_down_leaves_the_line_sent_and_it_is_posted_again_each_minute() -> None:

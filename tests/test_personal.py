@@ -4,6 +4,7 @@ in every member of the support bundle, also in logs an older version wrote."""
 
 import logging
 import sys
+import time
 import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -47,7 +48,7 @@ def test_the_accounts_name_in_a_path_and_the_computers_name_as_a_word_are_hidden
         "/media/<user>/usb/x; Dec 09 <computer> neoaprs[12]: page at http://<computer>:7303/ (shack-pcs stays)"
     )
     assert names.sub("sudo usermod -aG dialout kalle") == "sudo usermod -aG dialout kalle", "a word only when asked"
-    assert names.sub("the radio Shack-PC") == "the radio Shack-PC", "the name as the system writes it"
+    assert names.sub("the radio Shack-PC") == "the radio <computer>", "in any case"
     assert names.sub("sudo usermod -aG dialout kalle", words=True) == "sudo usermod -aG dialout <user>"
 
 
@@ -58,6 +59,42 @@ def test_a_name_that_is_a_call_or_an_ordinary_word_stays() -> None:
     )
     plain = Personal("/", "root", "localhost")
     assert plain.sub("/root/x on localhost by root") == "/root/x on localhost by root"
+
+
+def test_only_this_accounts_own_home_may_hold_a_space_and_a_full_stop_ends_a_home() -> None:
+    names = Personal(r"C:\Users\John Smith", "John Smith", "")
+    assert names.sub(r"Opened C:\Users\bob and then /dev/ttyUSB0 failed") == "Opened ~ and then /dev/ttyUSB0 failed"
+    assert names.sub(r"Saved in C:\Users\John Smith. Done") == "Saved in ~. Done"
+    assert names.sub(r"Saved in C:\Users\John Smith\x.txt.") == r"Saved in ~\x.txt."
+    assert Personal("/home/kalle", "kalle", "").sub("Moved to /home/anna. Then /home/kalle.") == "Moved to ~. Then ~."
+
+
+def test_an_ordinary_word_as_the_accounts_or_the_computers_name_and_a_longer_host_name_stay() -> None:
+    names = Personal("/home/neoaprs", "neoaprs", "aprs")
+    said = 'File "/usr/lib/python3/site-packages/neoaprs/services/neo.py"; https://aprs.fi/ and aprs-is'
+    assert names.sub(said, words=True) == said
+    host = Personal("/home/kalle", "kalle", "shack-pc")
+    assert host.sub("https://shack-pc.example.org/x and /srv/shack-pc/y") == (
+        "https://shack-pc.example.org/x and /srv/shack-pc/y"
+    )
+    assert host.sub("http://shack-pc:7303/ on SHACK-PC.") == "http://<computer>:7303/ on <computer>."
+
+
+def test_the_computers_short_and_long_names_are_both_hidden() -> None:
+    names = Personal("", "", ("SHACK", "shack.lan", "radio-room.example.org"))
+    assert names.sub("SHACK, shack.lan, radio-room and radio-room.example.org") == (
+        "<computer>, <computer>, <computer> and <computer>"
+    )
+
+
+def test_a_home_as_an_address_writes_it_behind_a_share_and_the_accounts_name_in_the_environment_go() -> None:
+    names = Personal("/home/kalle", "kalle", "")
+    assert names.sub("GET /x?dir=%2Fhome%2Fkalle%2Fd&y=1") == "GET /x?dir=~%2Fd&y=1"
+    assert names.sub("GET /x?dir=%2fhome%2fanna") == "GET /x?dir=~"
+    assert names.sub(r"copied to \\NAS\c$\Users\other\x") == r"copied to ~\x"
+    assert names.sub("env: USER=anna LOGNAME=anna USERNAME=Anna HOME=~") == (
+        "env: USER=<user> LOGNAME=<user> USERNAME=<user> HOME=~"
+    )
 
 
 def test_the_daemons_log_is_written_without_them(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -99,3 +136,11 @@ def test_every_member_of_the_bundle_is_written_without_them_also_an_old_log(tmp_
     assert texts["state.json"] == '{"port": "~\\\\x", "host": "<computer>"}\n'
     assert texts["logs/neoaprs.log"].endswith("data in ~\\x\n")
     assert texts["packets.txt"] == "OH2XYZ>APRS:Kalle says hello\n", "a packet's words are the station's own"
+
+
+def test_a_long_run_of_slashes_or_names_takes_no_longer_than_its_length() -> None:
+    names = Personal(r"C:\Users\Kalle Virta", "kalle", "shack-pc")
+    for piece in ("\\", "/", "C:", "%2F", "\\\\h\\c$\\", "USER=", "shack-pc."):
+        began = time.perf_counter()
+        names.sub(piece * 20_000, words=True)
+        assert time.perf_counter() - began < 1.0, piece

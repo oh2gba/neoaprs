@@ -70,9 +70,12 @@ def test_list_tells_for_each_setting_whether_it_is_stored_and_names_the_rows_tha
     )
     assert any(
         line.startswith(INSTALL_ID)
+        and "(set, 32 characters)" in line
         and line.endswith("kept by the daemon (the number of this installation), not a setting")
         for line in lines
     )
+    assert db("get", INSTALL_ID, data=data) == 0
+    assert capsys.readouterr().out == "0123456789abcdef0123456789abcdef\n", "get prints it, for the usage report"
     assert any(
         line.startswith("old/setting") and line.endswith("stored, not a setting of this NeoAPRS") for line in lines
     )

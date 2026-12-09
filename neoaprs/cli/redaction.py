@@ -1,19 +1,20 @@
 """What the log and the support bundle show of a setting's value, and of a network address.
 
-A secret is shown only as `(set, N characters)`. So are the free-text settings that may hold
-one (configtypes.FREE_TEXT_SECRETS), unless they have their default. The bundle names no
-address: each is a tag of its own within the bundle (`device 1`), this computer's `this computer`."""
+A secret is shown only as `(set, N characters)`. So are the free-text settings that may hold one
+(configtypes.FREE_TEXT_SECRETS), unless they have their default, and the installation id, with which a Neo chat could
+be claimed. The bundle names no address: each is a tag of its own within the bundle (`device 1`), this computer's
+`this computer`."""
 
 import ipaddress
 import re
 
-from neoaprs.config import DEFAULTS
+from neoaprs.config import DEFAULTS, INSTALL_ID
 from neoaprs.configtypes import FREE_TEXT_SECRETS as FREE_TEXT_SECRETS, is_secret, redacted
 
 
 def hides(key: str, value: str) -> bool:
     """Return whether the log and the bundle must not show the value."""
-    return is_secret(key) or (key in FREE_TEXT_SECRETS and value != DEFAULTS.to_data()[key])
+    return is_secret(key) or key == INSTALL_ID or (key in FREE_TEXT_SECRETS and value != DEFAULTS.to_data()[key])
 
 
 def shown_value(key: str, value: str) -> str:

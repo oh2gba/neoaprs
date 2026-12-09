@@ -9,6 +9,7 @@
 // lines (`neo.day`) a line of ours says so in the conversation (`full`) until a line is taken again. A line
 // refused because the server takes lines only from approved installations (`registration.needed`) goes back
 // into the box; `registration` is where this installation stands then (null when nothing is in the way).
+// `locked`: the server keeps this chat for an earlier installation's key, and nothing more is read or said.
 import { computed, ref, watch, type Ref } from "vue";
 import type { Toast } from "@/composables/useDaemon";
 import { locale } from "@/i18n";
@@ -48,6 +49,7 @@ export function useNeo(
   const lines = computed<readonly NeoLineRow[]>(() => parts.neoState.value?.lines ?? []);
   const canSay = computed(() => parts.neoState.value?.can_say === true);
   const registration = computed(() => parts.neoState.value?.registration ?? null);
+  const locked = computed(() => parts.neoState.value?.state === "key");
   const draft = ref("");
   let typed = "";
   // the line on its way until the topic has it, the daemon refuses it, or the socket closes
@@ -122,7 +124,7 @@ export function useNeo(
     if (now !== "open") pending.value = null;
   });
 
-  return { lines, canSay, registration, draft, busy, full, unread, say };
+  return { lines, canSay, registration, locked, draft, busy, full, unread, say };
 }
 
 export type NeoModel = ReturnType<typeof useNeo>;

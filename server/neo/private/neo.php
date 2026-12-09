@@ -244,7 +244,13 @@ function neo_private(string $file): string
 /** The chat of a hash as it is served; an empty one when there is none. */
 function neo_chat(string $hash): array
 {
-    $chat = json_decode((string) @file_get_contents(NEO_CHATS . "/$hash.json"), true);
+    return neo_chat_of(@file_get_contents(NEO_CHATS . "/$hash.json"));
+}
+
+/** A chat from the text of its file; an empty one for none. */
+function neo_chat_of(string|false $text): array
+{
+    $chat = json_decode((string) $text, true);
     if (!is_array($chat) || !is_array($chat['lines'] ?? null)) return ['v' => 1, 'lines' => []];
     return ['v' => 1, 'lines' => array_values(array_filter($chat['lines'], 'is_array'))];
 }

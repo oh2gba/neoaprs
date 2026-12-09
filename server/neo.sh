@@ -12,6 +12,8 @@
 #                                   it uses (private/ids/blocked.txt); its Sked lines are taken out at
 #                                   the next refresh
 #   server/neo.sh unblock WHO       take its lines again
+#   server/neo.sh unkey WHO         forget the key of its chat (an installation whose data folder came
+#                                   back from an older backup): the next key that comes is the chat's
 #   server/neo.sh off               Claude is not asked: every line gets the fixed thank-you and waits
 #                                   for us (the file private/neo/off)
 #   server/neo.sh on                Claude answers again
@@ -37,7 +39,7 @@ command="${1:-}"
 [ $# -gt 0 ] && shift
 case "$command" in
   reply) [ $# -eq 2 ] && [ -n "$2" ] || usage "reply needs WHO and a text"; who="$(hash_of "$1")" ;;
-  block|unblock) [ $# -eq 1 ] || usage "$command needs WHO"; who="$(hash_of "$1")" ;;
+  block|unblock|unkey) [ $# -eq 1 ] || usage "$command needs WHO"; who="$(hash_of "$1")" ;;
   list) [ $# -le 1 ] || usage "list takes a number at most"; count="${1:-20}"; [[ "$count" =~ ^[1-9][0-9]{0,4}$ ]] || usage "not a number: $count" ;;
   off|on) [ $# -eq 0 ] || usage "$command takes nothing more" ;;
   "") usage "nothing to do" ;;
@@ -96,6 +98,9 @@ for row in sys.stdin:
     [ "$command" = unblock ] || echo "$who" >> "$WORK/kept.txt"
     upload "$WORK/kept.txt" private/ids/blocked.txt
     echo "${command}ed: ${who:0:8}" ;;
+  unkey)
+    fcurl -sS --max-time 60 -Q "*rm $REMOTE/private/neo/keys/$who" -Q "*rm $REMOTE/neo/c/$who.keyed" "$SFTP$REMOTE/" >/dev/null
+    echo "unkeyed: ${who:0:8}; its next key is the chat's" ;;
   off)
     : > "$WORK/off"
     upload "$WORK/off" private/neo/off

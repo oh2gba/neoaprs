@@ -1,29 +1,68 @@
 """The user's and the computer's names taken out of a text, for the log and the support bundle.
 
-A home folder becomes `~`: the forms of the three systems (`C:\\Users\\name` with either slash, `/Users/name`,
-`/home/name`, in any case) and this account's own home wherever it is. The account's name as a folder of a path
-becomes `<user>`, and so does the name as a word where `words` asks for it (a fix the doctor states). The computer's
-name, as a word written as the system gives it, becomes `<computer>`. A name that is an amateur call stays: the bundle names the station's call
-anyway, and a packet's call must not be lost."""
+A home folder becomes `~`: the forms of the three systems (`C:\\Users\\name` with either slash, also behind a share
+`\\\\HOST\\c$`, `/Users/name`, `/home/name`, in any case, also written as an address writes it: `%2Fhome%2Fname`) and
+this account's own home wherever it is; only this account's own home may hold a space. The account's name as a folder
+of a path becomes `<user>`, and so does the name as a word where `words` asks for it (a fix the doctor states), and
+the value of `USER=`, `LOGNAME=` and `USERNAME=` always. The computer's name, short or long, as a word in any case,
+becomes `<computer>`, but not as a part of a longer host name (`aprs.fi`) or a folder of a path. A name that is an
+amateur call or an ordinary word stays: the bundle names the station's call anyway, and a packet's call must not be
+lost."""
 
 import getpass
 import os
 import re
 import socket
+from collections.abc import Iterable
 from functools import cache
 from pathlib import Path
 
 HOME = "~"
 USER = "<user>"
 COMPUTER = "<computer>"
-# a folder's name ends at a slash or a space; a Windows one with spaces counts only when a slash follows it
-_NAME = r"""[^\\/\s"'<>|:*?,;()\[\]]+"""
+# a folder's name ends at a slash, a space or a full stop that ends a sentence
+_NAME = r"""[^\\/\s"'<>|:*?,;()\[\]]*[^\\/\s"'<>|:*?,;()\[\].]"""
+# one or more slashes of either kind (a doubled backslash of JSON too), in one way only so that it stays linear
+_SLASH = r"[\\/]+"
+# each form opens with a lookahead of its first characters, which fails fast where none is
 _HOMES = (
-    rf"""(?<![\w.])[A-Za-z]:(?:\\\\|[\\/])+Users(?:\\\\|[\\/])+(?:[^\\/\r\n"'<>|:*?]+(?=[\\/])|{_NAME})""",
-    rf"(?<![\w.~])(?:/var)?/(?:home|Users)/{_NAME}",
+    rf"(?=[\\/]{{2}})(?<![\w.\\/])[\\/]{{2,}}[^\\/\s]+{_SLASH}[A-Za-z]\${_SLASH}Users{_SLASH}{_NAME}",
+    rf"(?=[A-Za-z]:)(?<![\w.])[A-Za-z]:{_SLASH}Users{_SLASH}{_NAME}",
+    rf"(?=/)(?<![\w.~])(?:/var)?/(?:home|Users)/{_NAME}",
+    r"(?=%)(?<![\w.~])(?:%2Fvar)?%2F(?:home|Users)%2F[^%\\/\s\"'<>|:*?,;()\[\]&=#]+",
 )
+_ENVIRONMENT = re.compile(r"(?=[UL])\b(USER|LOGNAME|USERNAME)=(?!<user>)[^\s\"',;&]+")
 # names that are not this account's or this computer's own, so that nothing ordinary is lost
-_ORDINARY = frozenset({"", "root", "user", "users", "home", "localhost", "computer", "admin"})
+_ORDINARY = frozenset(
+    {
+        "",
+        "root",
+        "user",
+        "users",
+        "home",
+        "localhost",
+        "computer",
+        "admin",
+        "neoaprs",
+        "aprs",
+        "direwolf",
+        "mercury",
+        "radio",
+        "station",
+        "default",
+        "guest",
+        "public",
+        "shared",
+        "test",
+        "app",
+        "docker",
+        "container",
+        "linux",
+        "windows",
+        "ubuntu",
+        "debian",
+    }
+)
 _SHORTEST = 2
 _CALL = re.compile(r"[A-Z0-9]{1,3}[0-9][A-Z]{1,4}", re.IGNORECASE)
 
@@ -37,26 +76,44 @@ def _word(name: str) -> str:
     return rf"(?<![\w.-]){re.escape(name)}(?![\w-])"
 
 
+def _host(name: str) -> str:
+    """The name as a word that is not a part of a longer host name or a folder of a path (`//host` is a host)."""
+    return rf"(?<![\w.\\-])(?<![^/]/)(?<!\A/){re.escape(name)}(?![\w-]|\.[A-Za-z])"
+
+
 class Personal:
     """Takes out the home folder, the account's name and the computer's name; the same for every text."""
 
-    def __init__(self, home: str = "", user: str = "", computer: str = "") -> None:
+    def __init__(self, home: str = "", user: str = "", computer: str | Iterable[str] = "") -> None:
         own = home.rstrip("\\/")
         forms = {own, own.replace("\\", "/"), own.replace("\\", "\\\\")} if len(own) > 1 else set()
-        parts = [*(re.escape(form) + r"(?![\w.-])" for form in sorted(forms, key=len, reverse=True)), *_HOMES]
+        forms |= {form.replace("/", "%2F") for form in forms if form.startswith("/")}
+        ends = r"(?![\w-]|\.\w)"
+        parts = [*(re.escape(form) + ends for form in sorted(forms, key=len, reverse=True)), *_HOMES]
         self._homes = re.compile("|".join(parts), re.IGNORECASE)
         user = "" if _kept(user) else user
         self._segment = (
             re.compile(rf"(?<=[\\/]){re.escape(user)}(?=[\\/]|$|[\s\"',;)])", re.IGNORECASE) if user else None
         )
         self._user = re.compile(_word(user)) if user else None
-        names = {name for name in (computer, computer.split(".")[0]) if not _kept(name)}
-        self._computer = re.compile("|".join(_word(n) for n in sorted(names, key=len, reverse=True))) if names else None
+        given = [computer] if isinstance(computer, str) else list(computer)
+        names = {name for full in given for name in (full, full.split(".")[0]) if not _kept(name)}
+        first = "".join(sorted({c for name in names for c in (name[0].lower(), name[0].upper())}))
+        self._computer = (
+            re.compile(
+                f"(?=[{re.escape(first)}])(?:{'|'.join(_host(n) for n in sorted(names, key=len, reverse=True))})",
+                re.IGNORECASE,
+            )
+            if names
+            else None
+        )
 
     def sub(self, text: str, words: bool = False) -> str:
         """The text without the home folder, the computer's name and the account's name in a path; with `words` also
         without the account's name as a word."""
         text = self._homes.sub(HOME, text)
+        if "=" in text:
+            text = _ENVIRONMENT.sub(rf"\1={USER}", text)
         if self._segment is not None:
             text = self._segment.sub(USER, text)
         if words and self._user is not None:
@@ -78,7 +135,12 @@ def _home() -> str:
         return ""
 
 
+def _computers() -> tuple[str, ...]:
+    """The computer's short name (Windows' COMPUTERNAME) and its host name, which may be the long one."""
+    return tuple(name for name in (os.environ.get("COMPUTERNAME", ""), socket.gethostname()) if name)
+
+
 @cache
 def here() -> Personal:
     """The names of this account and this computer."""
-    return Personal(_home(), _user(), os.environ.get("COMPUTERNAME") or socket.gethostname())
+    return Personal(_home(), _user(), _computers())

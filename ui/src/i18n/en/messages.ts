@@ -73,6 +73,7 @@ export const messages = {
   "messages.neo_state.working": "Working",
   "messages.neo_code.received": "Thank you, received.",
   "messages.neo_day": "That is all for today. Write again tomorrow.",
+  "messages.neo_key": "This chat is locked to an earlier installation. Write to neo@oh2gba.eu to unlock it.",
   "messages.neo_code.update": "Please update NeoAPRS to the latest version first, then ask again.",
   "messages.back_label": "Back to the conversations",
   "messages.conversation_with": "Conversation with {name}",

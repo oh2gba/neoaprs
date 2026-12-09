@@ -1157,9 +1157,9 @@ export interface NeoSayCommand {
 
 /** Neo's conversation for this installation, as the project's server keeps it, and the lines said here that it has not taken yet. The value of the topic `neo`, told whole as it changes. */
 export interface NeoState {
-  /** `off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known */
-  state: "off" | "connecting" | "ok" | "offline";
-  /** a line can be said (`neo_say`): false while `state` is `off` */
+  /** `off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known. `key`: the server keeps this chat for another key (a data folder from an older backup): nothing more is read or said until the daemon starts again */
+  state: "off" | "connecting" | "ok" | "offline" | "key";
+  /** a line can be said (`neo_say`): false while `state` is `off` or `key` */
   can_say: boolean;
   /** only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo */
   registration?: "none" | "asked" | "refused" | null;

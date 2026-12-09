@@ -437,6 +437,8 @@ export const fr: Catalogue = {
   "messages.neo_state.working": "En cours",
   "messages.neo_code.received": "Merci, bien reçu.",
   "messages.neo_day": "C'est tout pour aujourd'hui. Écrivez à nouveau demain.",
+  "messages.neo_key":
+    "Cette conversation est liée à une installation précédente. Écrivez à neo@oh2gba.eu pour la débloquer.",
   "messages.neo_code.update":
     "Mettez d'abord NeoAPRS à jour vers la dernière version, puis posez à nouveau votre question.",
   "messages.back_label": "Retour aux conversations",

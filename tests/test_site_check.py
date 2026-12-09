@@ -261,6 +261,31 @@ def test_a_tracked_helper_and_a_tracked_hidden_file_must_be_forbidden_and_an_end
     )
 
 
+def test_a_keyed_probe_chat_served_as_a_plain_file_is_a_finding_and_its_mark_must_be_forbidden(
+    repo: Path, host: tuple[Host, str]
+) -> None:
+    served, url = host
+    probes = repo / "server" / "neo" / "neo" / "c"
+    probes.mkdir(parents=True)
+    for name in ("probe.json", "probe-open.json", "probe.keyed"):
+        (probes / name).write_bytes(b"" if name.endswith(".keyed") else b'{"v": 1, "lines": []}\n')
+    commit(repo)
+    served.files["/neo/c/probe-open.json"] = b'{"v": 1, "lines": []}\n'
+    assert check(url, repo).stdout.splitlines()[:-1] == [
+        "not forbidden: /neo/c/probe.keyed (status 404, it must be 403)"
+    ]
+    served.status["/neo/c/probe.keyed"] = 403
+    done = check(url, repo)
+    assert done.returncode == 0, done.stdout
+    assert "/neo/c/probe.json" in served.asked and "/neo/c/probe-open.json" in served.asked
+    served.files["/neo/c/probe.json"] = b'{"v": 1, "lines": []}\n'
+    del served.files["/neo/c/probe-open.json"]
+    assert check(url, repo).stdout.splitlines()[:-1] == [
+        "keyed chats unguarded: /neo/c/probe.json (status 200, it must be 404)",
+        "keyed chats unguarded: /neo/c/probe-open.json (status 404, it must be 200)",
+    ]
+
+
 def test_a_file_that_is_on_the_server_and_not_committed_is_not_asked_for_and_an_untracked_local_one_is_not_expected(
     repo: Path, host: tuple[Host, str]
 ) -> None:

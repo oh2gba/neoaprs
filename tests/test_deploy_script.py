@@ -2,6 +2,7 @@
 server/ share (`server/lib.sh`): a made-up repository, settings file and stand-ins for the secrets
 manager and curl. The real server is never contacted."""
 
+import hashlib
 import json
 import os
 import shutil
@@ -648,3 +649,18 @@ def test_the_main_site_asks_browsers_for_https_for_a_year_without_subdomains_or_
     rules = (ROOT / "server" / "neo" / ".htaccess").read_text(encoding="utf-8")
     [header] = [line.strip() for line in rules.splitlines() if "Strict-Transport-Security" in line]
     assert header == 'Header always set Strict-Transport-Security "max-age=31536000"'
+
+
+def test_neo_sh_unkey_removes_the_key_of_a_chat_and_its_mark_and_nothing_else(repo: Path, tools: Path) -> None:
+    shutil.copy(ROOT / "server" / "neo.sh", repo / "server" / "neo.sh")
+    shutil.copy(repo / "server" / "neo.sh", repo / "server" / "deploy.sh")  # run() starts deploy.sh
+    ident = "0123456789abcdef0123456789abcdef"
+    who = hashlib.sha256(ident.encode()).hexdigest()
+    done, args = run(repo, tools, "unkey", ident)
+    assert done.returncode == 0, done.stderr
+    ((*_, first, rm_key, second, rm_mark, at),) = sessions(args)
+    assert (first, second) == ("-Q", "-Q") and at == f"{HOST}/"
+    assert rm_key == f"*rm /private/neo/keys/{who}" and rm_mark == f"*rm /neo/c/{who}.keyed"
+    assert who[:8] in done.stdout
+    done, args = run(repo, tools, "unkey", "not-an-id")
+    assert done.returncode == 2 and len(sessions(args)) == 1, "nothing more is asked"

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Compare the live project page with what is committed; the private places must answer 403.
+"""Compare the live project page with what is committed; the private places must answer 403, and a Neo chat with a
+key is no plain file (the probes of server/neo/neo/c/: probe.json, keyed, answers 404, probe-open.json 200).
 
 scripts/site-check https://neo.oh2gba.eu          the page and its private places
 scripts/site-check URL --root DIR                  the committed files of another checkout"""
@@ -81,6 +82,11 @@ PRIVATE = (
     "/log/.htaccess",
     "/log/latest.json",
 )
+
+
+# Neo's probe chats, uploaded by server/deploy.sh as every tracked file: one keyed, one not
+PROBES = "server/neo/neo/c"
+KEYED_PROBE, OPEN_PROBE = "neo/c/probe.json", "neo/c/probe-open.json"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -165,7 +171,7 @@ def private_places(root: Path, today: datetime) -> list[str]:
         paths.append(f"/log/starts-{when:%Y-%m}.log")
     for name in tracked(root, "server/neo"):
         base = name.rsplit("/", 1)[-1]
-        if base == ".htaccess" or (name.endswith(".php") and name not in PUBLIC_PHP):
+        if base == ".htaccess" or name.endswith(".keyed") or (name.endswith(".php") and name not in PUBLIC_PHP):
             paths.append(f"/{name}")
     return sorted(set(paths))
 
@@ -183,6 +189,22 @@ def forbidden(base: str, root: Path, today: datetime) -> list[str]:
             continue
         if status != 403:
             lines.append(f"not forbidden: {path} (status {status}, it must be 403)")
+    return lines
+
+
+def keyed_chats(base: str, root: Path) -> list[str]:
+    """A chat with a key must not be served as a plain file, while one without is; nothing to ask without probes."""
+    if "probe.keyed" not in tracked(root, PROBES):
+        return []
+    lines = []
+    for path, wanted in ((KEYED_PROBE, 404), (OPEN_PROBE, 200)):
+        try:
+            status, _ = fetch(url_of(base, path))
+        except OSError as e:
+            lines.append(f"no answer: /{path} ({e})")
+            continue
+        if status != wanted:
+            lines.append(f"keyed chats unguarded: /{path} (status {status}, it must be {wanted})")
     return lines
 
 
@@ -209,7 +231,9 @@ def main(argv: list[str]) -> int:
         print(f"site-check: no answer from {base} ({e})", file=sys.stderr)
         return 2
     try:
-        findings = compare(base, args.root) + forbidden(base, args.root, datetime.now(UTC))
+        findings = (
+            compare(base, args.root) + forbidden(base, args.root, datetime.now(UTC)) + keyed_chats(base, args.root)
+        )
     except (subprocess.CalledProcessError, OSError) as e:
         print(f"site-check: the committed files could not be read from {args.root} ({e})", file=sys.stderr)
         return 2

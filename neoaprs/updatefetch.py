@@ -3,7 +3,8 @@
 A failure of any kind gives None. A POST returns the status and body even for a refusal;
 `get_feed` is the GET of the map's traffic layers, unpacked within a bound. Every other request goes to the
 project's server and is opened by `_to_project`, which `projectserver.check` guards. The installation id goes in the
-header ID_HEADER, never in an address.
+header ID_HEADER, never in an address, and like the chat's key and a password it never goes with a redirect to
+another host.
 """
 
 import asyncio
@@ -45,6 +46,8 @@ POST_TOTAL_SEC = 300.0
 FEED_CHUNK = 65536
 AUTHORIZATION = "Authorization"
 ID_HEADER = "X-NeoAPRS-Id"
+# the headers of this program (the installation id, the chat's key), as urllib writes their names
+PRIVATE_PREFIX = "X-neoaprs-"
 PACKED = ("gzip", "x-gzip")
 
 
@@ -55,7 +58,8 @@ class _NotDowngraded(NotDowngraded):
 
 
 class _FeedRedirect(_NotDowngraded):
-    """Pass basic authentication on a redirect only to the same scheme, host and port."""
+    """Pass the private headers (authentication, the installation id, the chat's key) on a redirect only to the same
+    scheme, host and port."""
 
     def redirect_request(
         self,
@@ -67,10 +71,27 @@ class _FeedRedirect(_NotDowngraded):
         newurl: str,
     ) -> urllib.request.Request | None:
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
-        said = req.get_header(AUTHORIZATION)
-        if new is not None and said is not None and _origin(new.full_url) == _origin(req.full_url):
-            new.add_unredirected_header(AUTHORIZATION, said)
+        if new is not None and _origin(new.full_url) == _origin(req.full_url):
+            for name, value in req.unredirected_hdrs.items():
+                if _private(name):
+                    new.add_unredirected_header(name, value)
         return new
+
+
+def _private(name: str) -> bool:
+    said = name.capitalize()
+    return said == AUTHORIZATION or said.startswith(PRIVATE_PREFIX)
+
+
+def _request(url: str, headers: Mapping[str, str]) -> urllib.request.Request:
+    """A GET whose private headers never go with a redirect to another host."""
+    request = urllib.request.Request(  # noqa: S310  (http or https only)
+        url, headers={name: value for name, value in headers.items() if not _private(name)}
+    )
+    for name, value in headers.items():
+        if _private(name):
+            request.add_unredirected_header(name, value)
+    return request
 
 
 def _origin(url: str) -> tuple[str, str, int | None]:
@@ -145,11 +166,11 @@ def get_answer(
         # urllib also reads file: and ftp: addresses
         return None
     deadline = time.monotonic() + timeout_sec
-    request = urllib.request.Request(url, headers={**(headers or {}), "User-Agent": f"NeoAPRS/{version} ({platform})"})  # noqa: S310  (http or https only)
+    request = _request(url, {**(headers or {}), "User-Agent": f"NeoAPRS/{version} ({platform})"})
     try:
         # under the no-devices switch only this computer is reachable
         nodevices.check_url(url, level=logging.DEBUG)
-        with _to_project(url, _NotDowngraded).open(request, timeout=timeout_sec) as response:
+        with _to_project(url, _FeedRedirect).open(request, timeout=timeout_sec) as response:
             body = _read_by(response, max_bytes, deadline)
             if body is None or len(body) > max_bytes:
                 log.debug(
@@ -236,7 +257,7 @@ def get_fresh(
     more: Mapping[str, str] | None = None,
 ) -> Fresh | None:
     """GET `url` sending back the ETag and Last-Modified last seen, and the headers `more`; None if unreachable, too
-    long or too slow."""
+    long or too slow. A refusal carries its body, which names the reason."""
     if not url.startswith(("http://", "https://")):
         return None
     deadline = time.monotonic() + TIMEOUT_SEC
@@ -245,10 +266,10 @@ def get_fresh(
         headers["If-None-Match"] = etag
     if modified:
         headers["If-Modified-Since"] = modified
-    request = urllib.request.Request(url, headers=headers)  # noqa: S310  (http or https only)
+    request = _request(url, headers)
     try:
         nodevices.check_url(url, level=logging.DEBUG)
-        with _to_project(url, _NotDowngraded).open(request, timeout=TIMEOUT_SEC) as response:
+        with _to_project(url, _FeedRedirect).open(request, timeout=TIMEOUT_SEC) as response:
             body = _read_by(response, max_bytes, deadline)
             if body is None or len(body) > max_bytes:
                 log.debug("the answer of %s did not come whole or is longer than %d bytes", url, max_bytes)
@@ -256,7 +277,10 @@ def get_fresh(
             said = response.headers
             return Fresh(int(response.status), body, said.get("ETag", "") or "", said.get("Last-Modified", "") or "")
     except urllib.error.HTTPError as e:
-        return Fresh(int(e.code))
+        try:
+            return Fresh(int(e.code), _body_of(e, min(max_bytes, POST_ANSWER_MAX_BYTES), TIMEOUT_SEC))
+        except (OSError, http.client.HTTPException):
+            return Fresh(int(e.code))
     except (OSError, ValueError, http.client.HTTPException) as e:
         log.debug("%s could not be reached: %r", url, e)
         return None

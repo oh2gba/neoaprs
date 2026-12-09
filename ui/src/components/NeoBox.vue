@@ -6,7 +6,7 @@
 // at the right with its state where a message's state is: Sent, Queued,
 // Working, every word in one cell so that nothing moves as it changes), and the line to write with
 // Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
-// lines. The field is off while a line cannot be said. While the server takes lines only from approved
+// lines, and the line that the chat is locked to an earlier installation. The field is off while a line cannot be said. While the server takes lines only from approved
 // installations and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
 // Right-click copies a line's text (CopyMenu). Its (i) is the pop-up of who answers and what goes with a line.
 import { computed, onMounted, ref } from "vue";
@@ -119,6 +119,10 @@ onMounted(() => {
       <div v-if="neo.full.value" class="bubble in neo-day">
         <p class="bubble-from">{{ t("messages.neo_title") }}</p>
         <p class="bubble-text">{{ t("messages.neo_day") }}</p>
+      </div>
+      <div v-if="neo.locked.value" class="bubble in neo-day">
+        <p class="bubble-from">{{ t("messages.neo_title") }}</p>
+        <p class="bubble-text">{{ t("messages.neo_key") }}</p>
       </div>
     </div>
     <CopyMenu v-if="copy.menu.value" :key="copy.key.value" v-bind="copy.menu.value" @close="copy.close()" />

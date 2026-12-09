@@ -3,8 +3,9 @@
  * header X-NeoAPRS-Id and the chat's key (32 hex) in X-NeoAPRS-Chat, never in the address (private/neo.php says how
  * the key is made and kept). The answer is the chat's JSON with its ETag, 304 when If-None-Match names that ETag, or
  * {"ok": false, "reason": CODE}: 405 method, 400 bad_request, 404 none (no chat yet, or an id the update check never
- * saw), 403 key (not the chat's key), 429 rate (READ_PER_ADDRESS a minute from one address, READ_IN_ALL from
- * everyone), 500 storage. The first key that comes for a known id is the chat's from then on. */
+ * saw), 403 young or blocked (as say.php), 403 key (not the chat's key), 429 rate (READ_PER_ADDRESS a minute from one
+ * address, READ_IN_ALL from everyone, counted only for a request of a known id), 500 storage. The first key that comes
+ * for a known id that may write is the chat's from then on. */
 declare(strict_types=1);
 
 ini_set('display_errors', '0');
@@ -24,12 +25,15 @@ const READ_IN_ALL      = 3000;  // reads a minute from everyone
 function read_chat(): never
 {
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') neo_refuse(405, 'method', ['Allow: GET']);
-    $dir = neo_folder(NEO_STORE);
-    if (!neo_allowed($dir, neo_address(), time(), 'rate-read.json', READ_PER_ADDRESS, READ_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
     $hash = neo_id_hash($_SERVER['HTTP_X_NEOAPRS_ID'] ?? null);
     $key = neo_token_hash($_SERVER['HTTP_X_NEOAPRS_CHAT'] ?? null);
     if ($hash === null || $key === null) neo_refuse(400, 'bad_request');
-    if (neo_first_seen($hash) === null) neo_refuse(404, 'none');
+    $now = time();
+    $state = neo_id_state($hash, $now);
+    if ($state === 'unknown') neo_refuse(404, 'none');
+    if ($state !== 'ok') neo_refuse(403, $state);
+    $dir = neo_folder(NEO_STORE);
+    if (!neo_allowed($dir, neo_address(), $now, 'rate-read.json', READ_PER_ADDRESS, READ_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
     $lock = neo_lock($dir);
     $keyed = neo_key_check($hash, $key);
     flock($lock, LOCK_UN);
@@ -43,7 +47,7 @@ function read_chat(): never
         http_response_code(304);
         exit;
     }
-    echo neo_json(neo_chat($hash)), "\n";
+    echo neo_json(neo_chat_of($body)), "\n";
     exit;
 }
 

@@ -21,7 +21,7 @@
 #                             share (private/endpoint.php), the satellites' endpoint
 #                             api/v1/satellites.php with its list private/satellites-list.json, the
 #                             Masterclass remarks' endpoint api/v1/deckfeedback.php, and Neo: neo/say.php,
-#                             neo/tick.php, neo/read.php with their .user.ini and neo/c/.htaccess,
+#                             neo/tick.php, neo/read.php with their .user.ini, neo/c/.htaccess and its probes,
 #                             private/neo.php, private/reply.php) to neo.oh2gba.eu
 #   server/deploy.sh --list   # show what would be uploaded, don't touch the network
 #

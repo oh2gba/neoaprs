@@ -217,7 +217,9 @@ The conversation starts with a line from NeoAPRS and a few examples of what to a
 - The answer comes back in the same conversation, in the language of the page, and tells you as a message does ([notifications.md](notifications.md)). Feedback is thanked and kept for the developer. When no answer can be made at once, Neo says "Thank you, received." and the developer answers there later.
 - A version older than the latest is asked to update first.
 
-With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the language of the page, the version of NeoAPRS and the kind of system. Your home folder and the names of your account and your computer are taken out of the logs first. Your message and the logs go to the project's server and are analysed by AI, and Neo says so when you ask it what it can see. The server keeps the logs and the file of a line for 7 days, and the conversation for 180 days after its last line.
+With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the installation's number, the language of the page, the version of NeoAPRS and the kind of system.
+
+Your home folder and the names of your account and your computer are taken out of the logs first. Your message and the logs go to the project's server and are analysed by AI, and Neo says so when you ask it what it can see. The server keeps the logs and the file of a line for 7 days, and the conversation for 180 days after its last line.
 
 NeoAPRS reads the conversation with a key it makes with your first line. An installation that never wrote to Neo reads it only when the update check says the project wrote to it first.
 

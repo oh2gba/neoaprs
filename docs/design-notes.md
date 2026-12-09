@@ -2405,7 +2405,7 @@ protection, Dependabot alerts, code scanning, immutable releases, actions pinned
 with the committed one only when ui/ changed since the last tag, runs scripts/check, commits, pushes, waits for
 the CI run of that commit, tags `v<VERSION>` on that commit and pushes the tag, waits for the release run (which
 leaves a draft), signs SHA256SUMS, uploads SHA256SUMS.sig, checks it with the program's public key, publishes
-the release, and checks that it is published (not a draft, its 16 files, the signature holding, every download
+the release, and checks that it is published (not a draft, its 15 files, the signature holding, every download
 link answering). With `--deploy` it uploads the version page (server/deploy.sh, which needs the operator's
 Bitwarden session; without it the command is printed). When a fix came after the release commit and no tag is
 made yet, HEAD is the release (its CI run, the tag on it) if it has the same VERSION and changelog section; a

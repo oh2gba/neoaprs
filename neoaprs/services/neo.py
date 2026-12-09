@@ -4,7 +4,9 @@ The chat is read with the installation id and the chat's key in headers (neoaprs
 of the last answer, so an unchanged one costs no body: every FAST_SEC for FAST_FOR_SEC after a line is said, else once
 every SLOW_SEC for good, also at the start and when the page opens the conversation (`look`). Only an installation
 that has a chat reads: the key is made, and kept in the database, with the first line said or when the update check
-says that a chat waits here (`told`), so the project can still write first. A line the operator says goes with the
+says that a chat waits here (`told`), so the project can still write first; a key the database did not take is never
+used, and a line then goes without one. A chat the server keeps for another key (a data folder restored from an older
+backup) is the state `key`: nothing more is read or said until the next start. A line the operator says goes with the
 installation id, the key, the version, the page's language, the logs and the support bundle (`report`, given by the
 web server); one the server could not take yet (no connection, the id too new on the server) stays here as sent and
 is posted again, after RETRY_SEC and then twice as long each time; the support file goes once. A run that sends no
@@ -53,7 +55,7 @@ MAX_BYTES = 1_048_576
 ENV_URL = "NEOAPRS_NEO_URL"
 # what the server may say when it takes no line now, but will later
 LATER = ("young", "unknown", "rate", "storage")
-State = Literal["off", "connecting", "ok", "offline"]
+State = Literal["off", "connecting", "ok", "offline", "key"]
 # (address, version, platform, etag, last modified, max bytes, headers) -> the answer
 Fetch = Callable[[str, str, str, str, str, int, Mapping[str, str]], Awaitable[Fresh | None]]
 # (address, fields, files, version, platform) -> (status, body)
@@ -94,6 +96,7 @@ class NeoChat:
         self._pending: list[Pending] = []
         self._next_pending = 0
         self._reached: bool | None = None
+        self._lost = False  # the server keeps this chat for another key
         self._has_id = False
         self._etag = self._modified = ""
         self._read = False
@@ -123,11 +126,13 @@ class NeoChat:
     def state(self) -> State:
         if not self.enabled or not self._has_id:
             return "off"
+        if self._lost:
+            return "key"
         return "connecting" if self._reached is None else "ok" if self._reached else "offline"
 
     @property
     def can_say(self) -> bool:
-        return self.enabled and self._has_id
+        return self.enabled and self._has_id and not self._lost
 
     def lines(self) -> tuple[Line, ...]:
         return self._lines if self.enabled else ()
@@ -189,9 +194,11 @@ class NeoChat:
                 kept = await self._memory.setting(NEO_KEY)
                 self._key_value = kept if kept is not None and KEY_FORM.fullmatch(kept) else None
             if self._key_value is None and make:
-                self._key_value = secrets.token_hex(16)
-                if self._memory is not None:
-                    await self._memory.put_settings({NEO_KEY: self._key_value})
+                made = secrets.token_hex(16)
+                if self._memory is None or await self._memory.put_settings({NEO_KEY: made}):
+                    self._key_value = made
+                else:
+                    log.warning("the key of Neo's chat could not be kept in the database; a line goes without one")
             return self._key_value
 
     # ---- reading
@@ -203,6 +210,8 @@ class NeoChat:
         if ident is None or not self.enabled:
             if had != self._has_id:
                 self.changed.emit()
+            return
+        if self._lost:
             return
         key = await self._key(make=False)
         if key is None:
@@ -220,6 +229,9 @@ class NeoChat:
         )
         if not projectserver.allowed():
             # the switch went off while the answer was on its way: nothing of it is taken
+            return
+        if answer is not None and answer.status == 403 and _json(answer.body).get("reason") == "key":
+            self._other_key()
             return
         if answer is None or answer.status not in (200, 304, 404):
             self._unreached(None if answer is None else answer.status)
@@ -239,6 +251,17 @@ class NeoChat:
         if self._reached is not False:
             log.info("Neo's chat could not be read (%s)", status or "no answer")
             self._reached = False
+            self.changed.emit()
+
+    def _other_key(self) -> None:
+        """The server keeps the chat for another key: once in the log, then nothing more until the next start."""
+        if not self._lost:
+            log.warning(
+                "Neo's server keeps this installation's chat for another key; it is not read again until a restart"
+            )
+            self._lost = True
+            for waiting in self._pending:
+                waiting.stuck = True
             self.changed.emit()
 
     def _reached_again(self) -> None:
@@ -278,6 +301,8 @@ class NeoChat:
         if not self.enabled:
             return
         now = self._monotonic()
+        if self._lost:
+            return
         for waiting in [p for p in self._pending if not p.stuck and not p.sending and p.due <= now]:
             await self._post(waiting, first=False)
 
@@ -310,7 +335,7 @@ class NeoChat:
             logs, bundle = await self._made(waiting)
             fields = {
                 "id": ident,
-                "chat": key or "",
+                **({"chat": key} if key else {}),
                 "version": self.version,
                 "platform": self.platform,
                 "lang": waiting.lang,
@@ -362,6 +387,9 @@ class NeoChat:
     def _refused(self, waiting: Pending, reason: object, status: int, first: bool) -> None:
         if reason in LATER or status >= 500 or (reason == "day" and not first):  # a waiting line goes another day
             log.info("Neo's server takes the line later (%s, status %s); it is sent again", reason, status)
+            return
+        if reason == "key":
+            self._other_key()
             return
         if reason == "blocked":
             log.warning("Neo's server refuses the lines of this installation")

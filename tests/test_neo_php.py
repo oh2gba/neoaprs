@@ -608,7 +608,8 @@ def test_only_an_installation_the_update_check_saw_ten_minutes_ago_may_write(ser
     blocked = server.seen(install_id())
     (server.site / "private" / "ids" / "blocked.txt").write_text(digest(blocked) + "\n")
     assert server.say(blocked) == (403, {"ok": False, "reason": "blocked"})
-    assert list((server.site / "neo" / "c").glob("*.json")) == []
+    chats = sorted(p.name for p in (server.site / "neo" / "c").glob("*.json"))
+    assert chats == ["probe-open.json", "probe.json"], "no chat, only the probes of scripts/site-check"
     for bad in ("A" * 32, "0", ""):
         assert server.say(bad) == (400, {"ok": False, "reason": "bad_request"})
     assert server.say(server.seen(install_id()), text="  ​ ") == (400, {"ok": False, "reason": "bad_request"})
@@ -1238,10 +1239,50 @@ def test_read_php_knows_no_chat_of_an_id_the_update_check_never_saw_and_takes_no
     assert server.read(chat_headers(ident, secrets.token_hex(16)))[0] == 403
 
 
+def test_read_php_takes_no_key_for_an_id_that_is_young_or_blocked(server: Server) -> None:
+    young, blocked, key = server.seen(install_id(), seconds_ago=60), server.seen(install_id()), secrets.token_hex(16)
+    (server.site / "private" / "ids" / "blocked.txt").write_text(digest(blocked) + "\n")
+    assert server.read(chat_headers(young, key))[:2] == (403, {"ok": False, "reason": "young"})
+    assert server.read(chat_headers(blocked, key))[:2] == (403, {"ok": False, "reason": "blocked"})
+    assert (
+        not (server.store / "keys" / digest(young)).exists() and not (server.store / "keys" / digest(blocked)).exists()
+    )
+
+
+def test_reads_of_unknown_ids_or_without_a_key_use_up_no_share_of_the_reads_of_everyone(server: Server) -> None:
+    for _ in range(70):
+        assert server.read(chat_headers(install_id(), secrets.token_hex(16)))[0] == 404
+        assert server.read({"X-NeoAPRS-Id": install_id()})[0] == 400
+    ident, key = server.seen(install_id()), secrets.token_hex(16)
+    assert server.read(chat_headers(ident, key))[:2] == (404, {"ok": False, "reason": "none"}), "not 429"
+    assert (
+        not (server.store / "rate-read.json").exists()
+        or len(sum(json.loads((server.store / "rate-read.json").read_text()).values(), [])) == 1
+    )
+
+
+def test_once_its_key_and_mark_are_removed_a_chat_takes_the_next_key_that_comes(server: Server) -> None:
+    ident, lost, found = server.seen(install_id()), secrets.token_hex(16), secrets.token_hex(16)
+    assert server.say(ident, key=lost)[0] == 200
+    chat = server.answered(ident, 2)
+    assert server.read(chat_headers(ident, found))[0] == 403
+    (server.store / "keys" / digest(ident)).unlink()  # what server/neo.sh unkey does
+    (server.site / "neo" / "c" / f"{digest(ident)}.keyed").unlink()
+    assert server.read(chat_headers(ident, found))[:2] == (200, chat)
+    assert server.read(chat_headers(ident, lost))[0] == 403
+
+
 def test_the_plain_chat_file_of_a_chat_with_a_key_is_refused_by_apache() -> None:
     rules = (ROOT / "server" / "neo" / "neo" / "c" / ".htaccess").read_text(encoding="utf-8")
-    assert "RewriteCond %{REQUEST_FILENAME} ^(.+)\\.json$\nRewriteCond %1.keyed -f\nRewriteRule ^ - [R=404,L]" in rules
-    assert "RewriteOptions Inherit" in rules and '<FilesMatch "\\.(part|keyed)$">' in rules
+    rewrite = "\n  RewriteEngine On\n  RewriteOptions Inherit\n  RewriteCond %{REQUEST_FILENAME} ^(.+)\\.json$\n"
+    assert (
+        f"<IfModule mod_rewrite.c>{rewrite}  RewriteCond %1.keyed -f\n  RewriteRule ^ - [R=404,L]\n</IfModule>" in rules
+    )
+    assert "<IfModule !mod_rewrite.c>\n  Require all denied\n</IfModule>" in rules, "without the module, nothing"
+    assert rules.count("RewriteEngine") == 1 and '<FilesMatch "\\.(part|keyed)$">' in rules
+    probes = ROOT / "server" / "neo" / "neo" / "c"
+    assert (probes / "probe.keyed").exists() and not (probes / "probe-open.keyed").exists()
+    assert json.loads((probes / "probe.json").read_text()) == json.loads((probes / "probe-open.json").read_text())
 
 
 def test_the_update_check_takes_the_id_from_its_header_or_the_old_query_and_says_when_a_chat_waits(

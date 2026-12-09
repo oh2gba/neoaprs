@@ -2284,8 +2284,8 @@ Neo's conversation for this installation, as the project's server keeps it, and 
 
 | field | type | | description |
 |---|---|---|---|
-| `state` | "off" \| "connecting" \| "ok" \| "offline" |  | `off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known |
-| `can_say` | boolean |  | a line can be said (`neo_say`): false while `state` is `off` |
+| `state` | "off" \| "connecting" \| "ok" \| "offline" \| "key" |  | `off`: no installation id (a run from the source tree, a copy not counted) or contact with the project's server is off (`update/server` false, or `NEOAPRS_UPDATE_CHECK=0` for a run): nothing is read or said. `connecting`: no read has finished since the start. `ok`: the latest read worked. `offline`: the project's server could not be read; `lines` are the last ones known. `key`: the server keeps this chat for another key (a data folder from an older backup): nothing more is read or said until the daemon starts again |
+| `can_say` | boolean |  | a line can be said (`neo_say`): false while `state` is `off` or `key` |
 | `registration` | "none" \| "asked" \| "refused" \| null | optional | only while the project's server takes lines only from installations its owner approved and this one is not (yet): `none` (never asked: the page offers `register`), `asked` (waiting for the owner; the page sends `registration_look` while it shows this), `refused`; absent when the server takes our lines (an older server never says so). The same for Sked, its test board and Neo (default `null`) |
 | `lines` | NeoLineRow[] |  | the lines oldest first: the server's, then those said here that it has not taken yet (max 250 items) |
 

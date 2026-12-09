@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from neoaprs.cli import supportgather, systemdescription
-from neoaprs.config import DEFAULTS
+from neoaprs.config import DEFAULTS, INSTALL_ID
 from neoaprs.cli.logfile import START_LINE
 from neoaprs.migrations import MIGRATIONS, source_hash
 from neoaprs.packetcodec import PacketRow
@@ -165,6 +165,13 @@ def test_the_alert_command_and_a_changed_update_address_are_only_said_to_be_set_
     assert supportgather.secrets_of({"messages/alert_command": DEFAULTS.messages_alert_command}) == [], (
         "(the default holds nothing)"
     )
+
+
+def test_the_installation_id_is_shown_by_its_length_alone_and_taken_out_of_every_file() -> None:
+    ident = "0123456789abcdef0123456789abcdef"
+    text = supportgather.settings_json({INSTALL_ID: ident})
+    assert ident not in text and json.loads(text)["other_rows"][INSTALL_ID] == "(set, 32 characters)"
+    assert supportgather.secrets_of({INSTALL_ID: ident}) == [ident]
 
 
 # ---- the radios

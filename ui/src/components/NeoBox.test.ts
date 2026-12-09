@@ -122,6 +122,16 @@ describe("NeoBox", () => {
     expect(field(wrapper).element.value).toBe("One more");
   });
 
+  it("says in a line of Neo that the chat is locked to an earlier installation, with the field off", async () => {
+    const wrapper = box();
+    expect(wrapper.find(".bubble.in.neo-day").exists()).toBe(false);
+    await tell(daemon, { neoState: state([user(1, "sent")], { state: "key", can_say: false }) });
+    expect(wrapper.get(".bubble.in.neo-day .bubble-text").text()).toBe(
+      "This chat is locked to an earlier installation. Write to neo@oh2gba.eu to unlock it.",
+    );
+    expect(field(wrapper).element.disabled).toBe(true);
+  });
+
   it("sends the typed line on Send", async () => {
     const wrapper = box();
     await field(wrapper).setValue("Where is the log?");

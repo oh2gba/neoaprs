@@ -163,8 +163,9 @@ def kept_note(key: str) -> str:
 
 
 # The settings `list` and `get` show only by their length: the secrets, named one by one. The page's access
-# key is printed by `get`, which is how a computer with no screen is read for it to log a device in.
-PRINTED_BY_GET = frozenset({"web/key"})
+# key is printed by `get`, which is how a computer with no screen is read for it to log a device in, and so is the
+# installation id, which server/usage-report.sh asks for.
+PRINTED_BY_GET = frozenset({"web/key", INSTALL_ID})
 
 
 def printed(key: str, value: str, by_get: bool = False) -> str:
@@ -255,7 +256,7 @@ def show_one(rows: dict[str, str], radios: Radios, only: str) -> int:
         return 0
     # A row the daemon keeps that is not a setting; a secret one shows only its length.
     if only in rows:
-        print(shown_value(only, rows[only]))
+        print(printed(only, rows[only], by_get=True))
         return 0
     say(f"{PROG}: {only}: no such setting (try list, or radios for the settings of a radio)")
     return 2

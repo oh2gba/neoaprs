@@ -75,6 +75,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_state.working": "Em andamento",
   "messages.neo_code.received": "Obrigado, recebido.",
   "messages.neo_day": "Por hoje é só. Escreva de novo amanhã.",
+  "messages.neo_key": "Este chat está ligado a uma instalação anterior. Escreva para neo@oh2gba.eu para desbloqueá-lo.",
   "messages.neo_code.update": "Primeiro atualize o NeoAPRS para a última versão, depois pergunte de novo.",
   "messages.back_label": "Voltar às conversas",
   "messages.conversation_with": "Conversa com {name}",

@@ -75,6 +75,7 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.neo_state.working": "In lavorazione",
   "messages.neo_code.received": "Grazie, ricevuto.",
   "messages.neo_day": "Per oggi è tutto. Scrivi di nuovo domani.",
+  "messages.neo_key": "Questa chat è legata a un’installazione precedente. Scrivi a neo@oh2gba.eu per sbloccarla.",
   "messages.neo_code.update": "Aggiorna prima NeoAPRS all’ultima versione, poi chiedi di nuovo.",
   "messages.back_label": "Torna alle conversazioni",
   "messages.conversation_with": "Conversazione con {name}",

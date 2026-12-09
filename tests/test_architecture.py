@@ -241,6 +241,7 @@ LAYERS: dict[str, list[str]] = {
         "mercurytune",
         "httpstrust",
         "nodevices",
+        "personal",
         "radiodriver",
         "tncdriver",
         "mercurydriver",
