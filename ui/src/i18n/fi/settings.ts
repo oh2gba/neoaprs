@@ -29,7 +29,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.notifications": "Ilmoitukset",
   "settings.group.encrypt": "Salatut viestit",
   "settings.group.map": "Kartta",
-  "settings.group.digi": "Digipeateri",
+  "settings.group.digi": "Digipiitteri",
   "settings.group.igate": "Internet (APRS-IS)",
   "settings.group.beacon": "Majakka",
   "settings.group.status": "Tilaviesti",
@@ -56,7 +56,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.ssid.s9": "-9 · auto",
   "settings.ssid.s10": "-10 · internet, iGate",
   "settings.ssid.s11": "-11 · ilmapallo, ilma-alus",
-  "settings.ssid.s12": "-12 · seurantalaite",
+  "settings.ssid.s12": "-12 · tracker",
   "settings.ssid.s13": "-13 · sääasema",
   "settings.ssid.s14": "-14 · kuorma-auto",
   "settings.ssid.s15": "-15 · muu asema",
@@ -245,7 +245,7 @@ export const settings: Record<keyof typeof source, Message> = {
     "Kuinka kauas asemastasi tarkka kartta katuineen ja nimineen ulottuu. Maailmankartta on aina mukana.",
   "settings.radius.tip2": "Suurempi säde on suurempi lataus: 150 km on alue, 300 km suuri alue.",
 
-  "settings.digipeater.name": "Digipeateri",
+  "settings.digipeater.name": "Digipiitteri",
   "settings.digipeater.off": "Pois käytöstä",
   "settings.digipeater.on": "Käytössä",
   "settings.digipeater.fillin": "Täydentävä",
@@ -391,9 +391,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.name": "Polku",
   "settings.path.label": "Polku",
   "settings.path.recommended": "Oletus ({path})",
-  "settings.path.direct": "Vain suoraan (ei digipeatereita)",
+  "settings.path.direct": "Vain suoraan (ei digipiittereitä)",
   "settings.path.custom": "Oma…",
-  "settings.path.custom_label": "Digipeaterit",
+  "settings.path.custom_label": "Digipiitterit",
   "settings.explain.timetable.title": "Aikataulu",
   "settings.explain.timetable.line1":
     "Kunakin aikana radio vaihtaa sen taajuudelle ja pysyy siinä seuraavaan aikaan asti.",
@@ -402,10 +402,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.explain.timetable.picture":
     "Vuorokausipalkki: yöllä 3.585 MHz, klo 06:00–18:00 7.041 MHz; nyt radio seuraa sitä taajuudella 7.041 MHz.",
   "settings.explain.path.title": "Polku",
-  "settings.explain.path.line1": "Polku kertoo, kuinka monta kertaa digipeaterit saavat välittää pakettisi.",
-  "settings.explain.path.line2": "Jokainen hyppy vie kauemmas, ja Vain suoraan ei käytä digipeateria.",
+  "settings.explain.path.line1": "Polku kertoo, kuinka monta kertaa digipiitterit saavat välittää pakettisi.",
+  "settings.explain.path.line2": "Jokainen hyppy vie kauemmas, ja Vain suoraan ei käytä digipiitteriä.",
   "settings.explain.path.picture":
-    "Asemasi {call} lähettää polulla WIDE1-1: digipeateri välittää sen eteenpäin, ja se tavoittaa Q1ABC:n.",
+    "Asemasi {call} lähettää polulla WIDE1-1: digipiitteri välittää sen eteenpäin, ja se tavoittaa Q1ABC:n.",
 
   "settings.confirm.label": "Vahvista",
   "settings.confirm.yes": "Kyllä",

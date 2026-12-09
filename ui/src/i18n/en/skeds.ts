@@ -4,7 +4,7 @@
 export const skeds = {
   "skeds.frequency": "Frequency",
   "skeds.frequency_other": "Other",
-  "skeds.dial": "Dial",
+  "skeds.dial": "Dial frequency",
   "skeds.chat_title": "Sked",
   "skeds.chat_box": "Chat",
   "skeds.chat_what": "Chat of NeoAPRS operators over the Internet, to arrange tests",

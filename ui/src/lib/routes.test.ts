@@ -25,9 +25,9 @@ describe("heardText", () => {
     expect(heardText(row)).toBe("12 direct, 30 via OH2RCH-2, 4 via OH2RCH-3");
   });
 
-  it("leaves out what is zero, names an unnamed repeater and counts the packets from the internet", () => {
+  it("leaves out what is zero, names an unnamed digipeater and counts the packets from the internet", () => {
     expect(heardText(station("A", { heard_direct: 0, heard_via: [["?", 3]], heard_rf_gated: 2 }))).toBe(
-      "3 via an unnamed repeater, 2 via an iGate",
+      "3 via an unnamed digipeater, 2 via an iGate",
     );
     expect(heardText(station("A", { heard_direct: 1, heard_via: [], heard_rf_gated: 0 }))).toBe("1 direct");
   });
@@ -46,17 +46,17 @@ describe("bestText", () => {
     expect(bestText({ best_route: "direct", suggested_path: "" })).toBe("direct; send direct");
   });
 
-  it("says when a repeater gave no call, and when there is nothing to say", () => {
+  it("says when a digipeater gave no call, and when there is nothing to say", () => {
     expect(bestText({ best_route: "via ? → OH2RCH-2", suggested_path: "WIDE1-1,WIDE2-1" })).toBe(
-      "via ? → OH2RCH-2; unknown repeater, send by WIDE1-1,WIDE2-1",
+      "via ? → OH2RCH-2; unknown digipeater, send by WIDE1-1,WIDE2-1",
     );
     expect(bestText({ best_route: "", suggested_path: null })).toBe("-");
   });
 });
 
 describe("viaName", () => {
-  it("writes ? as an unnamed repeater", () => {
-    expect([viaName("?"), viaName("OH2RCH-2")]).toEqual(["an unnamed repeater", "OH2RCH-2"]);
+  it("writes ? as an unnamed digipeater", () => {
+    expect([viaName("?"), viaName("OH2RCH-2")]).toEqual(["an unnamed digipeater", "OH2RCH-2"]);
   });
 });
 
@@ -103,14 +103,14 @@ describe("reachedText", () => {
     expect(reachedText({ ...none, last_route: "via OH7JHF-1 (internet)" })).toBe("via OH7JHF-1 (internet)");
   });
 
-  it("calls a repeater that put no call in the packet a repeater", () => {
-    expect(reachedText({ ...none, last_route: "via ? → OH2RCH-2" })).toBe("via a repeater → OH2RCH-2");
+  it("calls a digipeater that put no call in the packet a digipeater", () => {
+    expect(reachedText({ ...none, last_route: "via ? → OH2RCH-2" })).toBe("via a digipeater → OH2RCH-2");
   });
 
   it("falls back on how most of the packets came when the latest way is not known", () => {
     expect(reachedText({ ...none, heard_direct: 2, heard_via: [["OH2RCH-2", 9]] })).toBe("direct");
     expect(reachedText({ ...none, heard_via: [["OH2RCH-2", 9]] })).toBe("via OH2RCH-2");
-    expect(reachedText({ ...none, heard_via: [["?", 9]] })).toBe("via a repeater");
+    expect(reachedText({ ...none, heard_via: [["?", 9]] })).toBe("via a digipeater");
     expect(reachedText({ ...none, heard_rf_gated: 1 })).toBe("via an iGate");
   });
 
@@ -132,7 +132,7 @@ describe("internetText", () => {
       "Heard by iGate OH2GW-10 via OH2RCH-1 → OH2RCH-3",
     );
     expect(internetText(reach("OH2GW-10", ["?", "OH2RCH-2"]), book)).toBe(
-      "Heard by iGate OH2GW-10 via a repeater → OH2RCH-2",
+      "Heard by iGate OH2GW-10 via a digipeater → OH2RCH-2",
     );
     expect(internetText(reach("OH2GW-10", []), book)).toBe("Heard by iGate OH2GW-10 directly");
   });

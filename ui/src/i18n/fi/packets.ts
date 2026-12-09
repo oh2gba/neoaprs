@@ -32,7 +32,7 @@ export const packets: Record<keyof typeof source, Message> = {
 
   "packets.kind.position": "Sijaintiraportti",
   "packets.kind.message": "Viesti",
-  "packets.kind.object": "Kohde",
+  "packets.kind.object": "Objekti",
   "packets.kind.item": "Itemi",
   "packets.kind.status": "Tilaviesti",
   "packets.kind.other": "Muu paketti",
@@ -54,7 +54,7 @@ export const packets: Record<keyof typeof source, Message> = {
   "packets.type.ack": "Ack",
   "packets.type.reject": "Hylkäys",
   "packets.type.bulletin": "Tiedote",
-  "packets.type.object": "Kohde",
+  "packets.type.object": "Objekti",
   "packets.type.item": "Itemi",
   "packets.type.status": "Tila",
   "packets.type.telemetry": "Telemetria",

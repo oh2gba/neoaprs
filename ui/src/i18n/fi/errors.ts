@@ -98,12 +98,12 @@ export const errors: Record<keyof typeof source, Message> = {
     other: "kommentti on {length} merkkiä, enintään {max} mahtuu",
   },
   "error.object.course": "suunta {value} ei ole välillä 0–{max} astetta",
-  "error.object.kind": "'{value}' ei ole kohde eikä item",
+  "error.object.kind": "'{value}' ei ole objekti eikä item",
   "error.object.name_chars":
     "nimen '{name}' päässä on väli tai siinä on merkki, jota nimessä ei saa olla ({name_forbidden} ja kaikki muu kuin tulostettava ASCII)",
   "error.object.name_length": {
     select: "kind",
-    object: "kohteen nimi on {min}–{max} merkkiä, ei {length}",
+    object: "objektin nimi on {min}–{max} merkkiä, ei {length}",
     other: "itemin nimi on {min}–{max} merkkiä, ei {length}",
   },
   "error.object.position": "sijainti {lat}, {lon} ei ole maapallolla",
@@ -112,9 +112,9 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.object.symbol": "symboli '{table}' '{symbol}' ei ole taulu (/ \\ A-Z 0-9) ja yksi tulostettava merkki",
   "error.pair.receive_only": "radio {name} vain vastaanottaa",
   "error.pair.dummy_and_real": "Dummy-radio ja oikea radio eivät muodosta yhdyskäytävää",
-  "error.path.too_long": "{count} digipeateria on enemmän kuin polulla saa olla ({max})",
+  "error.path.too_long": "{count} digipiitteriä on enemmän kuin polulla saa olla ({max})",
   "error.path.too_long_rf_only":
-    "polku on liian pitkä vain radiolle: {count} digipeateria ja RFONLY ylittävät polun enimmäismäärän {max}",
+    "polku on liian pitkä vain radiolle: {count} digipiitteriä ja RFONLY ylittävät polun enimmäismäärän {max}",
   "error.query.not_capable": "{call} ei ota vastaan viestejä: ei ole ketään, jolta kysyä",
   "error.transmit.call": "mitään ei lähetetä: {reason}",
   "error.transmit.off": "Vain RX: mitään ei lähetetä",
@@ -122,7 +122,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.query.form": "kysely alkaa merkillä ? ja sen perässä sanotaan, mitä kysytään",
   "error.qru.too_soon": "liian pian uutta paikallistietopyyntöä varten: odota {seconds} s",
   "error.path.direct_alone":
-    "{word} ei ole digipeateri: yksin kirjoitettuna se tarkoittaa, ettei digipeaterejä ole lainkaan",
+    "{word} ei ole digipiitteri: yksin kirjoitettuna se tarkoittaa, ettei digipiittereitä ole lainkaan",
   "error.setting.comment_too_long":
     "{length} merkkiä on enemmän kuin PHG-laajennuksen kanssa sallitut {limit} (tyhjennä kunkin radion teho, jos et halua lähettää sitä)",
   "error.setting.keying_model_no_ptt": "mallia {model} ei voi avaintaa sen ohjauksella",
@@ -174,7 +174,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.tnc_char": "'{char}' on merkki, jonka TNC tulkitsee komennoksi, eikä sitä saa olla siinä",
   "error.setting.too_long": "{length} merkkiä on enemmän kuin sallitut {max}",
   "error.setting.unknown": "tällaista asetusta ei ole (asetukset ovat {settings})",
-  "error.station.is_object": "{call} on oma kohteemme: poista se (object_kill)",
+  "error.station.is_object": "{call} on oma objektimme: poista se (object_kill)",
   "error.station.is_own": "{call} on oma asemamme, joka pysyy",
   "error.station.unknown": "asemaa '{call}' ei ole",
   "error.status.not_sent": "mitään ei lähetetty: {reason}",
@@ -210,10 +210,10 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.no_control": "radiolla ei ole ohjausta, joka avaisi lähetyksen",
   "error.qru.form":
     "'{request}' ei ole QRU-pyyntö: INFO, NEXT tai enintään {max} kirjaimen ja numeron ryhmä sekä etäisyys 1–{km}",
-  "error.object.unknown": "meillä ei ole kohdetta tai itemiä '{name}'",
+  "error.object.unknown": "meillä ei ole objektia tai itemiä '{name}'",
   "error.object.own_call": "{name} on oma kutsumme",
-  "error.object.is_station": "{name} on asema eikä kohteen nimi",
-  "error.object.full": "kohteita ja itemejä on jo {max}: poista ensin yksi",
+  "error.object.is_station": "{name} on asema eikä objektin nimi",
+  "error.object.full": "objekteja ja itemejä on jo {max}: poista ensin yksi",
   "error.object.killing": "{name} poistetaan: sitä ei voi keskeyttää eikä jatkaa",
   "error.message.reads_as_ack": "teksti näyttää kuittaukselta tai hylkäykseltä",
   "error.message.own_call": "{call} on oma kutsumme",

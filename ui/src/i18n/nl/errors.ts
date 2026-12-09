@@ -77,7 +77,7 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.radio.no_ports":
     "er is geen poort om te proberen: geen van de poorten waar de radio wordt gezocht, is aanwezig",
   "error.radio.not_found":
-    "geen radio antwoordde op de geprobeerde poorten (een KISS-TNC zegt niets tot hij een pakket hoort: probeer het opnieuw als er verkeer op het kanaal is)",
+    "geen radio antwoordde op de geprobeerde poorten (een KISS-TNC zegt niets tot hij een packet hoort: probeer het opnieuw als er verkeer op het kanaal is)",
   "error.radio.not_running": "er wordt geen radio gezocht",
   "error.alert.km_range": "de afstand van een melding is {min} tot {max} km, niet {km}",
   "error.alert.own": "{call} is van ons: een melding is voor een ander station",

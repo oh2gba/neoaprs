@@ -3,7 +3,7 @@ import type { bulletins as source } from "@/i18n/en/bulletins";
 import type { Message } from "@/i18n/message";
 
 export const bulletins: Record<keyof typeof source, Message> = {
-  "bulletins.section.announcement": "お知らせ",
+  "bulletins.section.announcement": "アナウンス",
   "bulletins.section.bulletin": "掲示",
   "bulletins.section.group": "グループ宛て",
   "bulletins.section.nws": "気象機関",
@@ -21,7 +21,7 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.post_label": "掲示を出す",
   "bulletins.kind": "種類",
   "bulletins.kind_name.bulletin": "掲示",
-  "bulletins.kind_name.announcement": "お知らせ",
+  "bulletins.kind_name.announcement": "アナウンス",
   "bulletins.kind_name.group": "グループ掲示",
   "bulletins.sent_for": "送信期間",
   "bulletins.group": "グループ",
@@ -34,11 +34,11 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.explain.board.line1": "掲示を受信した局は、どれもそれを掲示板に表示します。",
   "bulletins.explain.board.line2": "ネットの時間、イベント、警告などに使います。",
   "bulletins.explain.board.picture": "自局 {call} が掲示 BLN1 を送ると、受信したすべての局の掲示板に表示されます。",
-  "bulletins.explain.kind.title": "掲示、お知らせ、グループ",
-  "bulletins.explain.kind.line1": "掲示はいまのことに、お知らせは何日も続くことに使います。",
+  "bulletins.explain.kind.title": "掲示、アナウンス、グループ",
+  "bulletins.explain.kind.line1": "掲示はいまのことに、アナウンスは何日も続くことに使います。",
   "bulletins.explain.kind.line2": "グループ掲示にはグループ名が付きます。",
   "bulletins.explain.kind.picture":
-    "自局 {call} は、掲示を BLN1、お知らせを BLNA、グループ HAMS 宛ての掲示を BLN3HAMS として送ります。",
+    "自局 {call} は、掲示を BLN1、アナウンスを BLNA、グループ HAMS 宛ての掲示を BLN3HAMS として送ります。",
   "bulletins.explain.sent_for.title": "送信する期間",
   "bulletins.explain.sent_for.line1": "後から聞き始めた局にも届くよう、自局は掲示を繰り返し送ります。",
   "bulletins.explain.sent_for.line2": "ここで選んだ期間が過ぎると止まります。",

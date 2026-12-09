@@ -171,7 +171,7 @@ function digiKind(row: object): "fillin" | "wide" | null {
   return digi === "fillin" || digi === "wide" ? digi : null;
 }
 
-/** What the station is in the page's language: its kind of digipeater ("Wide digipeater") where that
+/** What the station is in the page's language: its kind of digipeater ("Wide-area digipeater") where that
  * is known, else the name of its symbol ("Car"); "unknown" for a station with none. */
 export function rowSymbolName(row: Pick<StationRow, "symbol_table" | "symbol_code">): string {
   const digi = digiKind(row);

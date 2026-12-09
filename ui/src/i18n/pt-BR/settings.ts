@@ -250,8 +250,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.off": "Desativado",
   "settings.digipeater.on": "Ativado",
-  "settings.digipeater.fillin": "Preenchimento",
-  "settings.digipeater.wide": "Amplo",
+  "settings.digipeater.fillin": "Fill-in",
+  "settings.digipeater.wide": "WIDE",
 
   "settings.igate.name": "Estações da Internet",
   "settings.enable.label": "Ativar",

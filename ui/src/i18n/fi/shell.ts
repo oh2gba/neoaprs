@@ -67,7 +67,7 @@ export const shell: Record<keyof typeof source, Message> = {
   "tab.nearby": "Lähellä",
   "tab.email": "Sähköposti",
   "tab.bulletins": "Tiedotteet",
-  "tab.objects": "Kohteet",
+  "tab.objects": "Objektit",
   "tab.beacon": "Oma asema",
   "tab.packets": "Paketit",
   "tab.digipeater": "Välitys",

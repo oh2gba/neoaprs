@@ -250,7 +250,7 @@ describe("what a station is", () => {
 
   it("is its kind of digipeater where the daemon knows it, else the name of its symbol", () => {
     expect(rowSymbolName(digi("fillin"))).toBe("Fill-in digipeater");
-    expect(rowSymbolName(digi("wide"))).toBe("Wide digipeater");
+    expect(rowSymbolName(digi("wide"))).toBe("Wide-area digipeater");
     expect(rowSymbolName(digi(null))).toBe("Digipeater");
     expect(rowSymbolName(station("OH2RCH-2", { symbol_table: "/", symbol_code: "#" }))).toBe("Digipeater");
     expect(rowSymbolName(digi("other"))).toBe("Digipeater");
@@ -258,7 +258,7 @@ describe("what a station is", () => {
 
   it("finds a wide digipeater by those words in the filter", () => {
     const rows = [digi("wide"), station("OH2PU-9")];
-    expect(listStations(rows, { ...base, filter: "wide digi" }).map((r) => r.call)).toEqual(["OH2RCH-2"]);
+    expect(listStations(rows, { ...base, filter: "wide-area digi" }).map((r) => r.call)).toEqual(["OH2RCH-2"]);
   });
 
   it("says ours after the kind of digipeater as after a symbol", () => {

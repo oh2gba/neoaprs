@@ -270,10 +270,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.igate.gate_tip_label": "Over Doorsturen wat ik hoor",
   "settings.igate.gate_tip1": "Zet wat je radio's horen op APRS-IS: je station is dan een iGate voor zijn radio's.",
   "settings.igate.gate_tip2": "Zo bereikt een op de radio gehoord bericht voor een dienst als EMAIL-2 die dienst.",
-  "settings.igate.show_gated_label": "Pakketten van internet via de radio tonen",
-  "settings.igate.show_gated_tip_label": "Over pakketten van internet via de radio",
+  "settings.igate.show_gated_label": "Packets van internet via de radio tonen",
+  "settings.igate.show_gated_tip_label": "Over packets van internet via de radio",
   "settings.igate.show_gated_tip1":
-    "Sommige iGates zenden pakketten van internet uit via de radio. Zonder vinkje worden ze weggelaten, behalve een bericht aan jou.",
+    "Sommige iGates zenden packets van internet uit via de radio. Zonder vinkje worden ze weggelaten, behalve een bericht aan jou.",
   "settings.igate.line.off": "Uit",
   "settings.igate.line.connecting": "Verbinden met {server}…",
   "settings.igate.line.no_server": "Niet verbonden: geen server ingesteld",
@@ -284,8 +284,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.igate.line.lost": "Niet verbonden: de verbinding is verbroken",
   "settings.igate.line.refused": "Niets doorgestuurd: de server heeft de aanmelding niet geaccepteerd",
   "settings.igate.line.sending": {
-    one: "{server} · {n} pakket doorgestuurd",
-    other: "{server} · {n} pakketten doorgestuurd",
+    one: "{server} · {n} packet doorgestuurd",
+    other: "{server} · {n} packets doorgestuurd",
     "=0": "{server} · nog niets doorgestuurd",
   },
   "settings.igate.line.receiving": {
@@ -296,8 +296,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.igate.fold.server": "Server: {server}",
   "settings.igate.fold.filter": "Filter: stations binnen {km} km van je positie",
   "settings.igate.fold.sent": {
-    one: "Doorgestuurd: {n} pakket sinds NeoAPRS startte",
-    other: "Doorgestuurd: {n} pakketten sinds NeoAPRS startte",
+    one: "Doorgestuurd: {n} packet sinds NeoAPRS startte",
+    other: "Doorgestuurd: {n} packets sinds NeoAPRS startte",
   },
   "settings.igate.fold.named": "{name} ({server})",
   "settings.psk.state.reporting": "meldt",
@@ -319,7 +319,7 @@ export const settings: Record<keyof typeof source, Message> = {
     one: "Verstuurd: {n} melding sinds NeoAPRS startte",
     other: "Verstuurd: {n} meldingen sinds NeoAPRS startte",
   },
-  "settings.igate.sent_label": "Naar APRS-IS verzonden pakketten",
+  "settings.igate.sent_label": "Naar APRS-IS verzonden packets",
   "settings.psk.reported_label": "Aan PSK Reporter gemelde stations",
   "settings.psk.reported_none": "Nog geen stations gemeld.",
 
@@ -410,7 +410,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.explain.timetable.picture":
     "Een dagbalk: 's nachts 3.585 MHz, van 06:00 tot 18:00 7.041 MHz; nu volgt de radio het op 7.041 MHz.",
   "settings.explain.path.title": "Het pad",
-  "settings.explain.path.line1": "Het pad zegt hoe vaak digipeaters je pakket mogen doorgeven.",
+  "settings.explain.path.line1": "Het pad zegt hoe vaak digipeaters je packet mogen doorgeven.",
   "settings.explain.path.line2": "Elke hop reikt verder, en Alleen direct gebruikt geen digipeater.",
   "settings.explain.path.picture":
     "Je station {call} zendt met het pad WIDE1-1: een digipeater geeft het door, en het bereikt Q1ABC.",
@@ -467,8 +467,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.snr": "SNR {db} dB",
   "settings.tnc.dummy_hf":
     "Dummy-Mercury-radio: verzonnen verre stations, je frames uit de luidsprekers, er gaat niets de lucht in",
-  "settings.tnc.no_packet": "Nog geen pakketten",
-  "settings.tnc.last_packet": "Laatste pakket {span} geleden",
+  "settings.tnc.no_packet": "Nog geen packets",
+  "settings.tnc.last_packet": "Laatste packet {span} geleden",
   "settings.radio.damaged": { one: "{n} beschadigd frame", other: "{n} beschadigde frames" },
   "settings.radio.setup": "Instellen",
   "settings.filter.label": "Filter",
@@ -490,9 +490,9 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.explain.close": "Sluiten",
   "settings.pair.explain.heading": "De gateway",
   "settings.pair.explain.picture":
-    "Een station op {first} zendt met {call} in zijn pad: jouw station {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
+    "Een station op {first} zendt met {call} in zijn pad: jouw station {call} zendt het packet één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
   "settings.pair.explain.line1":
-    "Een pakket met jouw roepnaam {call} in het pad gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
+    "Een packet met jouw roepnaam {call} in het pad gaat één keer over naar de andere radio. Dat werkt in beide richtingen.",
   "settings.pair.explain.line2": "Een positie, een status, een bericht of een ack gaat over.",
   "settings.tnc.searching": "Radio zoeken…",
   "settings.tnc.connecting": "Verbinden…",
@@ -528,8 +528,8 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tnc.hf.keying_missing": "De PTT-poort is er niet",
   "settings.tnc.hf.ports_taken": "Een ander programma gebruikt de poorten van het modem al",
   "settings.tnc.counts": {
-    one: "{n} pakket gehoord, {bytes_in} ontvangen, {bytes_out} verzonden, {digipeated} herhaald",
-    other: "{n} pakketten gehoord, {bytes_in} ontvangen, {bytes_out} verzonden, {digipeated} herhaald",
+    one: "{n} packet gehoord, {bytes_in} ontvangen, {bytes_out} verzonden, {digipeated} herhaald",
+    other: "{n} packets gehoord, {bytes_in} ontvangen, {bytes_out} verzonden, {digipeated} herhaald",
   },
   "settings.tnc.ports": "Poorten",
   "settings.tnc.terminal": "Terminal",

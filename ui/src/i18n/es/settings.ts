@@ -53,7 +53,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.ssid.s6": "-6 · especial, satélite",
   "settings.ssid.s7": "-7 · portátil",
   "settings.ssid.s8": "-8 · barco, autocaravana",
-  "settings.ssid.s9": "-9 · coche",
+  "settings.ssid.s9": "-9 · móvil",
   "settings.ssid.s10": "-10 · internet, iGate",
   "settings.ssid.s11": "-11 · globo, avión",
   "settings.ssid.s12": "-12 · tracker",
@@ -253,8 +253,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.off": "Desactivado",
   "settings.digipeater.on": "Activado",
-  "settings.digipeater.fillin": "Relleno",
-  "settings.digipeater.wide": "Amplio",
+  "settings.digipeater.fillin": "Fill-in",
+  "settings.digipeater.wide": "WIDE",
 
   "settings.igate.name": "Estaciones de Internet",
   "settings.enable.label": "Activar",
@@ -492,7 +492,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "Una estación en {first} transmite con {call} en su ruta: tu estación {call} envía el paquete una vez en {second}, con {call} marcado como usado.",
   "settings.pair.explain.line1":
     "Un paquete con tu indicativo {call} en su ruta cruza una vez a la otra radio. Funciona en ambos sentidos.",
-  "settings.pair.explain.line2": "Cruza una posición, un estado, un mensaje o un acuse.",
+  "settings.pair.explain.line2": "Cruza una posición, un estado, un mensaje o una confirmación.",
   "settings.tnc.searching": "Buscando la radio…",
   "settings.tnc.connecting": "Conectando…",
   "settings.tnc.connecting_to": "Conectando con {path}…",

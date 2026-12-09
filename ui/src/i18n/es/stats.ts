@@ -40,7 +40,7 @@ export const stats: Readonly<Record<keyof typeof en, Message>> = {
   "stats.section.own": "Enviados por nosotros, las últimas 24 horas",
   "stats.own.beacons": "Balizas",
   "stats.own.messages": "Mensajes",
-  "stats.own.acks": "Acuses",
+  "stats.own.acks": "Confirmaciones",
   "stats.own.objects": "Objetos e ítems",
   "stats.own.other": "Otros",
   "stats.section.through": "A través de nosotros",

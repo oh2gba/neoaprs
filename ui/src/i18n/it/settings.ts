@@ -80,7 +80,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
 
   "settings.power.label": "Potenza",
   "settings.power.tip1":
-    "La potenza del trasmettitore in watt. Con i campi dell’antenna invia un codice PHG: fin dove puoi essere ascoltato.",
+    "La potenza del trasmettitore in watt. Con i campi dell’antenna invia un codice PHG: fin dove puoi essere ricevuto.",
   "settings.antenna_height.tip1":
     "Altezza dell’antenna sul terreno circostante, non sul livello del mare. Usata solo per il PHG.",
   "settings.antenna_gain.tip1":
@@ -175,10 +175,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.timetable.day": "Le frequenze nel corso della giornata",
   "settings.psk_report.tip_label": "Informazioni su PSK Reporter",
   "settings.psk_report.tip1":
-    "Le stazioni che questa radio sente sono segnalate a pskreporter.info e compaiono sulla sua mappa con il modo NEOAPRS, sentite dalla tua stazione.",
+    "Le stazioni che questa radio sente sono segnalate a pskreporter.info e compaiono sulla sua mappa col modo NEOAPRS, ricevute dalla tua stazione.",
   "settings.scope.title": "Spettro",
   "settings.scope.aria":
-    "L’audio della radio da 300 a 2700 Hz a cascata, il più recente in alto, con le stazioni ascoltate scritte dove si trova il loro segnale, e sotto il suo spettro.",
+    "L’audio della radio da 300 a 2700 Hz a cascata, il più recente in alto, con le stazioni ricevute scritte dove si trova il loro segnale, e sotto il suo spettro.",
   "settings.scope.level": "Livello di ricezione",
   "settings.scope.value": "{value} dBFS",
   "settings.scope.tip_label": "Informazioni sul livello di ricezione",
@@ -253,8 +253,8 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.digipeater.name": "Digipeater",
   "settings.digipeater.off": "Disattivato",
   "settings.digipeater.on": "Attivato",
-  "settings.digipeater.fillin": "Riempimento",
-  "settings.digipeater.wide": "Ampio",
+  "settings.digipeater.fillin": "Fill-in",
+  "settings.digipeater.wide": "WIDE",
 
   "settings.igate.name": "Stazioni Internet",
   "settings.enable.label": "Attiva",

@@ -197,7 +197,7 @@ describe("StationsTable", () => {
     const symbol = make(null, never, table(wide as StationRow))
       .findAll("tbody tr")
       .map((tr) => tr.find("td.symbol").attributes("title"));
-    expect(symbol).toContain("Wide digipeater");
+    expect(symbol).toContain("Wide-area digipeater");
   });
 
   it("makes every row one line, the same height, in a table that fits a narrow panel", () => {

@@ -13,11 +13,11 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Laaja on tarkoitettu asemalle, jonka kuuluvuus on erittäin hyvä: korkea antenni ja laaja näkymä.",
   "digipeater.wide.keep": "Pidä Laaja",
   "digipeater.wide.back": "Takaisin Täydentävään",
-  "digipeater.explain.digipeater.title": "Digipeateri",
+  "digipeater.explain.digipeater.title": "Digipiitteri",
   "digipeater.explain.digipeater.line1":
-    "Digipeateri kuulee paketin ja lähettää sen eteenpäin, jolloin se tavoittaa kauempana olevat asemat.",
+    "Digipiitteri kuulee paketin ja lähettää sen eteenpäin, jolloin se tavoittaa kauempana olevat asemat.",
   "digipeater.explain.digipeater.line2":
-    "Se välittää paketin vain kerran, ja vain kun paketin polku pyytää digipeateria.",
+    "Se välittää paketin vain kerran, ja vain kun paketin polku pyytää digipiitteriä.",
   "digipeater.explain.digipeater.picture":
     "Q1ABC lähettää polulla WIDE1-1; asemasi {call} kuulee sen ja lähettää sen eteenpäin kauempana olevalle Q1CLB:lle.",
   "digipeater.log.title": "Toistetut ja välitetyt",
@@ -49,9 +49,9 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.kind_soon_telemetry":
     "Ei välitetty: sen telemetria välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_object":
-    "Ei välitetty: tämä kohde välitettiin {minutes} min sitten (yksi {every} min välein)",
+    "Ei välitetty: tämä objekti välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_item":
-    "Ei välitetty: tämä kohde välitettiin {minutes} min sitten (yksi {every} min välein)",
+    "Ei välitetty: tämä itemi välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.kind_soon_other":
     "Ei välitetty: sen samanlainen paketti välitettiin {minutes} min sitten (yksi {every} min välein)",
   "digipeater.reason.not_sent": "Ei välitetty",

@@ -56,7 +56,7 @@ describe("what the panel holds", () => {
     expect(query().exists()).toBe(true);
     expect(wrapper.text()).not.toContain("don't answer");
     expect(wrapper.find("[data-item='qrz']").attributes("href")).toContain("OH2RDG");
-    expect(legends()).toEqual(["OH2RDG", "Traffic", "Path", "Alert me when OH2RDG…"]);
+    expect(legends()).toEqual(["OH2RDG", "Packets", "Path", "Alert me when OH2RDG…"]);
     expect(send).toHaveBeenCalledWith({ cmd: "station_traffic", call: "OH2RDG" });
   });
 
@@ -82,7 +82,7 @@ describe("what the panel holds", () => {
     make(station("OH2NOM", { can_message: false }));
     expect(items()).toEqual(["show", "copy", "qrz", "forget"]);
     expect(query().exists()).toBe(false);
-    expect(legends()).toEqual(["OH2NOM", "Traffic", "Alert me when OH2NOM…"]);
+    expect(legends()).toEqual(["OH2NOM", "Packets", "Alert me when OH2NOM…"]);
   });
 
   it("for our own station: Show, Copy and QRZ, and no settings", () => {

@@ -5,8 +5,8 @@ import type { Message } from "@/i18n/message";
 export const stats: Record<keyof typeof source, Message> = {
   "stats.title": "Statistieken",
   "stats.label": "Statistiekenkaartje",
-  "stats.chart": "Pakketten per uur, de afgelopen 24 uur",
-  "stats.chart_unit": "pakketten",
+  "stats.chart": "Packets per uur, de afgelopen 24 uur",
+  "stats.chart_unit": "packets",
 
   "stats.section.stations": "Stations",
   "stats.stations": "Gehoord",
@@ -25,7 +25,7 @@ export const stats: Record<keyof typeof source, Message> = {
   "stats.farthest_rf": "Verste via de radio",
   "stats.most_used": "Meest gebruikte digipeaters",
 
-  "stats.section.packets": "Pakketten",
+  "stats.section.packets": "Packets",
   "stats.packets_total": "In de database",
   "stats.packets_hour": "In het afgelopen uur",
   "stats.busiest": "Drukste in het afgelopen uur",
@@ -41,7 +41,7 @@ export const stats: Record<keyof typeof source, Message> = {
   "stats.heard_value": "{n} gehoord",
   "stats.heard_sent": "{heard} gehoord · {sent} verzonden",
   "stats.copies": "Nogmaals gehoord via een andere weg",
-  "stats.copies_value": "{n} kopieën van {packets} pakketten",
+  "stats.copies_value": "{n} kopieën van {packets} packets",
 
   "stats.section.own": "Door ons verzonden, de afgelopen 24 uur",
   "stats.own.beacons": "Bakens",

@@ -15,7 +15,7 @@ export const layerbox: Record<keyof typeof source, Message> = {
   "layers.box.kind.mobile": "Liikkuvat",
   "layers.box.kind.fixed": "Kiinteät",
   "layers.box.kind.weather": "Sää",
-  "layers.box.kind.digis": "Digipeaterit",
+  "layers.box.kind.digis": "Digipiitterit",
   "layers.box.map": "Kartta",
   "layers.box.look.standard": "Tavallinen",
   "layers.box.look.quiet": "Hillitty",

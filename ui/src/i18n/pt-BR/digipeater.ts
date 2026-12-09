@@ -9,9 +9,9 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateway.none": "Nenhum",
   "digipeater.gateways.first": "Primeiro rádio",
   "digipeater.gateways.second": "Segundo rádio",
-  "digipeater.wide.caution": "Amplo é para uma estação com alcance muito bom: uma antena alta e uma vista ampla.",
-  "digipeater.wide.keep": "Manter Amplo",
-  "digipeater.wide.back": "Voltar para Preenchimento",
+  "digipeater.wide.caution": "WIDE é para uma estação com alcance muito bom: uma antena alta e uma vista ampla.",
+  "digipeater.wide.keep": "Manter WIDE",
+  "digipeater.wide.back": "Voltar para Fill-in",
   "digipeater.explain.digipeater.title": "O digipeater",
   "digipeater.explain.digipeater.line1":
     "Um digipeater recebe um pacote e o retransmite, para que chegue a estações mais distantes.",

@@ -51,7 +51,7 @@ export const radio: Readonly<Record<keyof typeof en, Message>> = {
   "radio.type.mercury_own": "自分のプログラム",
   "radio.type.lora_tcp": "Wi-Fiのデバイス",
   "radio.type.lora_serial": "USBかBluetoothのデバイス",
-  "radio.type.lora_console": "USBのiGate(受信のみ)",
+  "radio.type.lora_console": "USBのI-Gate(受信のみ)",
   "radio.type.dummy": "ダミーPacket無線機",
   "radio.type.dummy_hf": "ダミーMercury無線機",
   "radio.type.dummy_lora": "ダミーLoRa無線機",

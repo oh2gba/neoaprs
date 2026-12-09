@@ -47,7 +47,7 @@ describe("StationCard", () => {
       })
         .find(".card-title .muted")
         .text();
-    expect(digi("wide")).toBe("Wide digipeater");
+    expect(digi("wide")).toBe("Wide-area digipeater");
     expect(digi("fillin")).toBe("Fill-in digipeater");
     expect(digi(null)).toBe("Digipeater");
   });

@@ -9,13 +9,13 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.direct": "Direct gehoord",
   "nearby.none_yet": "nog geen",
   "nearby.details": "Details",
-  "nearby.repeated": { one: "{n} pakket herhaald", other: "{n} pakketten herhaald" },
+  "nearby.repeated": { one: "{n} packet herhaald", other: "{n} packets herhaald" },
   "nearby.symbol_only": "digipeater-symbool",
-  "nearby.not_heard": "geen eigen pakket gehoord",
+  "nearby.not_heard": "geen eigen packet gehoord",
   "nearby.range_phg": "PHG-bereik {distance}",
   "nearby.range": "bereik {distance}",
   "nearby.reported_by": "gemeld door {call}",
-  "nearby.gated": { one: "{n} pakket vanaf internet doorgegeven", other: "{n} pakketten vanaf internet doorgegeven" },
+  "nearby.gated": { one: "{n} packet vanaf internet doorgegeven", other: "{n} packets vanaf internet doorgegeven" },
   "nearby.igate_says": "noemt zich een iGate",
   "nearby.igate_symbol": "iGate-symbool",
   "nearby.direct_last": "laatst direct gehoord {when}",
@@ -27,11 +27,11 @@ export const nearby: Record<keyof typeof source, Message> = {
   "nearby.explain.digipeaters.title": "Digipeaters brengen je verder",
   "nearby.explain.digipeaters.word": "digipeater",
   "nearby.explain.digipeaters.line1":
-    "Een digipeater herhaalt je pakketten, zodat ze stations bereiken die je eigen antenne niet haalt.",
+    "Een digipeater herhaalt je packets, zodat ze stations bereiken die je eigen antenne niet haalt.",
   "nearby.explain.digipeaters.line2":
     "De lijst toont de digipeaters die je radio heeft gehoord, de dichtstbijzijnde eerst.",
   "nearby.explain.digipeaters.picture":
-    "Je station {call} zendt, een digipeater herhaalt het pakket en Q1ABC hoort het.",
+    "Je station {call} zendt, een digipeater herhaalt het packet en Q1ABC hoort het.",
   "nearby.explain.voice.title": "Waar je per spraak roept",
   "nearby.explain.voice.line1":
     "Stations en objecten, zoals repeaters, kunnen een spraakfrequentie geven waarop je ze roept.",
@@ -42,7 +42,7 @@ export const nearby: Record<keyof typeof source, Message> = {
     "Een iGate geeft wat hij via de radio hoort door aan het internet. Sommige geven ook berichten terug naar de radio.",
   "nearby.explain.igates.line2": "Met een iGate binnen bereik zien stations ver weg je op het internet.",
   "nearby.explain.igates.picture":
-    "Je station {call} zendt via de radio, en de iGate Q7IGT-1 geeft het pakket door aan het internet.",
+    "Je station {call} zendt via de radio, en de iGate Q7IGT-1 geeft het packet door aan het internet.",
   "nearby.explain.direct.title": "Gehoord door je eigen antenne",
   "nearby.explain.direct.line1": "Deze stations bereikten je radio rechtstreeks, zonder digipeater ertussen.",
   "nearby.explain.direct.line2": "De dichtstbijzijnde staan eerst; de verste laat zien hoe ver je eigen antenne hoort.",

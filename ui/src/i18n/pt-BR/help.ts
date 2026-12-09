@@ -15,9 +15,9 @@ export const help: Record<keyof typeof source, Message> = {
     "A chave é digitada uma vez num telefone; depois o telefone abre a página e continua conectado.",
   "help.picture.radius":
     "Um mapa com a estação no meio: o mapa detalhado chega até o círculo ao redor, o mapa-múndi o resto.",
-  "help.picture.position": "Um GPS dá ao seu carro a posição dele, e as balizas o seguem pelo caminho.",
+  "help.picture.position": "Um GPS dá ao seu carro a posição dele, e os beacons o seguem pelo caminho.",
   "help.picture.logs": "Um arquivo de log que vai anexado a um e-mail.",
-  "help.picture.beaconoff": "A sua estação envia uma baliza, espera sempre o mesmo tempo e envia a seguinte.",
+  "help.picture.beaconoff": "A sua estação envia um beacon, espera sempre o mesmo tempo e envia o seguinte.",
   "help.picture.internet":
     "O APRS-IS envia as estações dentro do raio do seu mapa, e elas aparecem no seu mapa com um anel pontilhado.",
   "help.picture.mercury": "O seu sinal Mercury sobe e volta a descer bem longe, numa estação que também tem Mercury.",

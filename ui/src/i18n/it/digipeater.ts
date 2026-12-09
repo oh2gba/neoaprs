@@ -9,9 +9,9 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.gateways.first": "Prima radio",
   "digipeater.gateways.second": "Seconda radio",
   "digipeater.wide.caution":
-    "Ampio è pensato per una stazione con un’ottima portata: un’antenna alta e una vista ampia.",
-  "digipeater.wide.keep": "Mantieni Ampio",
-  "digipeater.wide.back": "Torna a Riempimento",
+    "WIDE è pensato per una stazione con un’ottima portata: un’antenna alta e una vista ampia.",
+  "digipeater.wide.keep": "Mantieni WIDE",
+  "digipeater.wide.back": "Torna a Fill-in",
   "digipeater.explain.digipeater.title": "Il digipeater",
   "digipeater.explain.digipeater.line1":
     "Un digipeater riceve un pacchetto e lo ritrasmette, così raggiunge stazioni più lontane.",
@@ -36,7 +36,7 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.reason.trapped":
     "Il suo percorso chiedeva {hops} salti: inoltrato una volta, senza salti rimasti per la stazione successiva",
   "digipeater.reason.internet": "Non inoltrato: veniva da Internet",
-  "digipeater.reason.duplicate": "Non inoltrato: lo stesso pacchetto è stato sentito o inviato {sec} s fa",
+  "digipeater.reason.duplicate": "Non inoltrato: lo stesso pacchetto è stato ricevuto o inviato {sec} s fa",
   "digipeater.reason.position_soon":
     "Non inoltrato: la sua posizione è stata inoltrata {minutes} min fa (una ogni {every} min)",
   "digipeater.reason.position_still":

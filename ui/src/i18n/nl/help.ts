@@ -25,7 +25,7 @@ export const help: Record<keyof typeof source, Message> = {
     "Je Mercury-signaal stijgt op en komt ver weg weer neer, bij een station dat ook Mercury heeft.",
   "help.picture.scope":
     "Een station ver weg zendt: de waterval toont zijn frame in de gemarkeerde band, en het ontvangstniveau staat in het goede gebied.",
-  "help.picture.gated": "Een iGate zet een pakket van internet, APRS-IS, in de lucht, en je radio hoort het.",
+  "help.picture.gated": "Een iGate zet een packet van internet, APRS-IS, in de lucht, en je radio hoort het.",
   "help.picture.notifications":
     "Er komt een bericht van een station binnen, en dit apparaat speelt een geluid af en toont een melding.",
   "help.picture.encrypt":

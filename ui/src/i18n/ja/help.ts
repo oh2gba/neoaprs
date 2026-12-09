@@ -7,7 +7,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "コピー",
   "help.copied": "コピーしました",
   "help.me": "この局",
-  "help.picture.ssid": "1つのコールサイン YOURCALL で3つの局: そのままなら自宅、-9 は車、-10 は iGate です。",
+  "help.picture.ssid": "1つのコールサイン YOURCALL で3つの局: そのままなら自宅、-9 は車、-10 は I-Gate です。",
   "help.picture.symbol": "シンボルの中から車を選ぶと、他の局の地図に車が表示されます。",
   "help.picture.network":
     "NeoAPRS が動くコンピューターが、ネットワークを通じてスマートフォン、タブレット、ノートパソコンにページを見せます。",
@@ -20,7 +20,7 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.mercury": "自局のMercuryの信号は上がって遠くで下り、Mercuryを持つ局に届きます。",
   "help.picture.scope":
     "遠くの局が送信すると、ウォーターフォールの印の付いた帯域にそのフレームが現れ、受信レベルは適正範囲にあります。",
-  "help.picture.gated": "iGateがインターネット(APRS-IS)からのパケットを電波で送り、自局の無線機がそれを受信します。",
+  "help.picture.gated": "I-Gateがインターネット(APRS-IS)からのパケットを電波で送り、自局の無線機がそれを受信します。",
   "help.picture.notifications": "局からメッセージが届くと、この端末が音を鳴らし、通知を表示します。",
   "help.picture.encrypt":
     "自局と相手の局は互いの鍵を持っています。メッセージは鍵をかけて送られ、相手の局がそれを読みます。",

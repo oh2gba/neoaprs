@@ -85,7 +85,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.retry": "Opnieuw",
   "messages.cancel": "Annuleren",
   "messages.send_now": "Nu versturen",
-  "messages.route_title": "Hoe het pakket ons bereikte",
+  "messages.route_title": "Hoe het packet ons bereikte",
 
   "messages.group": "Bericht aan meerdere stations",
   "messages.recipients": "Ontvangers",
@@ -178,7 +178,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "pathbuilder.path": "PATH",
   "pathbuilder.fill": "Fill-in-digipeater",
   "pathbuilder.wide": "Wide-digipeater",
-  "pathbuilder.tip1": "De PATH bepaalt welke digipeaters je pakket mogen herhalen, en hoe vaak.",
+  "pathbuilder.tip1": "De PATH bepaalt welke digipeaters je packet mogen herhalen, en hoe vaak.",
   "pathbuilder.tip2":
     "Fill-in-digipeater: WIDE1-1, één hop door een digipeater bij jou in de buurt. Hij komt eerst, en maar één keer.",
   "pathbuilder.tip3":
@@ -186,7 +186,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "pathbuilder.tip4":
     "Digipeaters met naam komen vóór de algemene aliassen. Met twee hops in totaal kom je ver genoeg.",
   "pathbuilder.masterclass": "Masterclass: de PATH",
-  "pathbuilder.drawing_label": "Hoe het pakket reist",
+  "pathbuilder.drawing_label": "Hoe het packet reist",
   "pathbuilder.station": "station",
   "pathbuilder.role.fill": "fill-in",
   "pathbuilder.role.wide": "wide",
@@ -194,7 +194,7 @@ export const messages: Record<keyof typeof source, Message> = {
   "pathbuilder.many": "{n} hops worden afgeraden",
   "pathbuilder.twice": "{call} staat er twee keer in",
   "pathbuilder.own": "{call} is je eigen roepnaam",
-  "pathbuilder.as_it_comes": "Zoals zijn pakketten binnenkomen",
+  "pathbuilder.as_it_comes": "Zoals zijn packets binnenkomen",
   "pathbuilder.remove": "{call} verwijderen",
   "pathbuilder.count": { one: "{n} hop", other: "{n} hops" },
   "pathbuilder.never": "{word} gaat nooit de lucht in",

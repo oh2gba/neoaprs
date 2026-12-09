@@ -26,7 +26,7 @@ export const setup: Record<keyof typeof source, Message> = {
   "setup.symbol.bike": "Polkupyörä",
   "setup.symbol.walker": "Jalankulkija",
   "setup.symbol.boat": "Vene",
-  "setup.symbol.digipeater": "Digipeateri",
+  "setup.symbol.digipeater": "Digipiitteri",
   "setup.symbol.weather_station": "Sääasema",
   "setup.symbol.portable": "Siirrettävä",
   "setup.symbol.antenna": "Antenni",

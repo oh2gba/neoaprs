@@ -74,5 +74,5 @@ export const nearby = {
   "nearby.ask_new_title":
     "{calls}. Per lo più risposte, probabilmente; conta anche una stazione il cui beacon è caduto in quei minuti.",
   "nearby.ask_new_note":
-    "Stazioni sentite via radio dopo la richiesta e non nei {min} minuti prima. Per lo più risposte, probabilmente; conta anche un beacon caduto allora.",
+    "Stazioni ricevute via radio dopo la richiesta e non nei {min} minuti prima. Per lo più risposte, probabilmente; conta anche un beacon caduto allora.",
 };

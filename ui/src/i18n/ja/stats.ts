@@ -13,7 +13,7 @@ export const stats: Readonly<Record<keyof typeof en, Message>> = {
   "stats.internet_only": "インターネットのみ",
   "stats.objects": "オブジェクトとアイテム",
   "stats.digipeaters": "デジピーター",
-  "stats.igates": "iGate",
+  "stats.igates": "I-Gate",
   "stats.weather": "気象局",
   "stats.devices": "多い機種",
   "stats.section.reach": "到達範囲",

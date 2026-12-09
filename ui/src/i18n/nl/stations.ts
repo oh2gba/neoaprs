@@ -46,8 +46,8 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.from_us_value": "{distance}, {bearing}",
   "station.speed_course": "{speed}, koers {course}",
   "station.speed_chart": "Snelheid onderweg",
-  "station.signal_chart_snr": "Signaal-ruisverhouding van zijn pakketten",
-  "station.signal_chart_rssi": "Sterkte van zijn pakketten",
+  "station.signal_chart_snr": "Signaal-ruisverhouding van zijn packets",
+  "station.signal_chart_rssi": "Sterkte van zijn packets",
 
   "station.field.kind": "Soort",
   "station.field.last_heard": "Laatst gehoord",
@@ -67,7 +67,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.field.path": "Pad",
   "station.field.heard": "Gehoord",
   "station.field.best_route": "Beste route",
-  "station.field.packets": "Pakketten",
+  "station.field.packets": "Packets",
   "station.field.device": "Apparaat",
   "station.field.frequency": "Frequentie",
   "station.field.storm": "Storm",
@@ -171,7 +171,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.table.forget_all_sure": "Echt alles vergeten?",
   "station.table.forget_all_label": "Over Alles vergeten",
   "station.table.forget_tip":
-    "Wist alle gehoorde stations en pakketten, om opnieuw te beginnen. Je station, objecten, bulletins, berichten, instellingen en kaarten blijven.",
+    "Wist alle gehoorde stations en packets, om opnieuw te beginnen. Je station, objecten, bulletins, berichten, instellingen en kaarten blijven.",
   "station.table.count": { one: "{shown} van {n} station", other: "{shown} van {n} stations" },
 
   "station.menu.label": "Acties voor {call}",
@@ -223,7 +223,7 @@ export const stations: Record<keyof typeof source, Message> = {
   "station.query.problem.long": "Maximaal {max} tekens",
   "station.query.problem.chars": "Alleen gewone ASCII, zonder | ~ {{",
   "station.traffic.label": "Verkeer",
-  "station.traffic.none": "Nog geen pakketten van dit station.",
+  "station.traffic.none": "Nog geen packets van dit station.",
   "station.traffic.waiting": "wacht…",
   "station.traffic.answered": "beantwoord",
   "station.traffic.no_answer": "geen antwoord",

@@ -28,7 +28,7 @@ export const setup: Record<keyof typeof source, Message> = {
   "setup.symbol.boat": "船",
   "setup.symbol.digipeater": "デジピーター",
   "setup.symbol.weather_station": "気象局",
-  "setup.symbol.portable": "ポータブル",
+  "setup.symbol.portable": "ハンディ機",
   "setup.symbol.antenna": "アンテナ",
 
   "setup.map_auto": "周辺地図をダウンロードしています…",

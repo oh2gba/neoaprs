@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+- **Radio:** a radio with Radio control can follow a timetable of frequencies; tick Timetable in its frequency menu.
+- **Add radio:** Packet, VHF/UHF and Packet, HF are separate headings; the On HF tick is gone.
 - **Map, Ships:** ships from Open Waters, no key needed; AISStream closes at the end of 2026, and stations using it move over by themselves.
+- **Neo:** answers in every version, in the words of your language; its (i) shows how a line travels.
+- **Update:** the Update button opens the window at once; What's new can be moved and shows every version since yours.
+- **On this computer:** a page opened from NeoAPRS no longer asks for the key after 30 days.
+- **Languages:** the words radio amateurs use, in all nine languages.
 
 ## 0.42.2
 
