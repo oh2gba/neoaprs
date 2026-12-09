@@ -1,10 +1,10 @@
 """Neo, the help and feedback conversation: one chat per installation on the project's server.
 
-The chat is the static file `neo/c/<SHA-256 of the installation id>.json` (server/neo/private/neo.php).
+The chat is read at READ_PATH with the installation id and the chat's key in headers, never in an address; the key is
+a secret of this installation that nothing the update check sends gives (server/neo/private/neo.php).
 Nothing the server says is trusted: `chat_of` checks every line and drops a bad line alone.
 """
 
-import hashlib
 import io
 import json
 import re
@@ -18,6 +18,9 @@ from neoaprs.skeds import our_call, when
 
 NEO_URL = "https://neo.oh2gba.eu/neo/"
 SAY_PATH = "say.php"
+READ_PATH = "read.php"
+KEY_HEADER = "X-NeoAPRS-Chat"
+KEY_FORM = re.compile(r"[0-9a-f]{32}")
 MAX_TEXT = 1000  # characters of a line the operator writes (say.php MAX_LINE)
 MAX_REPLY = 4000  # characters of a line of Neo (neo.php MAX_REPLY)
 MAX_LINES = 200  # lines the server keeps of a chat
@@ -62,11 +65,6 @@ class Pending:
     tries: int = 0
     stuck: bool = False  # the server will never take it (the installation is blocked)
     sending: bool = field(default=False, compare=False)
-
-
-def chat_name(install_id: str) -> str:
-    """The chat file's name of an installation: the plain SHA-256 of its id."""
-    return hashlib.sha256(install_id.encode("ascii")).hexdigest()
 
 
 def _reply_text(text: str) -> str:

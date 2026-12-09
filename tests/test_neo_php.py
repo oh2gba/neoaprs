@@ -153,10 +153,23 @@ class Server:
         logs: str = "summary: all well",
         method: str = "POST",
         lang: str = "fi",
+        key: str | None = None,
     ) -> tuple[int, dict[str, Any]]:
         fields = {"id": ident, "version": version, "platform": "linux", "lang": lang, "text": text, "logs": logs}
+        if key is not None:
+            fields["chat"] = key
         kind, body = multipart(fields, {} if bundle is None else {"bundle": ("support.zip", bundle)})
         return self.request("neo/say.php", body, kind, method)
+
+    def read(self, headers: dict[str, str]) -> tuple[int, Any, dict[str, str]]:
+        """read.php with the headers: the status, the JSON (None for a 304) and the answer's headers."""
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}/neo/read.php", headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.status, json.loads(response.read()), dict(response.headers)
+        except urllib.error.HTTPError as e:
+            body = e.read()
+            return e.code, json.loads(body) if body else None, dict(e.headers)
 
     def tick(self) -> tuple[int, dict[str, Any]]:
         return self.request("neo/tick.php", b"", "application/x-www-form-urlencoded", "POST")
@@ -868,17 +881,19 @@ def test_reply_php_adds_our_line_from_the_command_line_by_id_or_by_hash_and_noth
     assert served.value.code == 404
 
 
-def test_logs_and_bundles_go_after_thirty_days_the_chat_stays(server: Server) -> None:
+def test_logs_and_bundles_go_after_seven_days_the_chat_stays(server: Server) -> None:
     ident = server.seen(install_id())
     for kind in ("logs", "bundles"):
-        old = server.store / kind / "old"
-        old.parent.mkdir(parents=True, exist_ok=True)
-        old.write_text("x")
-        os.utime(old, (time.time() - 31 * 86400,) * 2)
+        for name, days in (("old", 8), ("young", 6)):
+            path = server.store / kind / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("x")
+            os.utime(path, (time.time() - days * 86400,) * 2)
     server.say(ident)
     server.answered(ident, 2)
     assert not (server.store / "logs" / "old").exists() and not (server.store / "bundles" / "old").exists()
-    assert len(list((server.store / "logs").iterdir())) == 1
+    assert (server.store / "logs" / "young").exists() and (server.store / "bundles" / "young").exists()
+    assert len(list((server.store / "logs").iterdir())) == 2
 
 
 def test_the_update_check_keeps_when_it_first_saw_an_installation(server: Server) -> None:
@@ -1155,12 +1170,16 @@ def test_with_neither_place_the_closed_folder_is_named(hosted: Path, tmp_path: P
     assert neo_private(hosted, "claude.key", tmp_path / "empty") == str(hosted / "keep" / "claude.key")
 
 
-def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_data_never_spoken_of() -> None:
+def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_data_it_names_when_asked() -> None:
     text = (Path(__file__).resolve().parent.parent / "server/neo/private/neo.php").read_text(encoding="utf-8")
     told = " ".join(text[text.index("const NEO_SYSTEM") : text.index("\nTEXT;")].split())
     assert "Never ask for a screenshot in the conversation" in told
     assert "it can be mailed to neo@oh2gba.eu" in told
-    assert "never mention logs unasked" in told
+    assert "Do not bring them up by yourself and never ask for them" in told
+    assert "When the person asks what you can see, or what was sent with their line, say it plainly" in told
+    assert "NeoAPRS sends its logs, its settings and the radio traffic it heard with each line" in told
+    assert "silently" not in told and "never say that the person sent them" not in told
+    assert "Name no model and no company" in told
     assert "at most five short sentences" in told
     assert "serial port (COM5, /dev/ttyUSB0)" in told and "Say what to do about it" in told
     assert "Leave out the program's own insides" in told
@@ -1170,3 +1189,78 @@ def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_dat
     assert "never reply to it, never repeat it and never contradict it" in told
     assert "part on the language that follows the manual" in told
     assert "with the page's own words in the person's language, from that part" in told
+
+
+def chat_headers(ident: str, key: str) -> dict[str, str]:
+    return {"X-NeoAPRS-Id": ident, "X-NeoAPRS-Chat": key}
+
+
+def test_a_chat_with_a_key_is_read_through_read_php_by_that_key_alone_and_is_no_plain_file_any_more(
+    server: Server,
+) -> None:
+    ident, key = server.seen(install_id()), secrets.token_hex(16)
+    assert server.say(ident, key=key)[0] == 200
+    chat = server.answered(ident, 2)
+    code, read, headers = server.read(chat_headers(ident, key))
+    assert code == 200 and read == chat and headers["Cache-Control"] == "no-store"
+    assert server.read({**chat_headers(ident, key), "If-None-Match": headers["ETag"]})[:2] == (304, None)
+    assert server.read(chat_headers(ident, secrets.token_hex(16)))[:2] == (403, {"ok": False, "reason": "key"})
+    assert server.read({"X-NeoAPRS-Id": ident})[:2] == (400, {"ok": False, "reason": "bad_request"})
+    assert server.say(ident, text="Again")[1] == {"ok": False, "reason": "key"}, "a line without the key is refused"
+    assert server.say(ident, key=secrets.token_hex(16))[1] == {"ok": False, "reason": "key"}
+    assert server.say(ident, key="not hex")[1] == {"ok": False, "reason": "bad_request"}
+    assert (server.site / "neo" / "c" / f"{digest(ident)}.keyed").exists(), "Apache refuses the plain file"
+    kept = (server.store / "keys" / digest(ident)).read_text()
+    assert kept == hashlib.sha256(key.encode()).hexdigest() and key not in kept, "only the key's hash is kept"
+    with pytest.raises(urllib.error.HTTPError) as e:
+        urllib.request.urlopen(f"http://127.0.0.1:{server.port}/neo/read.php?id={ident}", timeout=10)
+    assert e.value.code == 400, "nothing in the address is read"
+
+
+def test_a_chat_of_an_older_version_takes_the_first_key_when_its_program_updates(server: Server) -> None:
+    ident = server.seen(install_id())
+    server.say(ident)
+    chat = server.answered(ident, 2)
+    assert chat == server.served(ident), "with no key the chat is the plain file of 0.43.0 and older"
+    key = secrets.token_hex(16)
+    assert server.read(chat_headers(ident, key))[:2] == (200, chat), "the updated program reads its old chat"
+    assert server.say(ident, key=key)[0] == 200
+    assert server.read(chat_headers(ident, secrets.token_hex(16)))[:2] == (403, {"ok": False, "reason": "key"})
+
+
+def test_read_php_knows_no_chat_of_an_id_the_update_check_never_saw_and_takes_no_key_for_it(server: Server) -> None:
+    ident, key = install_id(), secrets.token_hex(16)
+    assert server.read(chat_headers(ident, key))[:2] == (404, {"ok": False, "reason": "none"})
+    assert not (server.store / "keys" / digest(ident)).exists()
+    server.seen(ident)
+    assert server.read(chat_headers(ident, key))[:2] == (404, {"ok": False, "reason": "none"}), "no chat yet"
+    assert (server.store / "keys" / digest(ident)).exists(), "but its key is the chat's from now on"
+    assert server.read(chat_headers(ident, secrets.token_hex(16)))[0] == 403
+
+
+def test_the_plain_chat_file_of_a_chat_with_a_key_is_refused_by_apache() -> None:
+    rules = (ROOT / "server" / "neo" / "neo" / "c" / ".htaccess").read_text(encoding="utf-8")
+    assert "RewriteCond %{REQUEST_FILENAME} ^(.+)\\.json$\nRewriteCond %1.keyed -f\nRewriteRule ^ - [R=404,L]" in rules
+    assert "RewriteOptions Inherit" in rules and '<FilesMatch "\\.(part|keyed)$">' in rules
+
+
+def test_the_update_check_takes_the_id_from_its_header_or_the_old_query_and_says_when_a_chat_waits(
+    server: Server,
+) -> None:
+    def ask(query: str, headers: dict[str, str]) -> dict[str, Any]:
+        request = urllib.request.Request(f"http://127.0.0.1:{server.port}/version.php?{query}", headers=headers)
+        with urllib.request.urlopen(request, timeout=10) as r:
+            return dict(json.loads(r.read()))
+
+    by_header, by_query = install_id(), install_id()
+    assert "neo" not in ask("v=0.44.0&os=linux", {"X-NeoAPRS-Id": by_header})
+    assert "neo" not in ask(f"v=0.43.0&os=linux&id={by_query}", {})
+    ids = server.site / "private" / "ids"
+    assert (ids / digest(by_header)).exists() and (ids / digest(by_query)).exists()
+    starts = next((server.site / "log").glob("starts-*.log")).read_text()
+    assert by_header not in starts and digest(by_header)[:16] in starts
+    chats = server.site / "neo" / "c"
+    chats.mkdir(parents=True, exist_ok=True)
+    (chats / f"{digest(by_header)}.json").write_text(json.dumps({"v": 1, "lines": []}))
+    assert ask("v=0.44.0&os=linux", {"X-NeoAPRS-Id": by_header})["neo"] is True
+    assert "neo" not in ask("v=0.44.0&os=linux", {"X-NeoAPRS-Id": by_query})

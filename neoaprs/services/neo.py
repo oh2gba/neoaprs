@@ -1,14 +1,15 @@
 """Neo, the help and feedback conversation, as the project's server keeps it for this installation.
 
-The chat is read with the fingerprints of the last answer, so an unchanged one costs no body: every
-FAST_SEC for FAST_FOR_SEC after a line is said, else once every SLOW_SEC for good, also at the start
-and when the page opens the conversation (`look`). Every installation reads, also one that never
-wrote, so the project can reach it. A line the operator says goes with the installation id, the
-version, the page's language, the logs and the support bundle (`report`, given by the web server);
-one the server could not take yet (no connection, the id too new on the server) stays here as sent
-and is posted again, after RETRY_SEC and then twice as long each time; the support file goes once. A run that sends no installation id (the source tree, a copy not
-counted) reads nothing and says nothing. The switch of the project's server (neoaprs/projectserver.py) and
-`NEOAPRS_UPDATE_CHECK=0` turn it all off."""
+The chat is read with the installation id and the chat's key in headers (neoaprs/neo.py), and with the fingerprints
+of the last answer, so an unchanged one costs no body: every FAST_SEC for FAST_FOR_SEC after a line is said, else once
+every SLOW_SEC for good, also at the start and when the page opens the conversation (`look`). Only an installation
+that has a chat reads: the key is made, and kept in the database, with the first line said or when the update check
+says that a chat waits here (`told`), so the project can still write first. A line the operator says goes with the
+installation id, the key, the version, the page's language, the logs and the support bundle (`report`, given by the
+web server); one the server could not take yet (no connection, the id too new on the server) stays here as sent and
+is posted again, after RETRY_SEC and then twice as long each time; the support file goes once. A run that sends no
+installation id (the source tree, a copy not counted) reads nothing and says nothing. The switch of the project's
+server (neoaprs/projectserver.py) and `NEOAPRS_UPDATE_CHECK=0` turn it all off."""
 
 import asyncio
 import contextlib
@@ -16,6 +17,7 @@ import json
 import logging
 import os
 import random
+import secrets
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from datetime import datetime
@@ -26,12 +28,14 @@ from neoaprs import projectserver
 from neoaprs.chat import clean_text
 from neoaprs.clock import utcnow
 from neoaprs.coded import CodedError
-from neoaprs.neo import LANG, MAX_TEXT, NEO_URL, SAY_PATH, Line, Pending, chat_name, parse_chat
+from neoaprs.config import NEO_KEY
+from neoaprs.neo import KEY_FORM, KEY_HEADER, LANG, MAX_TEXT, NEO_URL, READ_PATH, SAY_PATH, Line, Pending, parse_chat
+from neoaprs.services.memory import Memory
 from neoaprs.services.registration import Registration, needed
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet
-from neoaprs.updatefetch import Fresh, fetch_fresh, post
+from neoaprs.updatefetch import ID_HEADER, Fresh, fetch_fresh, post
 from neoaprs.versions import on_this_computer
 
 log = logging.getLogger("neoaprs.neo")
@@ -50,8 +54,8 @@ ENV_URL = "NEOAPRS_NEO_URL"
 # what the server may say when it takes no line now, but will later
 LATER = ("young", "unknown", "rate", "storage")
 State = Literal["off", "connecting", "ok", "offline"]
-# (address, version, platform, etag, last modified, max bytes) -> the answer
-Fetch = Callable[[str, str, str, str, str, int], Awaitable[Fresh | None]]
+# (address, version, platform, etag, last modified, max bytes, headers) -> the answer
+Fetch = Callable[[str, str, str, str, str, int, Mapping[str, str]], Awaitable[Fresh | None]]
 # (address, fields, files, version, platform) -> (status, body)
 Post = Callable[[str, dict[str, str], dict[str, tuple[str, bytes]], str, str], Awaitable[tuple[int, bytes] | None]]
 # the logs as text and the support bundle (name, zip), for the page's facts
@@ -75,9 +79,13 @@ class NeoChat:
         draw: Callable[[float, float], float] = random.uniform,
         now: Callable[[], datetime] = utcnow,
         registration: Registration | None = None,
+        memory: Memory | None = None,
     ) -> None:
         self.version, self.platform = version, platform
         self._install_id = install_id
+        self._memory = memory
+        self._key_value: str | None = None
+        self._making_key = asyncio.Lock()
         self._registration = registration
         self._fetch, self._send = fetch, send
         self._environ, self._monotonic, self._draw, self._now = environ, monotonic, draw, now
@@ -134,6 +142,16 @@ class NeoChat:
         if not self._tasks:
             self._tasks.spawn(self._run(), "neo")
 
+    def told(self) -> None:
+        """The update check says a chat waits here: an installation with no chat yet makes its key and reads now."""
+        if self.for_this_run and self._key_value is None:
+            self._tasks.spawn(self._first_read(), "neo-told")
+
+    async def _first_read(self) -> None:
+        if await self._id() is not None and self.enabled:
+            await self._key(make=True)
+            self._wake.set()
+
     async def stop(self) -> None:
         await self._tasks.cancel_all()
 
@@ -164,9 +182,21 @@ class NeoChat:
         ident = await self._install_id()
         return ident if ident and len(ident) == 32 else None
 
+    async def _key(self, make: bool) -> str | None:
+        """The chat's key (32 hex characters), kept in the database; made when there is none and `make`."""
+        async with self._making_key:
+            if self._key_value is None and self._memory is not None:
+                kept = await self._memory.setting(NEO_KEY)
+                self._key_value = kept if kept is not None and KEY_FORM.fullmatch(kept) else None
+            if self._key_value is None and make:
+                self._key_value = secrets.token_hex(16)
+                if self._memory is not None:
+                    await self._memory.put_settings({NEO_KEY: self._key_value})
+            return self._key_value
+
     # ---- reading
     async def poll(self) -> None:
-        """Read the chat once; 304 (unchanged) changes nothing, 404 is a chat with no line yet."""
+        """Read the chat once, if there is one; 304 (unchanged) changes nothing, 404 is a chat with no line yet."""
         ident = await self._id()
         had = self._has_id
         self._has_id = ident is not None
@@ -174,9 +204,20 @@ class NeoChat:
             if had != self._has_id:
                 self.changed.emit()
             return
+        key = await self._key(make=False)
+        if key is None:
+            self._reached_again()  # no chat: nothing to read
+            return
         self.asked += 1
-        url = urljoin(self.base, f"c/{chat_name(ident)}.json")
-        answer = await self._fetch(url, self.version, self.platform, self._etag, self._modified, MAX_BYTES)
+        answer = await self._fetch(
+            urljoin(self.base, READ_PATH),
+            self.version,
+            self.platform,
+            self._etag,
+            self._modified,
+            MAX_BYTES,
+            {ID_HEADER: ident, KEY_HEADER: key},
+        )
         if not projectserver.allowed():
             # the switch went off while the answer was on its way: nothing of it is taken
             return
@@ -265,9 +306,11 @@ class NeoChat:
             ident = await self._id()
             if ident is None:
                 return
+            key = await self._key(make=True)
             logs, bundle = await self._made(waiting)
             fields = {
                 "id": ident,
+                "chat": key or "",
                 "version": self.version,
                 "platform": self.platform,
                 "lang": waiting.lang,

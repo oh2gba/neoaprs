@@ -370,7 +370,7 @@ class Services:
         self.timetables = Timetables(
             lambda: self.config, lambda id: control_of(self.radios.get(id)), lambda now: self.skeds.testing(now), clock
         )
-        self.neo = NeoChat(VERSION, where, self._neo_id, registration=self.registration)
+        self.neo = NeoChat(VERSION, where, self._neo_id, registration=self.registration, memory=self.store)
         self.layers = Layers(
             lambda: self.config,
             lambda: self.stationbook.me_position,

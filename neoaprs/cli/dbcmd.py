@@ -51,6 +51,7 @@ from neoaprs.config import (
     BY_KEY,
     DEFAULTS,
     INSTALL_ID,
+    NEO_KEY,
     LAST_PORT,
     RADIO_STATE,
     RAN_VERSION,
@@ -146,6 +147,8 @@ def kept_note(key: str) -> str:
         return "kept by the daemon (when it last sent, how the map stands), not a setting"
     if key == SKED_TOKEN:
         return "kept by the daemon (the secret that goes with this installation's lines in Sked), not a setting"
+    if key == NEO_KEY:
+        return "kept by the daemon (the secret that reads and writes this installation's Neo chat), not a setting"
     if key == NOT_COUNTED:
         return "whether the update check sends the number 0, so that this run is not counted (set with db set), not a setting"
     if key in (RAN_VERSION, UPDATED_FROM):

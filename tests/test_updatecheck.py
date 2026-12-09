@@ -65,6 +65,18 @@ async def test_a_newer_version_is_kept_with_its_address_and_note() -> None:
     assert page.asked == [("https://neo.oh2gba.eu/version.php", "0.1.0", "linux")]
 
 
+async def test_an_answer_that_says_a_neo_chat_waits_is_told_and_one_that_does_not_is_not() -> None:
+    waits = {"version": "0.1.0", "url": "https://x/", "neo": True}
+    service = check(
+        Page(*(json.dumps(answer).encode() for answer in (waits, {**waits, "neo": 1}, {"version": "0.1.0"})))
+    )
+    told: list[bool] = []
+    service.chat_waits.connect(lambda: told.append(True))
+    for _ in range(3):
+        await service.check()
+    assert told == [True], "only a plain true"
+
+
 @pytest.mark.parametrize("version", ["0.1.0", "0.0.9", "0.1"])
 async def test_the_same_or_an_older_version_is_not_an_update(version: str) -> None:
     service = check(Page(json.dumps({"version": version, "url": "https://x/"}).encode()))
@@ -115,7 +127,8 @@ async def test_against_a_fake_version_page_on_the_loopback(tmp_path: Path) -> No
     service = UpdateCheck(lambda: replace(DEFAULTS, update_url=fake.url), "0.1.0", "linux-arm", fetch, environ={})
     answer = await service.check()
     assert answer is not None and answer.version == "9.9.9"
-    assert re.fullmatch(r"/version\.php\?v=0\.1\.0&os=linux-arm&id=[0-9a-f]{32}", fake.requests[0][0])
+    assert fake.requests[0][0] == "/version.php?v=0.1.0&os=linux-arm"
+    assert re.fullmatch(r"[0-9a-f]{32}", fake.requests[0][1]["x-neoaprs-id"])
 
 
 async def test_the_daemon_asks_its_page_and_tells_a_page_of_the_browser_the_newer_version(
@@ -145,9 +158,9 @@ async def test_the_daemon_asks_its_page_and_tells_a_page_of_the_browser_the_newe
         "message": "News",
     }
     assert status["update"] is None and status["version"] == VERSION
-    asked = next(path for path, *_ in fake.requests if path.startswith("/version.php?v=" + VERSION + "&os="))
+    asked = next(said for path, said in fake.requests if path.startswith("/version.php?v=" + VERSION + "&os="))
     kept = await e.ctl.store.setting(INSTALL_ID)
-    assert kept is not None and asked.endswith("&id=" + kept)
+    assert kept is not None and asked["x-neoaprs-id"] == kept
     await e.stop()
 
 

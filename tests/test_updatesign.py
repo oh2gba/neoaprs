@@ -215,7 +215,6 @@ def test_the_list_a_release_carries_is_read_by_the_programs_from_before_the_sign
     names = [
         "neoaprs-0.7.0.tar.gz",
         "neoaprs-0.7.0-py3-none-any.whl",
-        "install.sh",
         "NeoAPRS-Setup-0.7.0.exe",
         NAME,
         "NeoAPRS-0.7.0-arm64.dmg",

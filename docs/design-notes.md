@@ -2420,10 +2420,9 @@ token from BWS_ACCESS_TOKEN and its server from BWS_SERVER_URL) into memory; it 
 file or put in a command line. bws is the only program given BWS_ACCESS_TOKEN and NEOAPRS_SIGNING_SECRET_ID:
 scripts/check, git and its hooks, gh and server/deploy.sh run without them, so that no install script of
 `npm ci`, a test, tool or hook can read the key. The script uses the operator's own `gh`, as the anonymous API
-of a sandbox hits GitHub's rate limit at once. The 16 files of a release are the installer, the AppImage, the
+of a sandbox hits GitHub's rate limit at once. The 15 files of a release are the installer, the AppImage, the
 macOS disk image and the two packages, the experimental Android APK, the five again under fixed names, the source tarball (for packagers),
-the wheel and install.sh (for copies installed before 0.16, whose update runs it), SHA256SUMS and
-SHA256SUMS.sig. A 403 on a switch is a missing permission and no rate limit, so it is not waited out.
+the wheel, SHA256SUMS and SHA256SUMS.sig. A 403 on a switch is a missing permission and no rate limit, so it is not waited out.
 
 ## scripts/security-check
 

@@ -28,7 +28,7 @@
  * What the folder holds is bounded: a file is 10 MB at most (a real station's bundle is a megabyte or two:
  * logs are cut to 12 MB of text before zipping, and 12 MB of the least compressible log lines weigh 7 MB
  * zipped), the folder 200 MB and 300 references (a bundle with its json, or the json of a note alone; notes
- * alone take at most 50 of them, so that they never keep a bundle out), and what is older than 30 days is
+ * alone take at most 50 of them, so that they never keep a bundle out), and what is older than 7 days is
  * removed at each accepted upload. When the folder is full the answer is
  * `rate` (the program says: try again later), the log says why, and one mail tells the project the first
  * time (until a file is stored again). Counting and storing a file are one step under a lock, so
@@ -56,7 +56,7 @@ const MAX_BODY         = MAX_FILE + 64 * 1024;                    // of the requ
 const FOLDER_MAX_BYTES = 200 * 1024 * 1024;                       // of the stored files together
 const FOLDER_MAX_FILES = 300;                                     // references: a bundle with its json, or the json of a note alone
 const NOTES_MAX_FILES  = 50;                                      // references that are notes alone
-const KEEP_DAYS        = 30;
+const KEEP_DAYS        = 7;
 const MAX_NOTE         = 2000;
 const MAX_EMAIL        = 254;                                     // characters
 const MAX_MEMBERS      = 40;                                      // a bundle has the dozen fixed names, a few error files and the log with its rotated copies
@@ -264,7 +264,7 @@ function support_store_lock(string $dir): mixed
 }
 
 /**
- * Remove stored files older than 30 days; return {bytes, kept, notes} of what remains (kept: references,
+ * Remove stored files older than KEEP_DAYS; return {bytes, kept, notes} of what remains (kept: references,
  * one json each; notes: those with no zip). Only reference-shaped files are touched.
  */
 function support_tidy(string $dir, int $now): array
@@ -302,7 +302,7 @@ function support_full_notice(string $dir, int $now): void
     if (is_file("$dir/full.flag")) return;
     @file_put_contents("$dir/full.flag", gmdate('Y-m-d\TH:i:s\Z', $now) . "\n");
     try {
-        $mailed = support_send_mail('NeoAPRS logs: the folder is full', "The folder of the sent logs is full (" . FOLDER_MAX_FILES . " references or " . intdiv(FOLDER_MAX_BYTES, 1048576) . " MB), and new ones are refused until older ones are fetched and removed or are 30 days old.\n\nserver/support-fetch.sh brings them.\n");
+        $mailed = support_send_mail('NeoAPRS logs: the folder is full', "The folder of the sent logs is full (" . FOLDER_MAX_FILES . " references or " . intdiv(FOLDER_MAX_BYTES, 1048576) . " MB), and new ones are refused until older ones are fetched and removed or are " . KEEP_DAYS . " days old.\n\nserver/support-fetch.sh brings them.\n");
     } catch (Throwable $e) {
         $mailed = false;
     }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Look after Neo, the help and feedback conversation, on neo.oh2gba.eu over SFTP, since the host has
-# no shell. server/neo/private/neo.php keeps its folder in private/neo/ and the chats in neo/c/.
+# no shell. server/neo/private/neo.php keeps its folder in private/neo/ and the chats in neo/c/, which a
+# program reads through neo/read.php with its chat's key.
 #
 #   server/neo.sh reply WHO TEXT    put our own line into the chat of WHO (the installation id, 32 hex,
 #                                   or its SHA-256, 64 hex, as the mails name it); a chat that does not
@@ -73,9 +74,9 @@ case "$command" in
     fcurl -sS --max-time 60 --ftp-create-dirs -T "$WORK/reply.txt" -Q "-rename $REMOTE/$name.part $REMOTE/$name" \
       "$SFTP$REMOTE/$name.part" >/dev/null
     if curl -fsS --max-time 30 -X POST "$TICK" >/dev/null; then
-      echo "put into the chat ${who:0:8}: https://neo.oh2gba.eu/neo/c/$who.json"
+      echo "put into the chat ${who:0:8}"
     else
-      echo "uploaded; it goes into the chat ${who:0:8} at the next tick: https://neo.oh2gba.eu/neo/c/$who.json"
+      echo "uploaded; it goes into the chat ${who:0:8} at the next tick"
     fi ;;
   list)
     fetch private/neo/list.jsonl list.jsonl

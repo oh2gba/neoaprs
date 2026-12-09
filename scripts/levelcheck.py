@@ -257,7 +257,7 @@ def tool_pins(root: Path) -> list[Pin]:
             for repo, tag in _RELEASE_URL.findall(path.read_text(encoding="utf-8")):
                 pins.append(Pin("github", repo, tag, (name,)))
     uv_files = sorted((root / ".github" / "workflows").glob("*.yml"))
-    uv_files += [root / "packaging" / "install.sh.in", root / "packaging" / "ci" / "Dockerfile"]
+    uv_files += [root / "packaging" / "ci" / "Dockerfile"]
     for path in uv_files:
         if path.is_file():
             text = path.read_text(encoding="utf-8")

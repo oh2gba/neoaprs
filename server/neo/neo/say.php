@@ -2,14 +2,15 @@
 /* A line to Neo, served at neo.oh2gba.eu/neo/say.php: the program posts here the line its operator wrote
  * in the Neo conversation, as multipart/form-data:
  *
- *   id (the installation id the update check sends), version, platform, lang (the page's language),
- *   text (the line), logs (a text of the logs and the radio traffic, at most 64 KB), and the file
- *   bundle (the support zip, optional, at most 10 MB)
+ *   id (the installation id the update check sends), chat (the chat's key, 32 hex; none from 0.43.0 and
+ *   older), version, platform, lang (the page's language), text (the line), logs (a text of the logs and the
+ *   radio traffic, at most 64 KB), and the file bundle (the support zip, optional, at most 10 MB)
  *
  * The answer comes at once: {"ok": true, "state": "queued" | "done", "line": ID} with the id of the line
- * in the chat, which the program then reads at neo/c/<hash>.json, or {"ok": false, "reason": CODE}: 405 method,
+ * in the chat, which the program then reads through neo/read.php, or {"ok": false, "reason": CODE}: 405 method,
  * 413 too_large, 400 bad_request, 403 unknown (the update check never saw the id), 403 young (it saw
- * it less than ten minutes ago), 403 blocked, 429 day (twenty lines today), 429 rate (also for any request from
+ * it less than ten minutes ago), 403 blocked, 403 key (not the chat's key: neo_key_check, which also makes the first
+ * key that comes the chat's), 429 day (twenty lines today), 429 rate (also for any request from
  * an address past COARSE_PER_ADDRESS a minute, before its id is looked at), 500 storage.
  * Then the same request works the queue, unless a worker already does. A version older than the
  * latest release is answered like any other; its item names the latest one, so the answer can end with
@@ -105,8 +106,9 @@ function say_receive(): never
     $dir = neo_folder(NEO_STORE);
     if (!neo_allowed($dir, neo_address(), $now, 'rate-any.json', COARSE_PER_ADDRESS, COARSE_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
     $hash = neo_id_hash($_POST['id'] ?? null);
+    $key = neo_token_hash($_POST['chat'] ?? null);
     $text = neo_line($_POST['text'] ?? null, MAX_LINE, NEO_TEXT_KEPT, EMOJI_KEPT, CHAT_FILLERS);
-    if ($hash === null || $text === null || $text === '') neo_refuse(400, 'bad_request');
+    if ($hash === null || $text === null || $text === '' || ($key === null && isset($_POST['chat']))) neo_refuse(400, 'bad_request');
     $state = neo_id_state($hash, $now);
     if ($state !== 'ok') neo_refuse(403, $state);
     if (!neo_allowed($dir, neo_address(), $now, 'rate.json', RATE_PER_ADDRESS, RATE_IN_ALL, 60)) neo_refuse(429, 'rate', ['Retry-After: 60']);
@@ -118,6 +120,12 @@ function say_receive(): never
 
     $newer = say_newer($version);
     $lock = neo_lock($dir);
+    $keyed = neo_key_check($hash, $key);
+    if ($keyed !== 'ok') {
+        flock($lock, LOCK_UN);
+        if ($keyed === 'key') neo_refuse(403, 'key');
+        neo_refuse(500, 'storage');
+    }
     $chat = neo_chat($hash);
     if (neo_lines_today($chat, $now) >= DAY_LINES) {
         flock($lock, LOCK_UN);

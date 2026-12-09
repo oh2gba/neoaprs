@@ -24,6 +24,7 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/manual/notifications.md` | the alert command, the alert in the browser, notifications |
 | `docs/manual/network.md` | opening the page from another device, the access key, https, installing the page as an app |
 | `docs/manual/settings.md` | every setting with its default, made from the code, and the values that are fixed |
+| `docs/manual/privacy.md` | what leaves your computer: each thing NeoAPRS sends, to whom, when, and how to switch it off |
 | `docs/manual/commands.md` | the `neoaprs` command line, `neoaprs doctor`, troubleshooting |
 | `docs/manual/support.md` | getting help: the support file that holds the logs and the facts for the developer, how to make it (the page, the Start menu, the tray, the command), what is in it and what is left out |
 | `docs/RADIOS.md` | which radios and TNCs work with NeoAPRS, and how to connect each (serial, USB, Bluetooth, Bluetooth LE, a sound card, your own Direwolf or soundmodem), the Mercury modem for a radio's sound card, a GPS receiver for a moving station, Linux and Windows |
@@ -43,6 +44,7 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/MAINTAINING.md` | what to keep up to date after a change, the download names, the steps of a release |
 | `docs/flakes.md` | for developers: the rule for a test that fails on some runs only, the forms that make a test flaky and the right ones, and the log of every flake with its cause and its mend |
 | `docs/security-checks.md` | for developers: the security checks of the gate (`scripts/security-check`): what each is for, fetching their programs, reading a failure, how a finding is accepted and the reason it must carry |
+| `SECURITY.md` | how to report a security fault, and what is in scope |
 | `CONVENTIONS.md` | how the code, the tests, the documents and the schema are written; the words; the one table of environment variables |
 | `PROTOCOL.md` | the wire protocol between the daemon and the page: the commands, the messages, the topics and the objects; generated from the models of `neoaprs/web/` by `scripts/gen-protocol.py` |
 | `ROADMAP.md` | what is planned |

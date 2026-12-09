@@ -1,6 +1,5 @@
 """The release's own files as far as a test can see them without GitHub or Windows: the changelog
-notes, the install script template, the workflow pins and permissions, and the Windows installer
-script's promises.
+notes, the workflow pins and permissions, and the Windows installer script's promises.
 """
 
 import re
@@ -369,9 +368,7 @@ def test_the_release_has_the_installer_the_appimage_the_macos_app_and_the_packag
         and 'cp -- "neoaprs_${version}_arm64.deb" neoaprs_arm64.deb' in assemble
     )
     assert assemble.index("NeoAPRS-Setup.exe") < assemble.index("sha256sum"), "the copies are in SHA256SUMS"
-    assert '[ "$(ls | wc -l)" = 14 ]' in assemble, (
-        "the eight files (the wheel and install.sh among them) and the five fixed names, before SHA256SUMS"
-    )
+    assert '[ "$(ls | wc -l)" = 13 ]' in assemble, "the eight files and the five fixed names, before SHA256SUMS"
 
 
 def test_the_windows_job_measures_what_it_ships_and_guards_what_it_must_ship() -> None:
@@ -494,19 +491,13 @@ def test_the_wheel_and_the_sdist_are_named_by_the_pep_440_form_of_the_version_an
         and "dist/neoaprs-$wheel_version.tar.gz" in wheel_job
     )
     assemble = WORKFLOW.split("\n  assemble:\n", 1)[1].split("\n  release:\n", 1)[0]
+    assert "rm -f -- neoaprs-*.whl" not in assemble, "the wheel stays a file of the release"
+    assert "install.sh" not in WORKFLOW and "render-install" not in WORKFLOW, "the release carries no install script"
     assert (
-        "rm -f -- neoaprs-*.whl" not in assemble
-        and 'scripts/render-install.py "$version" "neoaprs-$wheel_version-py3-none-any.whl" "$RUNNER_TEMP/install-requirements.txt" > install.sh'
+        '"neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb" "neoaprs-$version-android-experimental.apk"'
         in assemble
-        and 'uv export --frozen --no-dev --no-emit-project -q -o "$RUNNER_TEMP/install-requirements.txt"' in assemble
-    ), (
-        "the wheel and install.sh stay files of the release: the update of a copy installed with the install line before 0.16 runs it"
-    )
-    assert (
-        '"neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb" "neoaprs-$version-android-experimental.apk"'
-        in assemble
-    ), "the nine; with the five fixed names and SHA256SUMS, fifteen"
-    assert '[ "$(ls | wc -l)" = 14 ]' in assemble
+    ), "the eight; with the five fixed names and SHA256SUMS, fourteen"
+    assert '[ "$(ls | wc -l)" = 13 ]' in assemble
 
 
 def job(name: str) -> str:

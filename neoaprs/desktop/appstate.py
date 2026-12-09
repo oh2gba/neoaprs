@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TypeGuard
 
 from neoaprs.cli.logfile import APP_LOG_NAME
+from neoaprs.personal import here
 
 STATE_NAME = "neoaprs-app.json"
 LOG_NAME = APP_LOG_NAME
@@ -163,9 +164,16 @@ def _write(data: Path, kept: dict[str, object]) -> None:
         logging.getLogger("neoaprs.desktop").debug("the window's size and place could not be saved", exc_info=True)
 
 
+class _Formatter(logging.Formatter):
+    """The home folder, the account's and the computer's names never reach the log."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return here().sub(super().format(record))
+
+
 def setup_logging(data: Path, debug: bool = False) -> None:
     """Log to a rotating file of its own; Windows could not share the daemon's."""
-    fmt = logging.Formatter("%(asctime)s  %(levelname)s  %(message)s", "%Y-%m-%d %H:%M:%S")
+    fmt = _Formatter("%(asctime)s  %(levelname)s  %(message)s", "%Y-%m-%d %H:%M:%S")
     root = logging.getLogger()
     root.setLevel(logging.DEBUG if debug else logging.INFO)
     handler = logging.handlers.RotatingFileHandler(data / LOG_NAME, maxBytes=1_000_000, backupCount=2, encoding="utf-8")

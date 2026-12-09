@@ -1,7 +1,14 @@
-# The chats of Neo (say.php writes them whole): plain files, read with their ETag, never cached unasked.
+# The chats of Neo (private/neo.php writes them whole): plain files, read with their ETag, never cached unasked.
+# A chat with a key (the mark <hash>.keyed beside it) is read through neo/read.php only, never as a plain file,
+# and the marks themselves are never served.
+RewriteEngine On
+RewriteOptions Inherit
+RewriteCond %{REQUEST_FILENAME} ^(.+)\.json$
+RewriteCond %1.keyed -f
+RewriteRule ^ - [R=404,L]
 <IfModule mod_headers.c>
   Header set Cache-Control "no-cache"
 </IfModule>
-<FilesMatch "\.part$">
+<FilesMatch "\.(part|keyed)$">
   Require all denied
 </FilesMatch>

@@ -32,6 +32,7 @@ This is the manual for the person who runs it. How NeoAPRS is built and released
 | [`network.md`](network.md) | opening the page from another device, the access key, https, installing the page as an app |
 | [`settings.md`](settings.md) | every setting with its default |
 | [`support.md`](support.md) | getting help and giving feedback: Neo, the help and feedback conversation, Download logs, `neoaprs support` for when the page does not open, what is in the file you e-mail and what is left out |
+| [`privacy.md`](privacy.md) | what leaves your computer: what NeoAPRS sends, to whom, when, and how to switch it off |
 | [`commands.md`](commands.md) | the `neoaprs` command line (the daemon, `service`, `map`, `db`, `open`, `stop`, `replay`, `gps-replay`, `capture`, `app`), troubleshooting with `neoaprs doctor`, a program of your own that talks to NeoAPRS |
 
 The radios and how to connect each (and a GPS receiver for a moving station) are in [`docs/RADIOS.md`](../RADIOS.md).

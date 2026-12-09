@@ -256,6 +256,8 @@ STATE_KEYS = (
     NEW_BULLETIN_HOURS,
 )
 INSTALL_ID = "update/install_id"
+# the key of this installation's Neo chat (services/neo.py): a secret, made with the first line or when a chat waits
+NEO_KEY = "update/neo_key"
 # the version that ran last, and the older one it was updated from (services/updatecheck.py `note_run`)
 RAN_VERSION = "update/ran_version"
 UPDATED_FROM = "update/updated_from"

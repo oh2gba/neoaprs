@@ -121,7 +121,7 @@ def test_only_the_pages_own_open_address_asks_the_window_for_another_load(url: s
             "mailto:neo@oh2gba.eu?subject=NeoAPRS%200.29&body=Hello",
             "mailto:neo@oh2gba.eu?subject=NeoAPRS%200.29&body=Hello",
         ),
-        ("mailto:neo@oh2gba.eu?attach=/home/oh2gba/.ssh/id_ed25519&Subject=x", "mailto:neo@oh2gba.eu?Subject=x"),
+        ("mailto:neo@oh2gba.eu?attach=/home/alex/.ssh/id_ed25519&Subject=x", "mailto:neo@oh2gba.eu?Subject=x"),
         ("mailto:neo@oh2gba.eu?cc=a@example.org&bcc=b@example.org&to=c@example.org", "mailto:neo@oh2gba.eu"),
         ("mailto:neo@oh2gba.eu?body=a+b#frag", "mailto:neo@oh2gba.eu?body=a+b"),
         ("MAILTO:neo@oh2gba.eu", "mailto:neo@oh2gba.eu"),

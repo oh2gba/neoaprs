@@ -42,14 +42,6 @@ def test_the_query_has_the_version_and_the_platform_after_what_the_address_has()
     )
 
 
-def test_the_number_of_the_installation_is_the_last_of_the_query_when_there_is_one() -> None:
-    number = "0123456789abcdef0123456789abcdef"
-    assert (
-        request_url("https://oh2gba.eu/neoaprs/version.php", "0.1.0", "linux", number)
-        == f"https://oh2gba.eu/neoaprs/version.php?v=0.1.0&os=linux&id={number}"
-    )
-
-
 async def test_the_page_is_asked_with_the_version_and_the_platform_and_nothing_else() -> None:
     page = await version_page({"version": "0.2.0", "url": "https://example.org/", "message": ""})
     body = await fetch(page.url, "0.1.0", "linux-appimage")
@@ -62,14 +54,13 @@ async def test_the_page_is_asked_with_the_version_and_the_platform_and_nothing_e
     )
 
 
-async def test_the_number_is_sent_as_id_and_the_user_agent_does_not_carry_it() -> None:
+async def test_the_number_goes_in_a_header_and_neither_the_address_nor_the_user_agent_carries_it() -> None:
+    number = "0123456789abcdef0123456789abcdef"
     page = await version_page({"version": "0.2.0", "url": "", "message": ""})
-    await fetch(page.url, "0.1.0", "linux", "0123456789abcdef0123456789abcdef")
+    await fetch(page.url, "0.1.0", "linux", number)
     ((path, headers),) = page.requests
-    assert (
-        path == "/version.php?v=0.1.0&os=linux&id=0123456789abcdef0123456789abcdef"
-        and headers["user-agent"] == "NeoAPRS/0.1.0 (linux)"
-    )
+    assert path == "/version.php?v=0.1.0&os=linux" and headers["user-agent"] == "NeoAPRS/0.1.0 (linux)"
+    assert headers["x-neoaprs-id"] == number
 
 
 async def test_a_page_that_says_no_or_is_not_there_is_none() -> None:

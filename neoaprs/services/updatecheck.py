@@ -1,11 +1,13 @@
 """The update check, every six hours: ask the version page which version is the latest.
 
 The daemon asks every six hours, sending its version, platform and a random installation number (0 for a
-source-tree run). `NEOAPRS_UPDATE_CHECK=0` switches the check off for one run, the setting `update/server`
+source-tree run), the number in a header. An answer that says a Neo chat waits for this installation (`"neo": true`)
+is told on `chat_waits`. `NEOAPRS_UPDATE_CHECK=0` switches the check off for one run, the setting `update/server`
 (neoaprs/projectserver.py) for good; while it is off no newer version is known. At the start it notes the version
 that runs and keeps the older one it was updated from, for the notes of every version since (`updated_from`)."""
 
 import asyncio
+import json
 import logging
 import os
 import re
@@ -95,6 +97,8 @@ class UpdateCheck:
         self._tasks = TaskSet(log, "update")
         # emitted on each tick of the regular check, for what else is fetched at that pace
         self.ticked: Signal[[]] = Signal("update.ticked")
+        # the answer said that a Neo chat waits for this installation
+        self.chat_waits: Signal[[]] = Signal("update.chat_waits")
         # one question at a time, whoever asks
         self._asking = asyncio.Lock()
         self._making_id = asyncio.Lock()
@@ -192,6 +196,8 @@ class UpdateCheck:
         body = await self._fetch(address, self.version, self.platform, await self.sent_id())
         if body is None:
             return None, NO_ANSWER
+        if projectserver.allowed() and _names_a_chat(body):
+            self.chat_waits.emit()
         answer = parse_update(body)
         return (answer, "") if answer is not None else (None, NO_VERSION)
 
@@ -248,3 +254,11 @@ class UpdateCheck:
                 return CheckResult("no_answer", reason=NO_ANSWER)
             newer = self._take(answer)
             return CheckResult("newer", newer.version) if newer is not None else CheckResult("current", self.version)
+
+
+def _names_a_chat(body: bytes) -> bool:
+    try:
+        data = json.loads(body)
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(data, dict) and data.get("neo") is True

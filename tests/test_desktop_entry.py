@@ -12,7 +12,7 @@ from neoaprs.desktop import entry
 # (the menu entry is the Linux AppImage's: its paths are POSIX paths)
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="the AppImage's menu entry is Linux's")
 
-IMAGE = "/home/oh2gba/Apps/NeoAPRS x86_64.AppImage"
+IMAGE = "/home/alex/Apps/NeoAPRS x86_64.AppImage"
 
 
 def icon(tmp_path: Path, data: bytes = b"\x89PNG one") -> Path:
@@ -90,19 +90,17 @@ def test_a_path_with_quotes_a_percent_a_backslash_and_more_is_written_and_read_b
     tmp_path: Path,
 ) -> None:
     base = tmp_path / "share"
-    odd = '/home/oh2gba/Apps/Neo "100%" \\new $HOME `x` ä  .AppImage '
+    odd = '/home/alex/Apps/Neo "100%" \\new $HOME `x` ä  .AppImage '
     entry.keep(odd, None, base)
     got = fields(base)
-    assert got["TryExec"] == '/home/oh2gba/Apps/Neo "100%" \\\\new $HOME `x` ä  .AppImage\\s'
-    assert got["Exec"] == '"/home/oh2gba/Apps/Neo \\\\"100%%\\\\" \\\\\\\\new \\\\$HOME \\\\`x\\\\` ä  .AppImage "'
+    assert got["TryExec"] == '/home/alex/Apps/Neo "100%" \\\\new $HOME `x` ä  .AppImage\\s'
+    assert got["Exec"] == '"/home/alex/Apps/Neo \\\\"100%%\\\\" \\\\\\\\new \\\\$HOME \\\\`x\\\\` ä  .AppImage "'
     assert entry._image_of(entry.entry_file(base).read_text(encoding="utf-8")) == odd
     assert entry.keep(odd, None, base) == "", "read back as the same file: nothing written again"
     assert entry.keep(None, None, base, exists=lambda path: path == odd) == "", "the file is there: the entry stays"
 
 
-@pytest.mark.parametrize(
-    "bad", ["/home/oh2gba/Neo\nExec=/bin/evil.AppImage", "/home/oh2gba/Neo\t.AppImage", "/x/Neo\x7f"]
-)
+@pytest.mark.parametrize("bad", ["/home/alex/Neo\nExec=/bin/evil.AppImage", "/home/alex/Neo\t.AppImage", "/x/Neo\x7f"])
 def test_a_path_with_a_control_character_writes_no_entry_and_says_so(tmp_path: Path, bad: str) -> None:
     base = tmp_path / "share"
     assert "cannot name" in entry.keep(bad, icon(tmp_path), base)
@@ -113,7 +111,7 @@ def test_an_appimage_path_that_is_no_text_writes_no_entry_and_the_app_starts(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO, "neoaprs.desktop")
-    monkeypatch.setattr("neoaprs.cli.servicecmd.appimage_file", lambda: "/home/oh2gba/Neo\udcff.AppImage")
+    monkeypatch.setattr("neoaprs.cli.servicecmd.appimage_file", lambda: "/home/alex/Neo\udcff.AppImage")
     base = tmp_path / "share"
     entry.keep_here({"XDG_DATA_HOME": str(base), "APPDIR": str(icon(tmp_path).parent)})
     assert not entry.entry_file(base).parent.exists(), "no entry, not even a .part file"

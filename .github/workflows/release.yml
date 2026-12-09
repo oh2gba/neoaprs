@@ -1130,23 +1130,12 @@ jobs:
           pattern: "{dist,windows-installer,appimage,macos-app,deb-amd64,deb-arm64,neoaprs-android-apk}"
           path: release-files
           merge-multiple: true
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.11"
-          enable-cache: false
       - name: SHA256SUMS and the notes
         run: |
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
           wheel_version="$(python3 -c 'import sys; from neoaprs.updateasset import wheel_version; print(wheel_version(sys.argv[1]))' "$version")"
           cd release-files
-          # the wheel and install.sh stay in the release for copies installed before 0.16: their
-          # update window runs `curl -LsSf .../releases/latest/download/install.sh | sh`, which
-          # installs the wheel (without Mercury), checked by its SHA-256 and its dependencies by the lock's hashes
-          (cd .. && uv export --frozen --no-dev --no-emit-project -q -o "$RUNNER_TEMP/install-requirements.txt")
-          python3 ../scripts/render-install.py "$version" "neoaprs-$wheel_version-py3-none-any.whl" "$RUNNER_TEMP/install-requirements.txt" > install.sh
-          chmod +x install.sh
-          sh -n install.sh
-          for f in "neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" install.sh "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb" "neoaprs-$version-android-experimental.apk"; do [ -f "$f" ] || { echo "::error::$f is missing"; exit 1; }; done
+          for f in "neoaprs-$wheel_version.tar.gz" "neoaprs-$wheel_version-py3-none-any.whl" "NeoAPRS-Setup-$version.exe" "NeoAPRS-$version-x86_64.AppImage" "NeoAPRS-$version-arm64.dmg" "neoaprs_${version}_amd64.deb" "neoaprs_${version}_arm64.deb" "neoaprs-$version-android-experimental.apk"; do [ -f "$f" ] || { echo "::error::$f is missing"; exit 1; }; done
           # the installer, AppImage, macOS app and packages also under names without the version, so
           # the project page can link releases/latest/download/NAME; a new AppImage is downloaded by its
           # name without the version (the self-update of 0.29.0 and later uses the versioned names)
@@ -1155,7 +1144,7 @@ jobs:
           cp -- "NeoAPRS-$version-arm64.dmg" NeoAPRS-arm64.dmg
           cp -- "neoaprs_${version}_amd64.deb" neoaprs_amd64.deb
           cp -- "neoaprs_${version}_arm64.deb" neoaprs_arm64.deb
-          [ "$(ls | wc -l)" = 14 ] || { echo "::error::unexpected files"; ls -l; exit 1; }
+          [ "$(ls | wc -l)" = 13 ] || { echo "::error::unexpected files"; ls -l; exit 1; }
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
           cd ..

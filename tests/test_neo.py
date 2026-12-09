@@ -1,18 +1,21 @@
 """Neo in the daemon (neoaprs/neo.py, neoaprs/services/neo.py): the chat file held to its rules, the
-reading (fast after a line, hourly for good, at a look), and a line said from every state the server
-can be in: it answers, gives the fixed reply, queues, takes the line later, refuses it, or is down."""
+reading (with the id and the chat's key in headers, only once there is a chat: fast after a line, hourly for good,
+at a look), and a line said from every state the server can be in: it answers, gives the fixed reply, queues, takes
+the line later, refuses it, or is down."""
 
 import asyncio
 import hashlib
 import io
 import json
+import re
 import zipfile
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
 
-from neoaprs.neo import MAX_LOGS, chat_name, chat_of, digest_of, line_of
+from neoaprs.config import NEO_KEY
+from neoaprs.neo import MAX_LOGS, chat_of, digest_of, line_of
 from neoaprs.services.alerts import neo_environment
 from neoaprs.config import Config
 from neoaprs.services.registration import Registration, RegistrationError
@@ -20,10 +23,12 @@ from neoaprs.services.neo import FAST_FOR_SEC, FAST_SEC, RETRY_SEC, SLOW_SEC, Ne
 from neoaprs.services.updatecheck import ENV_SWITCH
 from neoaprs.updatefetch import Fresh
 from neoaprs.web.neowire import NeoState
-from tests.support.env import remember_stop
+from tests.support.env import remember_stop, until
 from tests.support.fakeregister import FakeRegistrar
 
+
 IDENT = "0123456789abcdef0123456789abcdef"
+KEY = "fedcba9876543210fedcba9876543210"
 AT = "2026-12-06T10:00:00Z"
 
 
@@ -37,6 +42,20 @@ def user(ident: int, text: str = "How do I set my call?", state: str = "queued")
 
 def neo(ident: int, text: str = "", code: str = "") -> dict[str, Any]:
     return {"id": ident, "at": AT, "from": "neo", **({"code": code} if code else {"text": text})}
+
+
+class Kept:
+    """The rows of the settings table that the chat keeps."""
+
+    def __init__(self, rows: dict[str, str]) -> None:
+        self.rows = rows
+
+    async def setting(self, key: str) -> str | None:
+        return self.rows.get(key)
+
+    async def put_settings(self, data: dict[str, str]) -> bool:
+        self.rows.update(data)
+        return True
 
 
 class Clock:
@@ -55,14 +74,21 @@ class Server:
         self.etag = ""
         self.down = False
         self.fetched: list[tuple[str, str]] = []
+        self.headers: list[dict[str, str]] = []
         self.posted: list[tuple[str, dict[str, str], dict[str, tuple[str, bytes]]]] = []
         self.answer: tuple[int, dict[str, Any]] | None = None
         self.registrar = FakeRegistrar()
+        self.refuse_key = False
 
-    async def fetch(self, url: str, version: str, platform: str, etag: str, modified: str, most: int) -> Fresh | None:
+    async def fetch(
+        self, url: str, version: str, platform: str, etag: str, modified: str, most: int, headers: dict[str, str]
+    ) -> Fresh | None:
         self.fetched.append((url, etag))
+        self.headers.append(dict(headers))
         if self.down:
             return None
+        if self.refuse_key:
+            return Fresh(403)
         if self.chat is None:
             return Fresh(404)
         body = json.dumps(self.chat).encode()
@@ -75,6 +101,8 @@ class Server:
         self.posted.append((url, fields, files))
         if self.down:
             return None
+        if self.refuse_key:
+            return 403, json.dumps({"ok": False, "reason": "key"}).encode()
         if self.answer is not None:
             return self.answer[0], json.dumps(self.answer[1]).encode()
         if (refused := self.registrar.write(fields["id"])) is not None:
@@ -122,7 +150,6 @@ class Neo:
 
 
 def test_a_line_is_held_to_the_rules_and_a_bad_one_dropped_alone() -> None:
-    assert chat_name(IDENT) == hashlib.sha256(IDENT.encode()).hexdigest()
     good = [user(1), neo(2, "Open Settings.\n\n\n\nThen Radio."), neo(3, code="received")]
     bad = [
         user(4, state="lost"),
@@ -195,12 +222,15 @@ async def test_a_line_goes_with_the_id_the_language_and_the_logs_and_the_answer_
     me = Neo(server)
     await me.service.start()
     await me.service.poll()
-    assert me.service.state == "ok" and me.rows() == [], "no chat yet: 404"
+    assert me.service.state == "ok" and me.rows() == [] and server.fetched == [], "no chat yet: nothing is read"
     await me.service.say("How do I set my call?", "fi", {"tab": "messages"})
     [(url, fields, files)] = server.posted
     assert url == "https://neo.oh2gba.eu/neo/say.php"
+    key = fields["chat"]
+    assert re.fullmatch("[0-9a-f]{32}", key) and key != IDENT
     assert fields == {
         "id": IDENT,
+        "chat": key,
         "version": "0.40.0",
         "platform": "linux",
         "lang": "fi",
@@ -217,7 +247,8 @@ async def test_a_line_goes_with_the_id_the_language_and_the_logs_and_the_answer_
     await me.service.poll()
     assert me.rows() == [(1, "user", "How do I set my call?", "done"), (2, "neo", "Settings, Station.", "done")]
     assert me.fresh == [["Settings, Station."]], "a reply is told"
-    assert server.fetched[-1][0] == f"https://neo.oh2gba.eu/neo/c/{chat_name(IDENT)}.json"
+    assert server.fetched[-1][0] == "https://neo.oh2gba.eu/neo/read.php", "nothing of the id or the key in the address"
+    assert server.headers[-1] == {"X-NeoAPRS-Id": IDENT, "X-NeoAPRS-Chat": key}
     await me.service.poll()
     assert server.fetched[-1][1] != "", "asked with the fingerprint of the last answer"
     me.clock.now += FAST_FOR_SEC
@@ -230,24 +261,42 @@ async def test_the_fixed_reply_and_the_update_line_come_as_codes() -> None:
         "v": 1,
         "lines": [user(1, state="done"), neo(2, code="received"), user(3, state="done"), neo(4, code="update")],
     }
-    me = Neo(server)
+    me = Neo(server, memory=Kept({NEO_KEY: KEY}))
     await me.service.start()
     await me.service.poll()
     assert [row[2] for row in me.rows()] == ["How do I set my call?", "received", "How do I set my call?", "update"]
     assert me.fresh == [], "what the first read after the start brings is not told"
 
 
-async def test_an_installation_that_never_wrote_reads_hourly_and_a_look_reads_now() -> None:
+async def test_an_installation_that_never_wrote_reads_nothing_until_the_update_check_says_a_chat_waits() -> None:
     server = Server()
-    me = Neo(server)
+    kept = Kept({})
+    me = Neo(server, memory=kept)
     await me.service.start()
-    assert me.service.wait_sec() == SLOW_SEC
-    server.chat = {"v": 1, "lines": [neo(1, "Hello from the project.")]}
-    await me.service.poll()
-    assert me.rows() == [(1, "neo", "Hello from the project.", "done")]
-    assert not me.service._wake.is_set()
     me.service.look()
-    assert me.service._wake.is_set()
+    await me.service.poll()
+    assert server.fetched == [] and me.service.state == "ok" and kept.rows == {}, "no chat, no key, no read"
+    server.chat = {"v": 1, "lines": [neo(1, "Hello from the project.")]}
+    me.service.told()
+    await until(lambda: me.rows() == [(1, "neo", "Hello from the project.", "done")])  # read at once
+    key = kept.rows[NEO_KEY]
+    assert re.fullmatch("[0-9a-f]{32}", key), "the key is made and kept"
+    assert server.headers[-1] == {"X-NeoAPRS-Id": IDENT, "X-NeoAPRS-Chat": key}
+    assert me.service.wait_sec() == SLOW_SEC, "then hourly, as one that wrote"
+    again = Neo(server, memory=kept)
+    await again.service.start()
+    again.service.told()
+    await again.service.poll()
+    assert kept.rows[NEO_KEY] == key and server.headers[-1]["X-NeoAPRS-Chat"] == key, "after a restart the same key"
+
+
+async def test_a_chat_the_server_refuses_for_another_key_is_offline_and_its_lines_are_kept_back() -> None:
+    server = Server()
+    me = Neo(server, memory=Kept({NEO_KEY: KEY}))
+    await me.service.start()
+    server.refuse_key = True
+    await me.service.poll()
+    assert me.service.state == "offline" and me.rows() == []
 
 
 async def test_a_server_that_is_down_leaves_the_line_sent_and_it_is_posted_again_each_minute() -> None:

@@ -264,6 +264,7 @@ async def test_neo_lines_that_land_after_the_switch_went_off_are_not_taken() -> 
     body = {"v": 1, "lines": [{"id": 1, "at": "2026-12-06T10:00:00Z", "from": "neo", "text": "Hello"}]}
     late = Late(Fresh(200, json.dumps(body).encode(), "tag"))
     neo = NeoChat("0.1.0", "linux", ident, late.fetch, environ={})
+    neo._key_value = "f" * 32  # (a chat that has its key)
     told: list[object] = []
     neo.fresh.connect(told.append)
     neo.changed.connect(lambda: told.append("changed"))

@@ -241,7 +241,7 @@ def test_a_mail_link_reaches_the_mail_program_without_an_attachment_and_a_long_o
 ) -> None:
     decide = webnav.gtk_policy(loaded_once())
     caplog.set_level(logging.INFO, logger="neoaprs.desktop")
-    mail = Decision("mailto:neo@oh2gba.eu?subject=Hi&attach=/home/oh2gba/.ssh/id_ed25519")
+    mail = Decision("mailto:neo@oh2gba.eu?subject=Hi&attach=/home/alex/.ssh/id_ed25519")
     assert decide(View(), mail, Kind.NEW_WINDOW_ACTION) is True
     long = Decision("mailto:neo@oh2gba.eu?body=" + "x" * 3000)
     assert decide(View(), long, Kind.NAVIGATION_ACTION) is True and long.ignored
@@ -361,7 +361,7 @@ def gtk_toolkit(monkeypatch: pytest.MonkeyPatch, downloads: str | None, answer: 
     glib = types.ModuleType("gi.repository.GLib")
     glib.UserDirectory = types.SimpleNamespace(DIRECTORY_DOWNLOAD="download")  # type: ignore[attr-defined]
     glib.get_user_special_dir = lambda which: downloads  # type: ignore[attr-defined]
-    glib.get_home_dir = lambda: "/home/oh2gba"  # type: ignore[attr-defined]
+    glib.get_home_dir = lambda: "/home/alex"  # type: ignore[attr-defined]
     glib.filename_to_uri = lambda path: "file://" + path  # type: ignore[attr-defined]
     widgets = types.ModuleType("gi.repository.Gtk")
     widgets.FileChooserDialog = FileChooserDialog  # type: ignore[attr-defined]
@@ -378,7 +378,7 @@ def gtk_toolkit(monkeypatch: pytest.MonkeyPatch, downloads: str | None, answer: 
 def test_the_gtk_view_connects_the_routing_from_its_start_and_pywebviews_handler_never(
     monkeypatch: pytest.MonkeyPatch, webkit: None, opened: list[str]
 ) -> None:
-    view = gtk_toolkit(monkeypatch, "/home/oh2gba/Downloads", (CANCEL, None))
+    view = gtk_toolkit(monkeypatch, "/home/alex/Downloads", (CANCEL, None))
     webnav.gtk_take_over(loaded_once())
     browser = view()
     ((signal, handler),) = browser.webview.handlers
@@ -420,7 +420,7 @@ def test_a_gtk_view_that_connected_another_handler_fails_the_check(
 def test_a_download_is_saved_where_the_dialog_says_which_asks_before_it_replaces_a_file(
     monkeypatch: pytest.MonkeyPatch, webkit: None
 ) -> None:
-    view = gtk_toolkit(monkeypatch, "/home/oh2gba/Downloads", (OK, "/home/oh2gba/Downloads/NeoAPRS-CA.crt"))
+    view = gtk_toolkit(monkeypatch, "/home/alex/Downloads", (OK, "/home/alex/Downloads/NeoAPRS-CA.crt"))
     webnav.gtk_take_over(loaded_once())
     browser = view()
     download = Download()
@@ -430,11 +430,11 @@ def test_a_download_is_saved_where_the_dialog_says_which_asks_before_it_replaces
     assert dialog.told == {
         "buttons": ("gtk-cancel", CANCEL, "gtk-save", OK),
         "confirm": True,
-        "folder": "/home/oh2gba/Downloads",
+        "folder": "/home/alex/Downloads",
         "name": "NeoAPRS-CA.crt",
     }
     assert dialog.destroyed and view.asked == []
-    assert download.destination == "file:///home/oh2gba/Downloads/NeoAPRS-CA.crt" and not download.cancelled
+    assert download.destination == "file:///home/alex/Downloads/NeoAPRS-CA.crt" and not download.cancelled
     assert download.overwrite, "the dialog asked: WebKit may replace the file, which it refuses otherwise"
 
 
@@ -446,7 +446,7 @@ def test_a_desktop_that_names_no_downloads_folder_saves_from_the_home_folder_and
     download = Download()
     view().on_download_decide_destination(download, "neoaprs-support.zip")
     (dialog,) = FileChooserDialog.made
-    assert dialog.told["folder"] == "/home/oh2gba", "GTK's dialog refuses no folder (pywebview gave it None)"
+    assert dialog.told["folder"] == "/home/alex", "GTK's dialog refuses no folder (pywebview gave it None)"
     assert download.cancelled and download.destination is None and not download.overwrite and dialog.destroyed
     assert download.handlers == {}, "a cancel is no failure"
 
@@ -454,13 +454,13 @@ def test_a_desktop_that_names_no_downloads_folder_saves_from_the_home_folder_and
 def test_a_download_that_fails_is_written_to_the_log(
     monkeypatch: pytest.MonkeyPatch, webkit: None, caplog: pytest.LogCaptureFixture
 ) -> None:
-    view = gtk_toolkit(monkeypatch, "/home/oh2gba/Downloads", (OK, "/home/oh2gba/Downloads/x.zip"))
+    view = gtk_toolkit(monkeypatch, "/home/alex/Downloads", (OK, "/home/alex/Downloads/x.zip"))
     webnav.gtk_take_over(loaded_once())
     download = Download()
     view().on_download_decide_destination(download, "x.zip")
     download.handlers["failed"](download, types.SimpleNamespace(message="Error opening file: Permission denied"))
     assert caplog.messages == [
-        "the download to file:///home/oh2gba/Downloads/x.zip failed: Error opening file: Permission denied"
+        "the download to file:///home/alex/Downloads/x.zip failed: Error opening file: Permission denied"
     ]
 
 

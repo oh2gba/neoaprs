@@ -37,7 +37,6 @@ ASSETS = sorted(
     [
         f"neoaprs-{VERSION}.tar.gz",
         f"neoaprs-{VERSION}-py3-none-any.whl",
-        "install.sh",
         f"NeoAPRS-Setup-{VERSION}.exe",
         f"NeoAPRS-{VERSION}-x86_64.AppImage",
         f"NeoAPRS-{VERSION}-arm64.dmg",

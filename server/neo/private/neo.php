@@ -1,8 +1,14 @@
 <?php
 /* Neo, the help and feedback conversation of NeoAPRS: what neo/say.php and neo/tick.php share.
  *
- * One chat per installation, the static file neo/c/<sha256 of the installation id>.json, which Apache
- * serves with its ETag, so a reader that sends it back is answered 304 while nothing changed:
+ * One chat per installation, the file neo/c/<sha256 of the installation id>.json. The program reads it through
+ * neo/read.php with the installation id and the chat's key in headers, never in an address: the key is a secret the
+ * program makes the first time it writes to Neo, or when the update check says a chat waits for it, and nothing the
+ * update check sends gives it. The chat takes the first key that comes (only its SHA-256 is kept, in keys/<hash>),
+ * and from then on only that key reads or writes it; a mark <hash>.keyed beside the chat makes Apache refuse the
+ * plain file (neo/c/.htaccess). A chat with no key yet stays the plain file it was, read with its ETag, for the
+ * versions before 0.44.0, until its program comes with a key. The answer carries an ETag either way, so a reader
+ * that sends it back is answered 304 while nothing changed:
  *
  *   {"v": 1, "lines": [{"id": 1, "at": TIME, "from": "user", "text": "...", "state": "queued"},
  *                      {"id": 2, "at": TIME, "from": "neo", "text": "..."},
@@ -16,7 +22,7 @@
  * or the logs.
  *
  * Kept in private/neo/ (never served): the queue (queue/, one file per line to answer), the logs and
- * the bundle that came with each line (logs/, bundles/, removed after KEEP_DAYS), the calls of the
+ * the bundle that came with each line (logs/, bundles/, removed after KEEP_DAYS), the chats' keys (keys/), the calls of the
  * day and the month (calls.json), the list of every line and what it got (list.jsonl, for the project), our own
  * lines waiting to be put into a chat (outbox/<hash>.<time>[.<call>].txt, uploaded by server/neo.sh or
  * written by the status page; the call is the `by` of the line) and the switch `off`, which
@@ -41,6 +47,7 @@ declare(strict_types=1);
 
 const NEO_STORE        = SITE_ROOT . '/private/neo';
 const NEO_CHATS        = SITE_ROOT . '/neo/c';
+const NEO_KEYS         = NEO_STORE . '/keys';
 const NEO_TO           = 'neo@oh2gba.eu';
 const NEO_FROM         = 'NeoAPRS <noreply@oh2gba.eu>';
 const NEO_MODEL        = 'claude-sonnet-5-5';
@@ -67,7 +74,7 @@ const DAY_CALLS        = 300;      // calls to Claude a UTC day in all
 const MONTH_CALLS      = 3000;     // calls to Claude a UTC month in all
 const ANSWERS_A_DAY    = 12;       // answers from Claude to one installation a UTC day
 const MAX_QUEUE        = 50;       // lines waiting for the worker
-const KEEP_DAYS        = 30;
+const KEEP_DAYS        = 7;        // days the logs and the support file of a line are kept
 const CHAT_KEEP_DAYS   = 180;      // a chat with no new line for this long is removed
 const MAILS_AN_HOUR    = 30;       // mails to the project; past it a line is in the list alone
 const NEO_TEXT_KEPT    = '\P{C}';
@@ -104,12 +111,12 @@ How to answer:
 - This conversation carries text only: the person cannot send a picture or a file here. Never ask for
   a screenshot in the conversation. When a picture would help, say that it can be mailed to
   neo@oh2gba.eu.
-- The logs and radio traffic reach you without the person doing anything. Use them silently: never
-  mention logs unasked, never say that the person sent them, never ask for them. Say what you see as
-  what their NeoAPRS does ("your Packet radio is connected"), not as what a log says. Only when the
-  person asks what you can see, say truthfully that the program sends its recent log and the radio
-  traffic it heard along with each line. Say nothing of their station that the line did not ask
-  about: no warnings you happened to see, no stations they hear, no "all looks healthy".
+- The logs and radio traffic reach you without the person doing anything. Do not bring them up by
+  yourself and never ask for them. Say what you see as what their NeoAPRS does ("your Packet radio is
+  connected"), not as what a log says. When the person asks what you can see, or what was sent with
+  their line, say it plainly: NeoAPRS sends its logs, its settings and the radio traffic it heard with
+  each line. Say nothing of their station that the line did not ask about: no warnings you happened to
+  see, no stations they hear, no "all looks healthy".
 - Keep it short: at most five short sentences, about 80 words. Give the one answer asked for; the
   person can ask for more. Only steps to follow may run longer, one step a sentence.
 - When the person asks how their NeoAPRS is doing: one sentence with the verdict, then at most the
@@ -251,6 +258,24 @@ function neo_write_whole(string $path, string|false $text): bool
         return false;
     }
     return true;
+}
+
+/**
+ * Whether the key (the SHA-256 of the key sent, null for none) may read and write the chat of `hash`: `ok`, `key` for
+ * another key or none where the chat has one, `storage` when the first key could not be kept. The first key that comes
+ * is the chat's from then on. Under the lock.
+ */
+function neo_key_check(string $hash, ?string $keyHash): string
+{
+    $path = NEO_KEYS . "/$hash";
+    $kept = @file_get_contents($path);
+    if ($kept !== false) return $keyHash !== null && hash_equals(trim($kept), $keyHash) ? 'ok' : 'key';
+    if ($keyHash === null) return 'ok';
+    if (!is_dir(NEO_KEYS) && !@mkdir(NEO_KEYS, 0700, true) && !is_dir(NEO_KEYS)) return 'storage';
+    if (!neo_write_whole($path, $keyHash)) return 'storage';
+    if ((is_dir(NEO_CHATS) || @mkdir(NEO_CHATS, 0755, true)) && @touch(NEO_CHATS . "/$hash.keyed")) return 'ok';
+    @unlink($path);
+    return 'storage';
 }
 
 /** Write a chat whole; false when it could not be written. */

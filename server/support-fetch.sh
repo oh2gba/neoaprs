@@ -12,7 +12,7 @@
 # email, version, platform, size, note). They are fetched into server/support/ (not in git), zip and json
 # together, and a file already there is never fetched again. A note sent alone (the person took the
 # file off) is its json only, which says `"file": false`: no zip is asked for it. The server removes
-# a file 30 days after it was sent (at the next upload it accepts): fetch before. To read one: unzip
+# a file 7 days after it was sent (at the next upload it accepts): fetch before. To read one: unzip
 # it and open summary.txt first.
 # The site's login, read with the settings of server/lib.sh; its paths are relative to its folder.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac

@@ -39,7 +39,7 @@ from neoaprs.satellitelist import read_file
 from neoaprs.services import chat as chatservice
 from neoaprs.skeds import our_call
 from neoaprs.skeds import request_body as sked_body
-from neoaprs.updatefetch import multipart, post_board, request_url
+from neoaprs.updatefetch import ID_HEADER, multipart, post_board, request_url
 from neoaprs.versions import parse_update
 from tests.support.oldsupport import reply_address, send_bundle, words
 from tests.support.phpserver import PHP, free_port
@@ -667,10 +667,11 @@ def test_the_update_check_is_always_answered_with_a_version_the_daemon_reads(
 def test_the_update_checks_query_is_logged_and_counted_as_the_daemon_sent_it(
     site: Site, version: str, platform: str, install_id: str
 ) -> None:
-    """request_url's version and platform are the log's line, with a hash of the number."""
+    """request_url's version and platform, and the number in its header, are the log's line, with a hash of the
+    number."""
     site.fresh()
-    url = urllib.parse.urlsplit(request_url(f"{site.base}/version.php", version, platform, install_id))
-    answer = site.send("GET", f"{url.path}?{url.query}")
+    url = urllib.parse.urlsplit(request_url(f"{site.base}/version.php", version, platform))
+    answer = site.send("GET", f"{url.path}?{url.query}", headers={ID_HEADER: install_id} if install_id else None)
     clean_answer(site, answer, None)
     [log] = (site.site / "log").glob("starts-*.log")
     [line] = log.read_text(encoding="utf-8").splitlines()

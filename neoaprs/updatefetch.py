@@ -2,7 +2,8 @@
 
 A failure of any kind gives None. A POST returns the status and body even for a refusal;
 `get_feed` is the GET of the map's traffic layers, unpacked within a bound. Every other request goes to the
-project's server and is opened by `_to_project`, which `projectserver.check` guards.
+project's server and is opened by `_to_project`, which `projectserver.check` guards. The installation id goes in the
+header ID_HEADER, never in an address.
 """
 
 import asyncio
@@ -43,6 +44,7 @@ MAX_RETRY_AFTER_SEC = 3600
 POST_TOTAL_SEC = 300.0
 FEED_CHUNK = 65536
 AUTHORIZATION = "Authorization"
+ID_HEADER = "X-NeoAPRS-Id"
 PACKED = ("gzip", "x-gzip")
 
 
@@ -122,22 +124,28 @@ def _to_project(url: str, redirects: type[urllib.request.HTTPRedirectHandler]) -
     return urllib.request.build_opener(https_handler(), redirects, *nodevices.direct())
 
 
-def request_url(base: str, version: str, platform: str, install_id: str = "") -> str:
+def request_url(base: str, version: str, platform: str) -> str:
     parts = urllib.parse.urlsplit(base)
     query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
-    added = [("v", version), ("os", platform), *([("id", install_id)] if install_id else [])]
-    return urllib.parse.urlunsplit(parts._replace(query=urllib.parse.urlencode([*query, *added])))
+    return urllib.parse.urlunsplit(
+        parts._replace(query=urllib.parse.urlencode([*query, ("v", version), ("os", platform)]))
+    )
 
 
 def get_answer(
-    url: str, version: str, platform: str, timeout_sec: float = TIMEOUT_SEC, max_bytes: int = MAX_BYTES
+    url: str,
+    version: str,
+    platform: str,
+    timeout_sec: float = TIMEOUT_SEC,
+    max_bytes: int = MAX_BYTES,
+    headers: Mapping[str, str] | None = None,
 ) -> tuple[int, bytes] | None:
     """Return the status and body of a GET of `url`; None if unreachable, too long or too slow."""
     if not url.startswith(("http://", "https://")):
         # urllib also reads file: and ftp: addresses
         return None
     deadline = time.monotonic() + timeout_sec
-    request = urllib.request.Request(url, headers={"User-Agent": f"NeoAPRS/{version} ({platform})"})  # noqa: S310  (http or https only)
+    request = urllib.request.Request(url, headers={**(headers or {}), "User-Agent": f"NeoAPRS/{version} ({platform})"})  # noqa: S310  (http or https only)
     try:
         # under the no-devices switch only this computer is reachable
         nodevices.check_url(url, level=logging.DEBUG)
@@ -169,7 +177,14 @@ def get_url(
 def get(base: str, version: str, platform: str, install_id: str = "", timeout_sec: float = TIMEOUT_SEC) -> bytes | None:
     if not base.startswith(("http://", "https://")):
         return None
-    return get_url(request_url(base, version, platform, install_id), version, platform, timeout_sec)
+    answer = get_answer(
+        request_url(base, version, platform),
+        version,
+        platform,
+        timeout_sec,
+        headers={ID_HEADER: install_id} if install_id else None,
+    )
+    return answer[1] if answer is not None and answer[0] == 200 else None
 
 
 async def _quietly(work: Callable[[], bytes | None], name: str) -> bytes | None:
@@ -211,12 +226,21 @@ class Fresh:
     modified: str = ""
 
 
-def get_fresh(url: str, version: str, platform: str, etag: str, modified: str, max_bytes: int) -> Fresh | None:
-    """GET `url` sending back the ETag and Last-Modified last seen; None if unreachable, too long or too slow."""
+def get_fresh(
+    url: str,
+    version: str,
+    platform: str,
+    etag: str,
+    modified: str,
+    max_bytes: int,
+    more: Mapping[str, str] | None = None,
+) -> Fresh | None:
+    """GET `url` sending back the ETag and Last-Modified last seen, and the headers `more`; None if unreachable, too
+    long or too slow."""
     if not url.startswith(("http://", "https://")):
         return None
     deadline = time.monotonic() + TIMEOUT_SEC
-    headers = {"User-Agent": f"NeoAPRS/{version} ({platform})"}
+    headers = {**(more or {}), "User-Agent": f"NeoAPRS/{version} ({platform})"}
     if etag:
         headers["If-None-Match"] = etag
     if modified:
@@ -238,11 +262,19 @@ def get_fresh(url: str, version: str, platform: str, etag: str, modified: str, m
         return None
 
 
-async def fetch_fresh(url: str, version: str, platform: str, etag: str, modified: str, max_bytes: int) -> Fresh | None:
+async def fetch_fresh(
+    url: str,
+    version: str,
+    platform: str,
+    etag: str,
+    modified: str,
+    max_bytes: int,
+    more: Mapping[str, str] | None = None,
+) -> Fresh | None:
     """Run `get_fresh` on its own thread."""
     try:
         return await asyncio.wait_for(
-            in_thread(lambda: get_fresh(url, version, platform, etag, modified, max_bytes), "chat-fetch"),
+            in_thread(lambda: get_fresh(url, version, platform, etag, modified, max_bytes, more), "chat-fetch"),
             TIMEOUT_SEC + FEED_GRACE_SEC,
         )
     except TimeoutError:

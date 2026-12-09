@@ -186,10 +186,10 @@ def test_a_list_that_names_a_file_twice_is_not_signed(rig: Rig) -> None:
 def test_a_file_of_the_draft_that_is_not_the_one_the_sums_name_stops_the_release_before_the_key_is_read(
     rig: Rig,
 ) -> None:
-    rig.state["release"]["files"]["install.sh"] = "another build"
+    rig.state["release"]["files"]["NeoAPRS-arm64.dmg"] = "another build"
     rig.save_state()
     done = rig.release()
-    assert done.returncode == 1 and "install.sh" in done.stdout and "not the one SHA256SUMS names" in done.stdout
+    assert done.returncode == 1 and "NeoAPRS-arm64.dmg" in done.stdout and "not the one SHA256SUMS names" in done.stdout
     assert "bws" not in rig.kinds() and "upload" not in rig.kinds() and "edit" not in rig.kinds()
 
 
@@ -255,14 +255,14 @@ def test_verify_checks_the_published_release_and_changes_nothing(rig: Rig) -> No
         ("another-version", "as the list of v0.9.1"),
         ("truncated", "not the 64 of a signature"),
         ("draft", "still a draft"),
-        ("file-missing", "SHA256SUMS does not name the files of the release: missing ['install.sh']"),
+        ("file-missing", "SHA256SUMS does not name the files of the release: missing ['NeoAPRS-arm64.dmg']"),
     ],
 )
 def test_verify_refuses_a_release_whose_signature_does_not_hold(rig: Rig, change: str, why: str) -> None:
     assert rig.release().returncode == 0
     rig.state = rig.load_state()
     files = rig.state["release"]["files"]
-    other = SUMS.replace(hashlib.sha256(b"install.sh").hexdigest(), hashlib.sha256(b"changed").hexdigest())
+    other = SUMS.replace(hashlib.sha256(b"NeoAPRS-arm64.dmg").hexdigest(), hashlib.sha256(b"changed").hexdigest())
     if change == "another-list":
         files["SHA256SUMS"] = other
     elif change == "another-version":
@@ -273,7 +273,7 @@ def test_verify_refuses_a_release_whose_signature_does_not_hold(rig: Rig, change
         rig.state["release"]["draft"] = True
     else:
         files["SHA256SUMS"] = "".join(
-            line for line in SUMS.splitlines(keepends=True) if not line.endswith(" install.sh\n")
+            line for line in SUMS.splitlines(keepends=True) if not line.endswith(" NeoAPRS-arm64.dmg\n")
         )
         files["SHA256SUMS.sig"] = sign(files["SHA256SUMS"].encode(), VERSION, rig.seed)
     rig.save_state()

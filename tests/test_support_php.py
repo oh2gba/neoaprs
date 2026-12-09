@@ -531,10 +531,10 @@ def test_a_full_folder_refuses_a_note_alone_too_and_notes_fill_it_as_files_do(
     assert [m["subject"] for m in endpoint.mail_sent()][1:] == ["NeoAPRS logs: the folder is full"]
 
 
-def test_a_note_alone_that_is_older_than_30_days_is_removed_as_a_file_is(endpoint: Endpoint) -> None:
+def test_a_note_alone_that_is_older_than_7_days_is_removed_as_a_file_is(endpoint: Endpoint) -> None:
     endpoint.start()
     ref = str(endpoint.post({"note": "old words"})[1]["ref"])
-    stamp = time.time() - 31 * 86400
+    stamp = time.time() - 8 * 86400
     os.utime(endpoint.stored / f"{ref}.json", (stamp, stamp))
     (endpoint.stored / "rate.json").unlink()
     new = str(endpoint.post({"note": "new words"})[1]["ref"])
@@ -785,15 +785,15 @@ def test_an_address_that_is_refused_twenty_times_an_hour_is_answered_rate_and_ha
     assert not list(endpoint.stored.glob("NEO-*")) and endpoint.mail_sent() == []
 
 
-def test_files_older_than_30_days_are_removed_at_an_accepted_upload_and_newer_ones_stay(
+def test_files_older_than_7_days_are_removed_at_an_accepted_upload_and_newer_ones_stay(
     endpoint: Endpoint, bundle: bytes
 ) -> None:
     endpoint.start()
-    old = fill(endpoint, 3, age_days=31)
+    old = fill(endpoint, 3, age_days=8)
     young = "NEO-20200101-9999-AAAA"
     for suffix in (".zip", ".json"):
         (endpoint.stored / f"{young}{suffix}").write_bytes(b"x")
-        stamp = time.time() - 29 * 86400
+        stamp = time.time() - 6 * 86400
         os.utime(endpoint.stored / f"{young}{suffix}", (stamp, stamp))
     other = endpoint.stored / "notes.txt"
     other.write_text("not ours", encoding="utf-8")

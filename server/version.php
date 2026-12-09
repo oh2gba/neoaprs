@@ -2,8 +2,10 @@
 // Version check for NeoAPRS, served at neo.oh2gba.eu/version.php (the old address
 // oh2gba.eu/neoaprs/version.php is redirected here). The daemon calls this every six hours with
 //   version.php?v=<its version>&os=<platform>
-// and gets back the latest released version, the address of the project page
-// and an optional short message, as JSON. The latest version is read from the
+// and its installation id in the header X-NeoAPRS-Id (0.43.0 and older send it in the address, as &id=, which
+// is still read), and gets back the latest released version, the address of the project page, an optional
+// short message, and "neo": true when a Neo chat waits for that installation (private/neo.php), so that one
+// that never wrote to Neo learns of a line the project wrote to it first. The latest version is read from the
 // GitHub releases of the project and kept in log/latest.json for ten minutes, so
 // a new release needs nothing done here; while GitHub does not answer, the last
 // good answer is served (latest.php, which download.php uses too). message.txt
@@ -13,7 +15,7 @@
 // Each call is appended to a monthly log file in log/ (not web-readable, see
 // log/.htaccess, and only the account's own) as time, version, platform and id, tab-separated: the id
 // stands for the random number the installation made once for itself (32 lowercase hex characters) by the
-// first 16 hex digits of its SHA-256, since the number itself is the key to the installation's Neo chat; or
+// first 16 hex digits of its SHA-256, since the number names the installation on the site (private/ids/); or
 // it is the one character 0 that a run from the source tree or of a test sends, which the project's own count
 // leaves out (server/usage-report.sh); anything else is ignored and logged as -. Older lines hold the number
 // itself; the readers count both as one installation. So installations can be counted. No IP address or anything else about the caller is kept: past LOG_CROWDED a salted hash of
@@ -32,7 +34,7 @@ $clean = static function (mixed $value, int $max): string {
 $version = $clean($_GET['v'] ?? '', 20);
 $os      = $clean($_GET['os'] ?? '', 40);
 
-$id      = $_GET['id'] ?? '';
+$id      = $_SERVER['HTTP_X_NEOAPRS_ID'] ?? $_GET['id'] ?? '';
 // ("0" is false in PHP: the column is chosen by the length, not by ?:)
 if (!is_string($id) || !preg_match('/\A(?:[0-9a-f]{32}|0)\z/', $id)) {
     $id = '';
@@ -141,8 +143,10 @@ if (is_readable(__DIR__ . '/message.txt')) {
     $message = substr(trim(strtok((string)file_get_contents(__DIR__ . '/message.txt'), "\n") ?: ''), 0, 200);
 }
 
-echo json_encode([
+$answer = [
     'version' => neoaprs_latest_version() ?: '0.0.0',
     'url'     => PROJECT_URL,
     'message' => $message,
-], JSON_UNESCAPED_SLASHES), "\n";
+];
+if (strlen($id) === 32 && is_file(__DIR__ . '/neo/c/' . hash('sha256', $id) . '.json')) $answer['neo'] = true;
+echo json_encode($answer, JSON_UNESCAPED_SLASHES), "\n";

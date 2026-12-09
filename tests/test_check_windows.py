@@ -65,7 +65,7 @@ def good_env(tmp_path: Path, **more: str) -> dict[str, str]:
         "NEOAPRS_WINVM_SSH_PORT": "2222",
         "NEOAPRS_WINVM_SSH_KEY": str(key),
         "NEOAPRS_WINVM_KNOWN_HOSTS": str(known),
-        "NEOAPRS_WINVM_USER": "John",
+        "NEOAPRS_WINVM_USER": "Alex",
         **more,
     }
 
@@ -102,7 +102,7 @@ def test_a_machine_named_without_its_ssh_says_which_variables_are_missing(script
 
 def test_the_settings_are_read_and_none_has_a_default(script: ModuleType, tmp_path: Path) -> None:
     settings = script.read_settings(good_env(tmp_path))
-    assert (settings.vm, settings.port, settings.user) == ("Windows 11", 2222, "John")
+    assert (settings.vm, settings.port, settings.user) == ("Windows 11", 2222, "Alex")
     assert settings.key == tmp_path / "key" and settings.known_hosts == tmp_path / "known_hosts"
     assert script.read_settings(good_env(tmp_path, NEOAPRS_WINVM_USER="mary.o-1")).user == "mary.o-1"
 
@@ -149,7 +149,7 @@ def test_the_build_cache_follows_the_variable_then_xdg_then_home(script: ModuleT
 def test_the_ssh_line_is_the_one_that_was_tried_by_hand(script: ModuleType, tmp_path: Path) -> None:
     settings = script.read_settings(good_env(tmp_path))
     line = script.ssh_command(settings, "REMOTE")
-    assert line[0] == "ssh" and line[-2:] == ["John@127.0.0.1", "REMOTE"]
+    assert line[0] == "ssh" and line[-2:] == ["Alex@127.0.0.1", "REMOTE"]
     assert line[line.index("-i") + 1] == str(tmp_path / "key") and line[line.index("-p") + 1] == "2222"
     assert (
         "BatchMode=yes" in line
@@ -171,7 +171,7 @@ def test_a_path_with_a_space_stays_one_argument_and_is_quoted_where_ssh_reads_op
     line = script.ssh_command(settings, "R")
     assert line[line.index("-i") + 1] == str(folder / "id key")
     assert f'UserKnownHostsFile="{folder / "known hosts"}"' in line
-    assert script.scp_command(settings, tmp_path / "a b.tar", "C:/Users/John/x/tree.tar")[-2] == str(
+    assert script.scp_command(settings, tmp_path / "a b.tar", "C:/Users/Alex/x/tree.tar")[-2] == str(
         tmp_path / "a b.tar"
     )
 
@@ -231,17 +231,17 @@ def test_the_command_to_the_machine_is_the_script_in_base64_and_short_enough_for
 
 
 def test_the_paths_are_in_the_profile_of_the_user_and_the_run_has_a_folder_of_its_own(script: ModuleType) -> None:
-    paths = script.windows_paths("John", "RUN-20261113T101010")
+    paths = script.windows_paths("Alex", "RUN-20261113T101010")
     assert (
-        paths.root == "C:\\Users\\John\\neoaprs-check"
-        and paths.run == "C:\\Users\\John\\neoaprs-check\\RUN-20261113T101010"
+        paths.root == "C:\\Users\\Alex\\neoaprs-check"
+        and paths.run == "C:\\Users\\Alex\\neoaprs-check\\RUN-20261113T101010"
     )
-    assert paths.tree == paths.run + "\\neoaprs" and paths.uv_dir == "C:\\Users\\John\\neotest\\uv"
+    assert paths.tree == paths.run + "\\neoaprs" and paths.uv_dir == "C:\\Users\\Alex\\neotest\\uv"
     assert script.run_name(0) == "RUN-19700101T000000" and script.run_name(1_700_000_000) == "RUN-20231114T221320"
 
 
 def test_the_steps_are_the_ci_commands_in_the_order_of_the_workflow(script: ModuleType) -> None:
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     steps = script.steps(paths)
     assert [step.name for step in steps] == STEP_NAMES
     by_name = {step.name: [" ".join(command) for command in step.commands] for step in steps}
@@ -276,7 +276,7 @@ def test_the_steps_are_the_ci_commands_in_the_order_of_the_workflow(script: Modu
 def test_every_step_script_sets_the_environment_runs_in_the_tree_and_ends_with_the_exit_code_of_the_first_failure(
     script: ModuleType,
 ) -> None:
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     for step in script.steps(paths):
         text = script.step_script(paths, step)
         for name, value in (
@@ -296,7 +296,7 @@ def test_every_step_script_sets_the_environment_runs_in_the_tree_and_ends_with_t
 
 
 def test_the_arguments_for_pytest_are_each_one_quoted_string_and_only_pytest_gets_them(script: ModuleType) -> None:
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     steps = {step.name: script.step_script(paths, step) for step in script.steps(paths, ODD_NAMES)}
     for name in ODD_NAMES:
         assert script.ps_quote(name) in steps["pytest"]
@@ -310,7 +310,7 @@ def test_the_arguments_for_pytest_are_each_one_quoted_string_and_only_pytest_get
 def test_the_smoke_step_installs_the_wheel_it_built_into_a_fresh_environment_outside_the_tree(
     script: ModuleType,
 ) -> None:
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     text = script.step_script(paths, script.steps(paths)[-1])
     assert "(Get-ChildItem -LiteralPath 'dist' -Filter '*.whl').FullName" in text and "'(Get-ChildItem" not in text
     assert f"'uv' 'venv' '{paths.run}\\smoke-venv'" in text and text.index("'build'") < text.index(
@@ -321,7 +321,7 @@ def test_the_smoke_step_installs_the_wheel_it_built_into_a_fresh_environment_out
 def test_the_prepare_script_unpacks_with_windows_tar_and_makes_a_repository_only_where_git_is(
     script: ModuleType,
 ) -> None:
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     text = script.prepare_script(paths)
     assert f"-xf '{paths.tar}' -C '{paths.run}'" in text and "System32\\tar.exe" in text
     assert (
@@ -337,7 +337,7 @@ def test_the_prepare_script_unpacks_with_windows_tar_and_makes_a_repository_only
 def test_the_probe_runs_the_python_of_the_environment_and_sends_ctrl_break_to_a_child_in_its_own_group(
     script: ModuleType,
 ) -> None:
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     text = script.probe_script(paths)
     assert f"{paths.tree}\\.venv\\Scripts\\python.exe" in text
     assert "CREATE_NEW_PROCESS_GROUP" in script.CONSOLE_PROBE and "CTRL_BREAK_EVENT" in script.CONSOLE_PROBE
@@ -352,8 +352,8 @@ def test_the_probe_runs_the_python_of_the_environment_and_sends_ctrl_break_to_a_
 
 
 def test_a_step_that_is_given_up_on_is_cleaned_up_by_the_folder_its_programs_run_from(script: ModuleType) -> None:
-    text = script.stop_script("C:\\Users\\John\\neoaprs-check\\RUN-1")
-    assert "'C:\\Users\\John\\neoaprs-check\\RUN-1'" in text and "Stop-Process" in text and "$PID" in text
+    text = script.stop_script("C:\\Users\\Alex\\neoaprs-check\\RUN-1")
+    assert "'C:\\Users\\Alex\\neoaprs-check\\RUN-1'" in text and "Stop-Process" in text and "$PID" in text
 
 
 def test_only_chooses_steps_in_the_order_of_the_ci_and_adds_sync_where_the_environment_is_needed(
@@ -473,11 +473,11 @@ def test_the_newest_two_runs_stay_and_what_is_not_a_run_is_never_named(script: M
 
 
 def test_the_removal_script_names_only_runs_in_the_folder_of_the_runs(script: ModuleType) -> None:
-    paths = script.windows_paths("John", "RUN-20261113T101010")
+    paths = script.windows_paths("Alex", "RUN-20261113T101010")
     text = script.removal_script(paths, ["RUN-20261110T090000", "..\\x", "RUN-20261111T090000\nRemove-Item C:\\"])
     assert (
         text.count("Remove-Item") == 1
-        and "C:\\Users\\John\\neoaprs-check\\RUN-20261110T090000" in text
+        and "C:\\Users\\Alex\\neoaprs-check\\RUN-20261110T090000" in text
         and text.endswith("exit 0")
     )
 
@@ -838,7 +838,7 @@ def test_uv_that_is_there_is_left_and_uv_that_is_not_is_fetched_copied_and_unpac
 ) -> None:
     bench.use(monkeypatch)
     settings = settings_of(script, bench)
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     bench.flag("uv-present")
     script.put_uv_there(settings, paths, tmp_path / "cache")
     assert not (bench.folder / "scp-calls").exists()
@@ -848,10 +848,10 @@ def test_uv_that_is_there_is_left_and_uv_that_is_not_is_fetched_copied_and_unpac
     monkeypatch.setattr(script, "ensure_uv_zip", lambda cache: zip_file)
     script.put_uv_there(settings, paths, tmp_path / "cache")
     copied = json.loads((bench.folder / "scp-calls").read_text(encoding="utf-8"))
-    assert copied[-2:] == [str(zip_file), f"John@127.0.0.1:C:/Users/John/neoaprs-check/{script.UV.file}"]
-    assert bench.scripts("-xf") and "C:\\Users\\John\\neotest\\uv" in bench.scripts("-xf")[0]
+    assert copied[-2:] == [str(zip_file), f"Alex@127.0.0.1:C:/Users/Alex/neoaprs-check/{script.UV.file}"]
+    assert bench.scripts("-xf") and "C:\\Users\\Alex\\neotest\\uv" in bench.scripts("-xf")[0]
     made = [text for text in bench.scripts("New-Item") if "-xf" not in text]
-    assert made and "C:\\Users\\John\\neoaprs-check'" in made[0], (
+    assert made and "C:\\Users\\Alex\\neoaprs-check'" in made[0], (
         "the folder the zip is copied into is made first: a clean machine has none"
     )
 
@@ -861,7 +861,7 @@ def test_uv_that_cannot_be_fetched_or_copied_is_the_sentence_of_the_user_and_not
 ) -> None:
     bench.use(monkeypatch)
     settings = settings_of(script, bench)
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
 
     def fails(cache: Path) -> Path:
         raise OSError("no network")
@@ -883,7 +883,7 @@ def test_a_step_runs_with_its_whole_log_kept_and_a_step_that_hangs_is_ended_with
 ) -> None:
     bench.use(monkeypatch)
     settings = settings_of(script, bench)
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     ruff = script.steps(paths)[2]
     log_dir = tmp_path / "logs"
     log_dir.mkdir()
@@ -905,7 +905,7 @@ def test_the_probe_decides_the_console_a_plain_session_first_then_one_with_a_pse
 ) -> None:
     bench.use(monkeypatch)
     settings = settings_of(script, bench)
-    paths = script.windows_paths("John", "RUN-1")
+    paths = script.windows_paths("Alex", "RUN-1")
     bench.flag("probe-plain-ok")
     assert script.choose_console(settings, paths, force_tty=False) is False and [
         call["tty"] for call in bench.ssh_calls()
@@ -1049,7 +1049,7 @@ def test_the_tree_goes_over_as_it_is_on_disk_without_what_an_ignore_rule_names_o
     assert "new file.txt" not in tracked and {"pyproject.toml", "with space/it's.txt"} <= tracked
     copies = json.loads((bench.folder / "scp-calls").read_text(encoding="utf-8").splitlines()[0])
     assert (
-        re.fullmatch(r"John@127\.0\.0\.1:C:/Users/John/neoaprs-check/RUN-\d{8}T\d{6}-tree\.tar", copies[-1])
+        re.fullmatch(r"Alex@127\.0\.0\.1:C:/Users/Alex/neoaprs-check/RUN-\d{8}T\d{6}-tree\.tar", copies[-1])
         and "BatchMode=yes" in copies
     )
     prepared = bench.scripts("tree.tar")[-1]
@@ -1270,7 +1270,7 @@ def test_the_installer_is_named_by_its_version_and_smoke_runs_with_the_pinned_to
 
 
 def test_the_install_steps_are_the_proof_in_order_each_named_and_short_enough_for_cmd(script: ModuleType) -> None:
-    paths = script.windows_paths("John", "RUN-20261115T101010")
+    paths = script.windows_paths("Alex", "RUN-20261115T101010")
     # (the banner: test_the_direwolf_the_install_proof_asks_for...)
     steps = script.install_steps(
         paths, "NeoAPRS-Setup-0.20.0.exe", "0.20.0", "6.6.1", "Dire Wolf Release 1.8.1, November 2025"
@@ -1288,7 +1288,7 @@ def test_the_install_steps_are_the_proof_in_order_each_named_and_short_enough_fo
     assert "-ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=" in install
     assert "/CURRENTUSER" not in install, "it does nothing: the installer is per user already"
     assert (
-        "C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\NeoAPRS-Setup-0.20.0.exe" in install
+        "C:\\Users\\Alex\\neoaprs-check\\RUN-20261115T101010\\NeoAPRS-Setup-0.20.0.exe" in install
         and "installed: {0:N1} MB" in install
     )
     assert (
@@ -1322,7 +1322,7 @@ def test_the_install_steps_are_the_proof_in_order_each_named_and_short_enough_fo
         )
     sound_card = by_name["direwolf"]
     assert (
-        "neoaprs.exe') db --data 'C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\data-direwolf' radios add direwolf"
+        "neoaprs.exe') db --data 'C:\\Users\\Alex\\neoaprs-check\\RUN-20261115T101010\\data-direwolf' radios add direwolf"
         in sound_card
     ), "the installed app finds its own Direwolf, or refuses the type"
     assert (
@@ -1393,7 +1393,7 @@ def test_the_install_proof_runs_on_the_clean_snapshot_with_python_only_for_the_s
     assert (bench.folder / "state").read_text(encoding="utf-8") == "poweroff", "shut down again"
     copies = [json.loads(line)[-1] for line in (bench.folder / "scp-calls").read_text(encoding="utf-8").splitlines()]
     assert re.fullmatch(
-        r"John@127\.0\.0\.1:C:/Users/John/neoaprs-check/RUN-\d{8}T\d{6}/NeoAPRS-Setup-0\.20\.0\.exe", copies[0]
+        r"Alex@127\.0\.0\.1:C:/Users/Alex/neoaprs-check/RUN-\d{8}T\d{6}/NeoAPRS-Setup-0\.20\.0\.exe", copies[0]
     )
     assert copies[1].endswith("-kit.tar") and len(copies) == 2, "the installer, then the kit; no tree"
     with tarfile.open(bench.folder / "copied-tree.tar") as kit:
@@ -1515,7 +1515,7 @@ def upgrade_bench(bench: Bench, **answers: str) -> tuple[Path, Path, Path]:
 
 
 def upgrade_scripts(script: ModuleType) -> dict[str, tuple[str, ...]]:
-    paths = script.windows_paths("John", "RUN-20261115T101010")
+    paths = script.windows_paths("Alex", "RUN-20261115T101010")
     return {
         name: parts
         for name, parts, _ in script.upgrade_steps(
@@ -1528,7 +1528,7 @@ def test_the_update_keeps_a_start_at_sign_in_with_its_own_data_folder_and_leaves
     script: ModuleType,
 ) -> None:
     signin, update, kept = upgrade_scripts(script)["update"]
-    data = "C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\data-upgrade"
+    data = "C:\\Users\\Alex\\neoaprs-check\\RUN-20261115T101010\\data-upgrade"
     assert f"$signin = '\"{{0}}\" --tray --data \"{data}\"' -f (Join-Path $app 'neoaprs-app.exe')" in signin
     assert f"Set-ItemProperty -LiteralPath '{script.RUN_KEY}' -Name NeoAPRS -Value $signin" in signin
     assert "$setup = " not in signin and "$setup = " in update
@@ -1614,7 +1614,7 @@ def test_the_upgrade_steps_are_in_order_each_named_and_short_enough_for_cmd(scri
         (old, "NeoAPRS-Setup-0.18.2.exe", "0.18.2"),
         (update, "NeoAPRS-Setup-0.20.0.exe", "0.20.0"),
     ):
-        assert f"$setup = 'C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\{setup}'" in text
+        assert f"$setup = 'C:\\Users\\Alex\\neoaprs-check\\RUN-20261115T101010\\{setup}'" in text
         assert (
             "-ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=" in text
             and f"-eq 'NeoAPRS {version}'" in text
@@ -1646,10 +1646,10 @@ def test_the_station_is_made_with_the_old_command_line_and_its_daemon(script: Mo
     assert "$env:NEOAPRS_UPDATE_CHECK = '0'" in make and "NEOAPRS_NO_DEVICES" not in make, (
         "0.18.2 has no such switch: its Dummy radios open no device"
     )
-    assert "$data = 'C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\data-upgrade'" in make
+    assert "$data = 'C:\\Users\\Alex\\neoaprs-check\\RUN-20261115T101010\\data-upgrade'" in make
     assert "& $exe db --data $data list" in record and "& $exe db --data $data stations" in record
     assert (
-        "Set-Content -LiteralPath 'C:\\Users\\John\\neoaprs-check\\RUN-20261115T101010\\old-db-list.txt'" in record
+        "Set-Content -LiteralPath 'C:\\Users\\Alex\\neoaprs-check\\RUN-20261115T101010\\old-db-list.txt'" in record
         and "old-db-stations.txt" in record
     )
     assert dict(script.STATION)["tnc/profile"] == "dummy" and dict(script.STATION)["hf/profile"] == "dummy-hf"
@@ -1979,7 +1979,7 @@ Q3TKU      station  2026-11-16 10:34:48Z  60.4518 22.2667          1
     + OLD_DOCTOR_SAYS
 )
 NO_COPY_SAYS = (
-    "neoaprs db: no copy of the database in C:\\Users\\John\\neoaprs-check\\RUN-20261116T101010\\data-upgrade\\backup\n"
+    "neoaprs db: no copy of the database in C:\\Users\\Alex\\neoaprs-check\\RUN-20261116T101010\\data-upgrade\\backup\n"
 )
 RADIO_DATA_SAYS = (
     "### db radios\n"
@@ -2047,7 +2047,7 @@ def radio_bench(bench: Bench, **answers: str) -> tuple[Path, Path, Path]:
 
 
 def radio_scripts(script: ModuleType, old_version: str = "0.20.0") -> dict[str, tuple[str, ...]]:
-    paths = script.windows_paths("John", "RUN-20261116T101010")
+    paths = script.windows_paths("Alex", "RUN-20261116T101010")
     return {
         name: parts
         for name, parts, _ in script.upgrade_steps(
@@ -2057,7 +2057,7 @@ def radio_scripts(script: ModuleType, old_version: str = "0.20.0") -> dict[str, 
 
 
 def test_every_proof_script_switches_the_update_check_off_before_it_starts_anything(script: ModuleType) -> None:
-    paths = script.windows_paths("John", "RUN-20261115T101010")
+    paths = script.windows_paths("Alex", "RUN-20261115T101010")
     install = script.install_steps(
         paths, "NeoAPRS-Setup-0.20.0.exe", "0.20.0", "6.6.1", "Dire Wolf Release 1.8.1, November 2025"
     )
@@ -2089,7 +2089,7 @@ def test_both_proofs_switch_the_update_check_off_for_the_user_and_check_it_befor
 def test_both_proofs_fail_when_a_neoaprs_on_the_machine_ran_with_the_update_check_on(script: ModuleType) -> None:
     """The last step of each proof reads every log of NeoAPRS on the machine: a start with the check on
     fails it, and the app's own daemon must have said that the check is off."""
-    paths = script.windows_paths("John", "RUN-20261115T101010")
+    paths = script.windows_paths("Alex", "RUN-20261115T101010")
     install = script.install_steps(
         paths, "NeoAPRS-Setup-0.20.0.exe", "0.20.0", "6.6.1", "Dire Wolf Release 1.8.1, November 2025"
     )
@@ -2211,7 +2211,7 @@ def test_the_station_of_a_release_with_radios_is_made_with_its_own_commands_and_
         "0.20.0 has the switch: its Dummy Mercury radio plays no audio and starts no modem"
     )
     assert all(
-        "$data = 'C:\\Users\\John\\neoaprs-check\\RUN-20261116T101010\\data-upgrade'" in text
+        "$data = 'C:\\Users\\Alex\\neoaprs-check\\RUN-20261116T101010\\data-upgrade'" in text
         for text in (make, run, record)
     )
     assert [line for line in record.splitlines() if line.startswith("'### ")] == [
@@ -2228,7 +2228,7 @@ def test_the_station_of_a_release_with_radios_is_made_with_its_own_commands_and_
     ):
         assert (
             f"& $exe {command} 2>&1" in record
-            and f"Set-Content -LiteralPath 'C:\\Users\\John\\neoaprs-check\\RUN-20261116T101010\\{file}'" in record
+            and f"Set-Content -LiteralPath 'C:\\Users\\Alex\\neoaprs-check\\RUN-20261116T101010\\{file}'" in record
         )
     assert record.count("exit 1") == 3 and "doctor" not in "".join(
         line for line in record.splitlines() if "exit 1" in line
@@ -2806,7 +2806,7 @@ def test_every_command_the_station_with_radios_is_sent_is_one_the_command_line_t
     from neoaprs.daemon import build_parser
 
     make, run, record = radio_scripts(script)["station"]
-    folder = "C:\\Users\\John\\neoaprs-check\\RUN-20261116T101010\\data-upgrade"
+    folder = "C:\\Users\\Alex\\neoaprs-check\\RUN-20261116T101010\\data-upgrade"
 
     def words(text: str) -> list[str]:
         """The arguments of a command as a script writes them: a string in single quotes, $data or a

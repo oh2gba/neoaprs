@@ -1,6 +1,6 @@
 # NeoAPRS
 
-See who is on the air around you, send messages and know they arrived. NeoAPRS uses every radio you have at the same time: Packet on VHF and HF, Mercury on HF, and LoRa. It needs no internet, and it is free.
+See who is on the air around you, send messages and know they arrived. NeoAPRS uses every radio you have at the same time: Packet on VHF and HF, Mercury on HF, and LoRa. It works without internet, and it is free.
 
 It is an APRS client for Windows, macOS, Linux and the Raspberry Pi. It runs as a desktop app, or as a service next to the radio that you open from a laptop, a tablet or a phone.
 
@@ -55,7 +55,7 @@ A GPS through gpsd or a serial port. [The radio guide](docs/RADIOS.md) has the s
 
 ## Getting help
 
-In the page, **Help & feedback** at the top opens Neo, the help and feedback conversation: your words go to the project with the logs, and the answer comes back there ([Getting help](docs/manual/support.md)).
+In the page, **Help & feedback** at the top opens Neo, the help and feedback conversation: your words go to the project with the logs, and the answer comes back there ([Getting help](docs/manual/support.md)). Everything NeoAPRS sends out, and how to switch it off: [What leaves your computer](docs/manual/privacy.md).
 
 Feedback and ideas: the button above first, then [GitHub issues](https://github.com/oh2gba/neoaprs/issues) or [neo@oh2gba.eu](mailto:neo@oh2gba.eu).
 

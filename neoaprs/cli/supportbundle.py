@@ -1,8 +1,9 @@
 """The support bundle as a file: how a zip of text members is written.
 
 The zip is renamed into place when complete. Secret values are removed from every member as it is
-written (a safety net behind the redaction by name), and every network address becomes a tag of its
-own (`device 1`). Logs are cut to a budget."""
+written (a safety net behind the redaction by name), every network address becomes a tag of its
+own (`device 1`), and the home folder and the names of the account and the computer are taken out
+(neoaprs/personal.py), also from logs an older version wrote. Logs are cut to a budget."""
 
 import re
 import zipfile
@@ -11,12 +12,16 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from neoaprs.personal import Personal, here
+
 from .redaction import AddressTags
 
 LOG_BUDGET_BYTES = 12 * 1024 * 1024
 # A shorter secret would match inside ordinary words.
 MIN_SECRET_CHARS = 6
 ROTATED = re.compile(r"\.(\d+)$")
+# the members that may state the account's name on its own (the doctor's fix for a missing group)
+STATES_THE_USER = ("doctor.txt", "summary.txt")
 
 
 @dataclass(frozen=True)
@@ -47,9 +52,12 @@ def scrubbed(text: str, secrets: re.Pattern[str] | None) -> str:
     return text if secrets is None else secrets.sub("(secret removed)", text)
 
 
-def write_zip(path: Path, members: list[Member], when: datetime, secrets: Iterable[str] = ()) -> int:
+def write_zip(
+    path: Path, members: list[Member], when: datetime, secrets: Iterable[str] = (), personal: Personal | None = None
+) -> int:
     """Write the members in order to `path` (its folder must exist); return the file size."""
     pattern = secret_pattern(secrets)
+    names = here() if personal is None else personal
     addresses = AddressTags()
     part = path.with_name(path.name + ".part")
     stamp = (when.year, when.month, when.day, when.hour, when.minute, when.second)
@@ -59,7 +67,8 @@ def write_zip(path: Path, members: list[Member], when: datetime, secrets: Iterab
                 info = zipfile.ZipInfo(member.name, stamp)
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o644 << 16
-                bundle.writestr(info, addresses.sub(scrubbed(member.text, pattern)).encode("utf-8"))
+                text = names.sub(scrubbed(member.text, pattern), words=member.name in STATES_THE_USER)
+                bundle.writestr(info, addresses.sub(text).encode("utf-8"))
         part.replace(path)
     except BaseException:
         part.unlink(missing_ok=True)

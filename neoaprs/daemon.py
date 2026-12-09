@@ -22,7 +22,7 @@ from types import FrameType
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from . import PROGRAM, VERSION, selfreplace, stopfile
+from . import PROGRAM, VERSION, personal, selfreplace, stopfile
 from .dberror import SqlError, StoreError
 from .instancelock import AlreadyRunning, InstanceLock
 from .migrationlog import is_migration_line
@@ -48,7 +48,12 @@ def _port(text: str) -> int:
 
 
 class _UtcFormatter(logging.Formatter):
+    """UTC times; the home folder, the account's and the computer's names never reach the log."""
+
     converter = staticmethod(time.gmtime)
+
+    def format(self, record: logging.LogRecord) -> str:
+        return personal.here().sub(super().format(record))
 
 
 class _LogFile(logging.handlers.RotatingFileHandler):

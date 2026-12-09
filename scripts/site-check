@@ -33,6 +33,7 @@ PUBLIC_PHP = (
     "api/v1/register.php",
     "neo/say.php",
     "neo/tick.php",
+    "neo/read.php",
 )
 # Places that must answer 403 whatever the repository holds.
 PRIVATE = (
