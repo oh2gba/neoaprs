@@ -139,6 +139,8 @@ export interface DaemonContext {
   home: Read<Home | null>;
   fallbackPath: Read<string>;
   stations: Read<ReadonlyMap<string, StationRow>>;
+  /** How many times the daemon has told the stations whole (the first time, and after each reconnect). */
+  stationsTold: Read<number>;
   /** How messages go to each call the stations do not hold (topic `call_routes`), by call. */
   callRoutes: Read<ReadonlyMap<string, CallRoute>>;
   aging: Read<Aging>;

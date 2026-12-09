@@ -6,10 +6,11 @@ this account's own home wherever it is; only this account's own home may hold a 
 of a path becomes `<user>`, and so does the name as a word where `words` asks for it (a fix the doctor states), and
 the value of `USER=`, `LOGNAME=` and `USERNAME=` always. The computer's name, short or long, as a word in any case,
 becomes `<computer>`, but not as a part of a longer host name (`aprs.fi`) or a folder of a path. A name that is an
-amateur call or an ordinary word stays: the bundle names the station's call anyway, and a packet's call must not be
-lost."""
+amateur call (also with an SSID or more after a dash) or made of ordinary and ham words stays: the bundle names the
+station's call anyway, and a packet's call or words must not be lost."""
 
 import getpass
+import logging
 import os
 import re
 import socket
@@ -61,15 +62,41 @@ _ORDINARY = frozenset(
         "windows",
         "ubuntu",
         "debian",
+        "raspberrypi",
+        "raspberry",
+        "rpi",
+        "pi",
+        "pc",
+        "laptop",
+        "desktop",
+        "server",
+        "node",
+        "shack",
+        "hamshack",
+        "ham",
+        "igate",
+        "digi",
+        "digipeater",
+        "gateway",
+        "tnc",
+        "wx",
+        "beacon",
+        "packet",
     }
 )
 _SHORTEST = 2
-_CALL = re.compile(r"[A-Z0-9]{1,3}[0-9][A-Z]{1,4}", re.IGNORECASE)
+_CALL = re.compile(r"[A-Z0-9]{1,3}[0-9][A-Z]{1,4}(?:-[A-Z0-9]{1,2})?", re.IGNORECASE)
+_PARTS = re.compile(r"[-_]")
 
 
 def _kept(name: str) -> bool:
-    """Whether the name is left in the text: an ordinary word, too short or a call."""
-    return name.lower() in _ORDINARY or len(name) < _SHORTEST or _CALL.fullmatch(name) is not None
+    """Whether the name is left in the text: too short, a call (with an SSID), a call with more after a dash, or made
+    only of ordinary words, each perhaps with a number (`pi4`, `shack-pc`). In doubt it stays: a packet's call or word
+    lost from a fault report is worse than a host name in it."""
+    if len(name) < _SHORTEST or _CALL.fullmatch(name) is not None:
+        return True
+    parts = _PARTS.split(name.lower())
+    return _CALL.fullmatch(parts[0]) is not None or all(part.rstrip("0123456789") in _ORDINARY for part in parts)
 
 
 def _word(name: str) -> str:
@@ -144,3 +171,10 @@ def _computers() -> tuple[str, ...]:
 def here() -> Personal:
     """The names of this account and this computer."""
     return Personal(_home(), _user(), _computers())
+
+
+class LogFormatter(logging.Formatter):
+    """A log formatter that leaves out the home folder, the account's and the computer's names."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return here().sub(super().format(record))

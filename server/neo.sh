@@ -99,8 +99,15 @@ for row in sys.stdin:
     upload "$WORK/kept.txt" private/ids/blocked.txt
     echo "${command}ed: ${who:0:8}" ;;
   unkey)
-    fcurl -sS --max-time 60 -Q "*rm $REMOTE/private/neo/keys/$who" -Q "*rm $REMOTE/neo/c/$who.keyed" "$SFTP$REMOTE/" >/dev/null
-    echo "unkeyed: ${who:0:8}; its next key is the chat's" ;;
+    removed=()
+    for f in "private/neo/keys/$who" "neo/c/$who.keyed"; do
+      if fcurl -sS --max-time 60 -Q "rm $REMOTE/$f" "$SFTP$REMOTE/" >/dev/null 2>&1; then removed+=("$f"); fi
+    done
+    if [ "${#removed[@]}" -eq 0 ]; then
+      echo "neo.sh: neither the key nor the mark of ${who:0:8} could be removed (not there, or no connection): nothing was changed" >&2
+      exit 1
+    fi
+    echo "unkeyed: ${who:0:8} (removed: ${removed[*]}); its next key is the chat's" ;;
   off)
     : > "$WORK/off"
     upload "$WORK/off" private/neo/off

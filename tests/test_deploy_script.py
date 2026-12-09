@@ -33,6 +33,7 @@ MADE_UP = PASSWORD
 HOST = "sftp://host.invalid:2222"
 CURL = """#!/usr/bin/env bash
 printf '%s\\n' "=== curl" "$@" >> "$CURL_ARGS"
+for a in "$@"; do case "$a" in "rm "*) if [ -e "$CURL_ARGS.rm-fails" ]; then exit 21; fi ;; esac; done
 for a in "$@"; do case "$a" in */claude.key) if [ -f "$a" ]; then cp "$a" "$CURL_ARGS.key"; fi ;; esac; done
 """
 PACK_SCRIPT = """import sys
@@ -45,6 +46,15 @@ out.write_text("THE PACK\\n")
 (out.parent / "lang").mkdir()
 for code in ("en", "fi"):
     (out.parent / "lang" / f"{code}.txt").write_text(f"WORDS {code}\\n")
+"""
+# scripts/site-check's stand-in: notes the address it was given; a file `site-wrong` beside the repository is a finding
+SITE_CHECK_SCRIPT = """import sys
+from pathlib import Path
+here = Path(__file__).resolve().parent.parent.parent
+(here / "site-checked.txt").write_text(" ".join(sys.argv[1:]))
+if (here / "site-wrong").exists():
+    print("keyed chats unguarded: /neo/c/probe (status 200, it must be 404)")
+    sys.exit(1)
 """
 KEYED = {**login_entries(), KEY_ENTRY: "sk-made-up-key"}
 TRACKED = [
@@ -92,6 +102,7 @@ def repo(tmp_path: Path) -> Path:
     shutil.copy(ROOT / "server" / "lib.sh", made / "server" / "lib.sh")
     (made / "scripts").mkdir()
     (made / "scripts" / "neo-pack").write_text(PACK_SCRIPT, encoding="utf-8")
+    (made / "scripts" / "site-check").write_text(SITE_CHECK_SCRIPT, encoding="utf-8")
     (made / ".gitignore").write_text("site/notes/\n", encoding="utf-8")
     git(made, "init", "-q")
     git(made, "add", "--", *TRACKED, "server/deploy.sh", "server/lib.sh", ".gitignore")
@@ -179,6 +190,19 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
     assert set(sent) == expected
     for name in LEFT_OUT + ["site/gone.html"]:
         assert name not in sent and not any(name in a for a in args if not a.startswith("-")), name
+
+
+def test_the_site_upload_ends_by_asking_the_live_site_and_a_finding_fails_it_loudly(repo: Path, tools: Path) -> None:
+    done, _ = run(repo, tools, "--site")
+    assert done.returncode == 0, done.stderr
+    assert (repo.parent / "site-checked.txt").read_text() == "https://neo.oh2gba.eu"
+    (repo.parent / "site-wrong").touch()
+    done, _ = run(repo, tools, "--site")
+    assert done.returncode == 1 and "FAILED: scripts/site-check found the live site wrong" in done.stderr
+    assert "/neo/c/probe" in done.stdout
+    (repo.parent / "site-checked.txt").unlink()
+    done, _ = run(repo, tools)
+    assert done.returncode == 0 and not (repo.parent / "site-checked.txt").exists(), "the version page alone: no check"
 
 
 def test_the_files_it_leaves_out_are_named_and_the_tracked_ones_are_not(repo: Path, tools: Path) -> None:
@@ -658,9 +682,15 @@ def test_neo_sh_unkey_removes_the_key_of_a_chat_and_its_mark_and_nothing_else(re
     who = hashlib.sha256(ident.encode()).hexdigest()
     done, args = run(repo, tools, "unkey", ident)
     assert done.returncode == 0, done.stderr
-    ((*_, first, rm_key, second, rm_mark, at),) = sessions(args)
-    assert (first, second) == ("-Q", "-Q") and at == f"{HOST}/"
-    assert rm_key == f"*rm /private/neo/keys/{who}" and rm_mark == f"*rm /neo/c/{who}.keyed"
-    assert who[:8] in done.stdout
+    ((*_, first, rm_key, at), (*_, second, rm_mark, again)) = sessions(args)
+    assert (first, second) == ("-Q", "-Q") and at == again == f"{HOST}/"
+    assert rm_key == f"rm /private/neo/keys/{who}" and rm_mark == f"rm /neo/c/{who}.keyed"
+    assert who[:8] in done.stdout and "unkeyed" in done.stdout
+    (repo.parent / "curl-args.txt.rm-fails").touch()
+    (repo.parent / "curl-args.txt").unlink()
+    done, args = run(repo, tools, "unkey", ident)
+    assert done.returncode == 1 and "unkeyed" not in done.stdout and "nothing was changed" in done.stderr
+    (repo.parent / "curl-args.txt.rm-fails").unlink()
+    asked = len(sessions(args))
     done, args = run(repo, tools, "unkey", "not-an-id")
-    assert done.returncode == 2 and len(sessions(args)) == 1, "nothing more is asked"
+    assert done.returncode == 2 and len(sessions(args)) == asked, "nothing more is asked"

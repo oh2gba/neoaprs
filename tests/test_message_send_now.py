@@ -281,6 +281,8 @@ async def test_over_the_socket_send_now_on_a_busy_dummy_mercury_radio_waits_for_
     # (no program: the Dummy Mercury radio works without its speaker)
     e.mercury._finder = lambda: None
     e.ctl.messaging.tick_sec = 0.01
+    # (the door waits a frame time of 0.2 s, not the air's 3.8 s; the busy channel still holds it)
+    e.hf.door.frame_sec = 0.2
     out = frames_out(e)
     await e.start(connected=False)
     await until(lambda: e.hf.usable)

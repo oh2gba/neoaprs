@@ -128,11 +128,11 @@ class UpdateCheck:
         return self.every_sec if self.enabled else WHILE_OFF_SEC
 
     def switched(self) -> bool:
-        """Return whether the switch of the project's server changed since last seen; then forget the newer
-        version when it is off, or ask at once when it is on."""
+        """Return whether the switch of the project's server changed since last seen (never before the start); then
+        forget the newer version when it is off, or ask at once when it is on."""
         on = projectserver.allowed()
-        if on == self._server_on:
-            return False
+        if self._server_on is None or on == self._server_on:
+            return False  # (before the start, which reads the switch and asks soon)
         self._server_on = on
         if not on:
             self.latest = None

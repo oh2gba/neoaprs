@@ -353,6 +353,8 @@ async def test_a_daemon_with_fm_and_mercury_sends_a_mail_and_a_message_to_a_new_
     # (one frame after the other with no pause; the clock stands still, so no message is sent a
     # second time)
     e.ctl.messaging.tick_sec, e.ctl.messaging.pace.spacing_sec = 0.02, 0.0
+    # (the Mercury radio's door waits a frame time of 0.2 s, not the air's 3.8 s)
+    e.hf.door.frame_sec = 0.2
     await e.start()
     await until(lambda: e.tnc.usable and e.hf.usable)
     page = await e.ws()
@@ -456,6 +458,10 @@ class Station:
         for type in more:
             await self.e.ctl.add_radio(type)
         await until_started(lambda: all(r.usable for r in self.e.ctl.radios.all() if r.id in senders))
+        for r in self.e.ctl.radios.all():
+            if r.rtype.kind == "hf":
+                # a Mercury radio's door waits a frame time of 0.2 s, not the air's 3.8 s
+                r.line.door.frame_sec = 0.2
         self.page = await self.e.ws()
         await self.page.until(lambda: "radios" in self.page.topics and "config" in self.page.topics)
 

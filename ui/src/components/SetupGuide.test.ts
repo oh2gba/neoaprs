@@ -320,9 +320,15 @@ describe("SetupGuide: the switch of the project's server", () => {
   it("stays put while the call is typed: the call keeps the line of its complaint", async () => {
     const { wrapper, type } = make();
     expect(wrapper.find(".setup-body .field").classes()).toContain("setup-callfield");
-    expect(css("setup.css")).toMatch(
-      /\.setup \.setup-callfield\s*\{\s*grid-template-rows:\s*auto minmax\(1\.3em, auto\);/,
-    );
+    // exactly one line, the complaint's own line height, and the complaint never wraps to a second
+    const sheet = css("setup.css");
+    expect(sheet).toMatch(/\.setup \.setup-callfield\s*\{\s*grid-template-rows:\s*auto 1\.4em;\s*\}/);
+    const complaint = /\.setup \.setup-callfield \.field-error\s*\{([^}]*)\}/.exec(sheet)?.[1] ?? "";
+    expect(complaint).toMatch(/line-height:\s*1\.4em;/);
+    expect(complaint).toMatch(/white-space:\s*nowrap;/);
+    expect(complaint).toMatch(/overflow:\s*hidden;/);
+    expect(complaint).toMatch(/text-overflow:\s*ellipsis;/);
+    expect(complaint).toMatch(/min-width:\s*0;/);
     await type("setup-call", "n0call");
     expect(wrapper.findAll(".setup-body .field")[0]?.find(".field-error").exists()).toBe(true);
   });

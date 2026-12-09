@@ -194,6 +194,13 @@ class Downloads(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def do_GET(self) -> None:
+        """Neo's `read.php` of the project's server: 400 to a GET without headers once it is deployed."""
+        known = self.path == "/neo/read.php"
+        self.send_response(404 if not known or "read.php" in self.missing else 400)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def log_message(self, format: str, *args: Any) -> None:
         pass
 
@@ -216,6 +223,7 @@ class Rig:
         self.seed_file.write_text(base64.b64encode(self.seed).decode(), encoding="ascii")
         self.env = {k: v for k, v in self.env.items() if not k.startswith("BWS_") and k != "NEOAPRS_SIGNING_SECRET_ID"}
         self.env.update(NEOAPRS_SIGNING_SECRET_ID=SECRET_ID, BWS_SERVER_URL="https://bws.example.invalid")
+        self.env.update(NEOAPRS_NEO_URL=f"{base}/neo/")
         self.env.update(
             PATH=f"{self.bin}{os.pathsep}{os.environ['PATH']}",
             HOME=str(tmp / "home"),
@@ -720,6 +728,18 @@ def test_it_refuses_a_tag_that_names_another_commit_and_never_moves_it(rig: Rig)
     refusal(rig, f"the tag {TAG} exists here at")
 
 
+def test_it_refuses_before_anything_is_done_while_the_projects_server_has_no_read_php(rig: Rig) -> None:
+    Downloads.missing = {"read.php"}
+    before = rig.changed()
+    done = rig.release()
+    assert done.returncode == 1 and "neo/read.php" in done.stdout and "deploy the server first" in done.stdout
+    assert rig.changed() == before
+    dry = rig.release("--dry-run")
+    assert dry.returncode == 1 and "WOULD REFUSE: the project's server has no neo/read.php" in dry.stdout
+    Downloads.missing = set()
+    assert rig.release().returncode == 0
+
+
 def test_it_refuses_when_gh_is_not_logged_in(rig: Rig) -> None:
     rig.state["auth"] = False
     rig.save_state()
@@ -883,13 +903,20 @@ def test_a_sha256sums_that_does_not_name_the_releases_files_is_never_signed(rig:
         listed = listed[1:]
     else:
         listed.append(f"{hashlib.sha256(b'stray.txt').hexdigest()}  stray.txt\n")
-        rig.state["release"]["assets"] = sorted([*ASSETS, "stray.txt"])
-        rig.state["release"]["files"]["stray.txt"] = "stray.txt"
     rig.state["release"]["files"]["SHA256SUMS"] = "".join(listed)
     rig.save_state()
     done = rig.release()
     assert done.returncode == 1 and "does not name the files of the release" in done.stdout
     assert "bws" not in rig.kinds() and "upload" not in rig.kinds(), "nothing is signed"
+
+
+def test_a_draft_with_a_file_that_is_not_of_the_release_is_never_signed_or_published(rig: Rig) -> None:
+    rig.state["release"]["assets"] = sorted([*ASSETS, "install.sh"])
+    rig.state["release"]["files"]["install.sh"] = "install.sh"
+    rig.save_state()
+    done = rig.release()
+    assert done.returncode == 1 and "files that are not of the release: ['install.sh']" in done.stdout
+    assert "bws" not in rig.kinds() and "edit" not in rig.kinds() and rig.load_state()["release"]["draft"]
 
 
 @pytest.mark.slow("starts the daemon, a script or pytest as a process of its own")

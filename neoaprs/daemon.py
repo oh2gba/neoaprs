@@ -47,13 +47,10 @@ def _port(text: str) -> int:
     return value
 
 
-class _UtcFormatter(logging.Formatter):
+class _UtcFormatter(personal.LogFormatter):
     """UTC times; the home folder, the account's and the computer's names never reach the log."""
 
     converter = staticmethod(time.gmtime)
-
-    def format(self, record: logging.LogRecord) -> str:
-        return personal.here().sub(super().format(record))
 
 
 class _LogFile(logging.handlers.RotatingFileHandler):

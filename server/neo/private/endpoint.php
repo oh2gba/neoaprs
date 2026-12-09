@@ -105,20 +105,21 @@ function neo_log(string $name, string $line): void
 }
 
 /**
- * The address as it is hashed: an IPv6 address by its first 64 bits (the rest is the household's to
- * choose).
+ * The address as it is hashed: an IPv6 address by its first 56 bits (a home is given a /56 or a /64, and the rest is the
+ * household's to choose).
  */
 function neo_address(): string
 {
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
     $raw = @inet_pton($ip);
     if ($raw === false) return $ip;
-    return strlen($raw) === 16 ? substr($raw, 0, 8) : $raw;
+    return strlen($raw) === 16 ? substr($raw, 0, 7) : $raw;
 }
 
 /**
  * Count this request against the address and the whole in `file` of the folder; false when either
- * has used its share of the last `window` seconds. Only hashes under the folder's own salt are kept.
+ * has used its share of the last `window` seconds (`inAll` 0: no share of the whole). Only hashes under the folder's own
+ * salt are kept.
  */
 function neo_allowed(string $dir, string $address, int $now, string $file, int $per, int $inAll, int $window): bool
 {
@@ -138,7 +139,7 @@ function neo_allowed(string $dir, string $address, int $now, string $file, int $
         if ($times) { $kept[$k] = $times; $all += count($times); }
     }
     $mine = count($kept[$key] ?? []);
-    $ok = $mine < $per && $all < $inAll;
+    $ok = $mine < $per && ($inAll === 0 || $all < $inAll);
     if ($ok) $kept[$key][] = $now;
     ftruncate($h, 0);
     rewind($h);

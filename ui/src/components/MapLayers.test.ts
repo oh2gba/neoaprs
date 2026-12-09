@@ -409,7 +409,7 @@ describe("the Map choice", () => {
       "Grey",
       "Contrast",
       "Street",
-      "Satellite",
+      "Aerial",
     ]);
     expect(looks().every((input) => input.type === "radio")).toBe(true);
     expect(looks().map((input) => input.checked)).toEqual([true, false, false, false, false, false]);

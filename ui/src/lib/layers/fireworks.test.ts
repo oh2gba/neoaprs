@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
-import { FIREWORKS_MAX, FIREWORKS_MS, Fireworks, freshCalls, inView } from "@/lib/layers/fireworks";
+import { FIREWORKS_MAX, FIREWORKS_MS, Fireworks, freshCalls, inView, seedCounts } from "@/lib/layers/fireworks";
 import { station } from "@/test/fixtures";
 
 const view = (west: number, south: number, east: number, north: number) => ({
@@ -10,13 +10,23 @@ const view = (west: number, south: number, east: number, north: number) => ({
 afterEach(() => vi.useRealTimers());
 
 describe("the packets just heard", () => {
-  it("are none at the first telling, then the stations whose count rose and the stations new since", () => {
-    const counts = new Map<string, number>();
-    expect(freshCalls(counts, [station("A", { packets: 3 }), station("B", { packets: 1 })])).toEqual([]);
+  it("are none at a whole telling, then the stations whose count rose and the stations new since", () => {
+    const counts = new Map<string, number>([["GONE", 1]]);
+    seedCounts(counts, [station("A", { packets: 3 }), station("B", { packets: 1 })]);
+    expect([...counts]).toEqual([
+      ["A", 3],
+      ["B", 1],
+    ]);
     expect(freshCalls(counts, [station("A", { packets: 3 }), station("B", { packets: 2 })])).toEqual(["B"]);
     expect(freshCalls(counts, [station("A", { packets: 3 }), station("B", { packets: 2 }), station("C")])).toEqual([
       "C",
     ]);
+  });
+
+  it("count the first station of an empty list as new", () => {
+    const counts = new Map<string, number>();
+    seedCounts(counts, []);
+    expect(freshCalls(counts, [station("A", { packets: 1 })])).toEqual(["A"]);
   });
 
   it("forget a station that is gone, so that it is new when it is heard again", () => {

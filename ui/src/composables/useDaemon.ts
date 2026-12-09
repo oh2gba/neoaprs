@@ -252,9 +252,20 @@ function useBulletinTable() {
   return { bulletins: shallowReactive(new Map<string, BulletinRow>()), bulletinsLoaded: ref(false) };
 }
 
-export function useDaemon(url: () => string = socketUrl) {
+/** The topic `stations` by call, and how many times it was told whole (the first, and after each reconnect). */
+function useStationTable() {
   const stations = shallowReactive(new Map<string, StationRow>());
   const stationsLoaded = ref(false);
+  const stationsTold = ref(0);
+  const replaceStations = (rows: Record<string, StationRow>): void => {
+    fill(stations, rows, stationsLoaded);
+    stationsTold.value += 1;
+  };
+  return { stations, stationsLoaded, stationsTold, replaceStations };
+}
+
+export function useDaemon(url: () => string = socketUrl) {
+  const { stations, stationsLoaded, stationsTold, replaceStations } = useStationTable();
   const packets = shallowReactive(new Map<string, PacketRow>());
   const messages = shallowReactive(new Map<string, MessageRow>());
   const messagesLoaded = ref(false);
@@ -285,7 +296,7 @@ export function useDaemon(url: () => string = socketUrl) {
       if (cmd !== "page_error") lastError.value = { cmd, key, code, params, text, id, n: ++toasts };
     },
     stationAlert: (message) => (stationAlert.value = message),
-    replaceStations: (rows) => fill(stations, rows, stationsLoaded),
+    replaceStations,
     replacePackets: (rows) => fill(packets, rows),
     replaceMessages: (rows) => fill(messages, rows, messagesLoaded),
     replaceBulletins: (rows) => fill(board.bulletins, rows, board.bulletinsLoaded),
@@ -337,6 +348,7 @@ export function useDaemon(url: () => string = socketUrl) {
   return {
     stations,
     stationsLoaded,
+    stationsTold,
     packets,
     messages,
     messagesLoaded,

@@ -49,7 +49,7 @@ const CROWDED_LINES  = 12;
 
 // Where the site has private/ (neo.oh2gba.eu), the first time an installation's number is seen is
 // kept as a file named by the number's SHA-256, holding that time: Sked and Neo take a line from
-// that installation ten minutes after it (private/neo.php). One address (an IPv6 one by its /64) makes at
+// that installation ten minutes after it (private/neo.php). One address (an IPv6 one by its /56) makes at
 // most NEW_IDS_A_DAY new ones, one network (an IPv4 /16, an IPv6 /32) NEW_IDS_A_NETWORK, so that one holder of
 // many addresses cannot take the day's share of everyone, and everyone together NEW_IDS_IN_ALL; only a salted
 // hash of the address is kept, for a day.
@@ -57,14 +57,14 @@ const NEW_IDS_A_DAY     = 5;
 const NEW_IDS_A_NETWORK = 50;
 const NEW_IDS_IN_ALL    = 5000;
 
-/** The address as it is counted: an IPv6 address by its first 64 bits, or with `network` an IPv4 /16, an IPv6 /32. */
+/** The address as it is counted: an IPv6 address by its first 56 bits, or with `network` an IPv4 /16, an IPv6 /32. */
 function new_id_address(bool $network = false): string
 {
     $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
     $raw = @inet_pton($ip);
     if ($raw === false) return $ip;
     if ($network) return (strlen($raw) === 16 ? '6' : '4') . substr($raw, 0, strlen($raw) === 16 ? 4 : 2);
-    return strlen($raw) === 16 ? substr($raw, 0, 8) : $raw;
+    return strlen($raw) === 16 ? substr($raw, 0, 7) : $raw;
 }
 
 /**

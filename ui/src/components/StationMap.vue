@@ -17,24 +17,15 @@
 // station with a range (PHG or RNG) has a pale circle under the markers (lib/rangecircles.ts), and
 // picking it fits the map to the circle (useMapFollow). While the beacon is mobile and the GPS has
 // a fix, Follow me keeps the map centred on the fix. With Fireworks ticked, a station in view whose
-// packet has just come in gets a short burst (lib/layers/fireworks.ts). The Satellite look asks the daemon for the
-// pictures of the map's box; its credit is shown with the map's while it is chosen.
+// packet has just come in gets a short burst (lib/layers/fireworks.ts), none for what came while the page
+// was away. The base map's style and its credits: useMapStyle.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { locale, t } from "@/i18n";
 import MapAttribution from "@/components/MapAttribution.vue";
 import MapLayers from "@/components/MapLayers.vue";
-import { archiveUrl, archivesPresent, glyphsUrl, imageryTiles, loadMapEngine } from "@/lib/basemap";
-import {
-  BASEMAP_FILE,
-  WORLD_FILE,
-  basemapStyle,
-  creditsOf,
-  MAX_ZOOM,
-  OPEN_ZOOM,
-  type Archives,
-  type Imagery,
-} from "@/lib/basemapstyle";
+import { archivesPresent, loadMapEngine } from "@/lib/basemap";
+import { MAX_ZOOM, OPEN_ZOOM } from "@/lib/basemapstyle";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { useMapBoxLayers } from "@/composables/useMapBoxLayers";
@@ -48,7 +39,6 @@ import { buildMarkerDom, paintMarker } from "@/lib/markerdom";
 import { readView, writeView, type Focus, type Home, type Placed } from "@/lib/mapview";
 import { markerStep, timedOut } from "@/lib/aging";
 import { HoverCard } from "@/lib/hovercard";
-import { filesKey } from "@/lib/mapfetch";
 import { rangeCircleOf } from "@/lib/nearby";
 import { heardDirectRecently } from "@/lib/routes";
 import { routeFeatures } from "@/lib/routeline";
@@ -62,9 +52,8 @@ import { useMapReplay } from "@/composables/useMapReplay";
 import { hasPosition, type Positioned } from "@/lib/stations";
 import { useMapFilter } from "@/composables/useMapFilter";
 import { useMapLayers } from "@/composables/useMapLayers";
-import { useMapLook } from "@/composables/useMapLook";
-import { SATELLITE } from "@/lib/maplooks";
-import { FIREWORKS_MAX, Fireworks, freshCalls, inView, lessMotion } from "@/lib/layers/fireworks";
+import { useMapStyle } from "@/composables/useMapStyle";
+import { FIREWORKS_MAX, Fireworks, freshCalls, inView, lessMotion, seedCounts } from "@/lib/layers/fireworks";
 import { nonMetric } from "@/lib/units";
 import type { StationRow } from "@/protocol/protocol";
 
@@ -99,10 +88,6 @@ const emit = defineEmits<{
   replay: [open: boolean];
 }>();
 const [page, radios] = [useDaemonContext(), useRadios()];
-/**
- * Changes when the map files on the daemon change (their dates); null until the daemon has told.
- */
-const mapFiles = computed(() => filesKey(page.map.value));
 const [root, host] = [ref<HTMLElement | null>(null), ref<HTMLElement | null>(null)];
 const card = useClearOfCard(root, host);
 const stationOf = (call: string): StationRow | undefined => page.stations.value.get(call);
@@ -115,11 +100,6 @@ const { files, engineFailed, unreadable, note, offerDownload, onMapError } = use
 const placed = new Map<string, Placed>();
 let map: MapLibreMap | null = null;
 let engine: Awaited<ReturnType<typeof loadMapEngine>> | null = null;
-// counts the times the files were made again: the addresses carry it so the archive reader starts
-// afresh
-let generation = 0;
-let seenKey: string | null = mapFiles.value;
-let shown = "";
 let centred = true;
 let gone = false;
 let pinMarker: Marker | null = null;
@@ -136,37 +116,15 @@ const markerPick = ref<Focus | null>(null);
  */
 const minute = computed(() => Math.floor(page.now.value / 60_000));
 
-const archives = (): Archives => ({
-  detail: files.value.detail ? archiveUrl(BASEMAP_FILE, generation > 0 ? String(generation) : "") : null,
-  world: files.value.world ? archiveUrl(WORLD_FILE, generation > 0 ? String(generation) : "") : null,
-});
-const look = useMapLook();
+const { current: mapStyle, credits: mapCredits } = useMapStyle({ page, files, unreadable, map: () => map });
 const filter = useMapFilter();
 const layers = useMapLayers();
 // each station's count of packets as last told, so that a packet heard now is told from the rows
-// loaded before
+// loaded before; a whole telling of the stations only sets them again
 const heardCounts = new Map<string, number>();
-freshCalls(heardCounts, page.stations.value.values());
+let toldWhole = page.stationsTold.value;
+seedCounts(heardCounts, page.stations.value.values());
 let fireworks: Fireworks | null = null;
-/** The satellite pictures for the map's box (none without a position); asked of the daemon only by that look. */
-function imagery(): Imagery | null {
-  const box = page.map.value?.box;
-  return box && box.length === 4 ? { tiles: imageryTiles(), bounds: [box[0], box[1], box[2], box[3]] } : null;
-}
-const imageryKey = computed(() => (look.value === SATELLITE ? JSON.stringify(page.map.value?.box ?? null) : ""));
-const styleFor = (dark: boolean) => basemapStyle({ ...archives(), imagery: imagery() }, dark, glyphsUrl(), look.value);
-
-/** The daemon has other files: ask which, and set the style again if the addresses changed. */
-async function refreshBasemap(): Promise<void> {
-  files.value = await archivesPresent();
-  if (gone || !map) return;
-  const now = JSON.stringify(archives());
-  if (now === shown) return;
-  shown = now;
-  unreadable.value = [];
-  map.setStyle(styleFor(page.dark.value));
-}
-
 function drawRoute(): void {
   const row = props.selected === null ? undefined : page.stations.value.get(props.selected);
   void map?.getSource<GeoJSONSource>(ROUTE_SOURCE)?.setData(routeFeatures(row, page.stations.value, page.home.value));
@@ -275,6 +233,11 @@ function syncMarkers(): void {
 
 /** A burst at each drawn station in view whose packet has just come in, the last FIREWORKS_MAX of them. */
 function burst(): void {
+  if (page.stationsTold.value !== toldWhole) {
+    toldWhole = page.stationsTold.value;
+    seedCounts(heardCounts, page.stations.value.values());
+    return;
+  }
   const fresh = freshCalls(heardCounts, page.stations.value.values());
   const [shown, maker] = [map, engine];
   if (fresh.length === 0 || !shown || !maker || props.replay || !layers.ticked("fireworks") || lessMotion()) return;
@@ -328,7 +291,6 @@ async function create(): Promise<void> {
     return;
   }
   if (gone || !host.value) return;
-  shown = JSON.stringify(archives());
   const view = readView();
   centred = view !== null;
   const home = view ?? (page.home.value ? { ...page.home.value, zoom: OPEN_ZOOM } : WORLD_VIEW);
@@ -336,7 +298,7 @@ async function create(): Promise<void> {
   try {
     map = new engine.Map({
       container: host.value,
-      style: styleFor(page.dark.value),
+      style: mapStyle(),
       center: [home.lon, home.lat],
       zoom: home.zoom,
       maxZoom: MAX_ZOOM,
@@ -370,7 +332,11 @@ async function create(): Promise<void> {
 }
 
 watch(
-  [() => [...page.stations.value.values()], () => [props.selected, props.others, page.aging.value.defaultMin]],
+  [
+    () => [...page.stations.value.values()],
+    () => [props.selected, props.others, page.aging.value.defaultMin],
+    page.stationsTold,
+  ],
   () => {
     syncMarkers();
     drawChangedTracks();
@@ -405,13 +371,6 @@ watch(
     if (map && at && !clicked) map.flyTo({ center: [at.lon, at.lat], zoom: Math.max(map.getZoom(), OPEN_ZOOM) });
   },
 );
-watch(mapFiles, (key) => {
-  if (key === null || key === seenKey) return;
-  if (seenKey !== null) generation += 1;
-  seenKey = key;
-  void refreshBasemap();
-});
-watch([page.dark, locale, look, imageryKey], ([dark]) => map?.setStyle(styleFor(dark)));
 watch(
   () => filter.key.value,
   () => {
@@ -464,7 +423,7 @@ onBeforeUnmount(() => {
       {{ t("map.follow_me") }}
     </button>
     <MapLayers :place="box.place.value" :counts="box.counts.value" />
-    <MapAttribution :map="creditsOf(look)" :credits="box.credits.value" :aircraft="box.shapes.value" />
+    <MapAttribution :map="mapCredits" :credits="box.credits.value" :aircraft="box.shapes.value" />
   </div>
   <div v-if="note" class="mapnote" role="status">
     <div class="mapnote-box">

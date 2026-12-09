@@ -6,6 +6,7 @@ the frames lost; a digipeater rewrites the path as the real ones do. `AirWorld.r
 clock in steps and lets every station act on each step before the next.
 """
 
+import asyncio
 import json
 import random
 from collections.abc import Callable, Collection
@@ -19,6 +20,7 @@ from tests.support.clock import FixedClock
 from tests.support.env import Env, until
 from tests.support.fakemercury import FakeMercury
 from tests.support.mercuryworld import FmAir, FmStation, World
+from tests.support.patience import PATIENCE_SEC
 
 PACKET_STEP_SEC = 1.0
 
@@ -30,6 +32,8 @@ def hf_frames(payload: bytes) -> list[ax25.Frame]:
 
 # The steps a station's messaging ticker (and with it its digipeater's) is given after each move of the clock
 TICKS_PER_STEP = 2
+# How often that ticker runs: the clock stands still between steps, so this sets only how long a step takes
+STEP_TICK_SEC = 0.005
 
 
 @dataclass
@@ -242,12 +246,14 @@ class AirWorld(World):
         self.hf_log: list[Carried] = []
         self.air.lose = self._hf_lose
         self._ticks: dict[str, int] = {}
+        self._ticked_now = asyncio.Event()
 
     async def add(
         self, call: str, lat: float = 60.17, lon: float = 24.94, fm: bool = False, hf: bool = True, **settings: str
     ) -> Env:
         e = await super().add(call, lat, lon, fm=fm, hf=hf, **settings)
         self._ticks[call] = 0
+        e.ctl.messaging.tick_sec = STEP_TICK_SEC
         retries = e.ctl.messaging.retries
         tick = retries.tick
 
@@ -256,6 +262,7 @@ class AirWorld(World):
             # The digipeater's waiting frames and the gateway's retries, on the air's clock
             e.ctl.digipeater.tick()
             self._ticks[call] += 1
+            self._ticked_now.set()
 
         retries.tick = counted  # type: ignore[method-assign]
         return e
@@ -321,7 +328,10 @@ class AirWorld(World):
                 return
 
     async def _ticked(self, seen: dict[str, int]) -> None:
-        await until(lambda: all(self._ticks[c] >= seen[c] + TICKS_PER_STEP for c in seen))
+        """Wait, woken by each tick, until every station's ticker has run TICKS_PER_STEP times since `seen`."""
+        while not all(self._ticks[c] >= seen[c] + TICKS_PER_STEP for c in seen):
+            self._ticked_now.clear()
+            await asyncio.wait_for(self._ticked_now.wait(), PATIENCE_SEC)
 
     async def run(
         self, seconds: float, step: float = PACKET_STEP_SEC, stop: Callable[[], object] | None = None

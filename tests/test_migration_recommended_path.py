@@ -18,13 +18,23 @@ from tests.support.migrated31 import flat_row, station_rows, stored_config
 from tests.test_migrations import GOLDEN, raw
 
 
+# The bytes of a database as version 14 left it, made once per test process
+_FOURTEEN: list[bytes] = []
+
+
 def version_fourteen(path: Path, clock: FixedClock, stored: dict[str, str]) -> None:
     """A database as version 14 left it, with these settings."""
-    opened(path, clock).close()
+    if not _FOURTEEN:
+        opened(path, clock).close()
+        db = raw(path)
+        db.execute("DELETE FROM schema_history WHERE version >= 15")
+        step_back(db, 14)
+        db.execute("PRAGMA user_version = 14")
+        db.close()
+        assert [one.name for one in path.parent.iterdir()] == [path.name], "one file holds the whole database"
+        _FOURTEEN.append(path.read_bytes())
+    path.write_bytes(_FOURTEEN[0])
     db = raw(path)
-    db.execute("DELETE FROM schema_history WHERE version >= 15")
-    step_back(db, 14)
-    db.execute("PRAGMA user_version = 14")
     for key, value in stored.items():
         db.execute("INSERT INTO settings (key, value) VALUES (?, ?)", (key, value))
     db.close()

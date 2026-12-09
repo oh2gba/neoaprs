@@ -7,12 +7,15 @@ to the pixel) is fetched; nothing is fetched ahead. At most FETCHES_AT_ONCE ques
 timeout and a User-Agent that names NeoAPRS and its site. The folder keeps at most MAX_BYTES (300 MB, about 12 000
 tiles): the tile looked at longest ago goes first. NEOAPRS_UPDATE_CHECK=0 asks nothing, as for the map's other
 services; NEOAPRS_IMAGERY_URL on this computer replaces EOX even then. A tile that cannot be had is None (the page
-draws the map under it); the log says why, once until a tile comes again."""
+draws the map under it); the log says why, once until a tile comes again. A busy answer (429, 503) or none at all
+stops every question until its Retry-After, else BUSY_SEC or DOWN_SEC; a tile the page no longer waits for when its
+turn comes is not asked."""
 
 import asyncio
 import logging
 import math
 import os
+import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
@@ -36,9 +39,13 @@ FETCHES_AT_ONCE = 4
 TIMEOUT_SEC = 10.0
 MAX_TILE = 1024 * 1024  # a JPEG tile of EOX is some 10-60 kB
 JPEG = b"\xff\xd8\xff"
+BUSY = (429, 503)
+BUSY_SEC = 60.0
+DOWN_SEC = 30.0
 
 Box = tuple[float, float, float, float]
 Key = tuple[int, int, int]
+Wanted = Callable[[], bool]
 # (url, version, platform, headers, max packed, max unpacked, timeout) -> the answer, None without one
 Fetch = Callable[[str, str, str, Mapping[str, str], int, int, float], Awaitable[FeedAnswer | None]]
 
@@ -71,6 +78,7 @@ class Imagery:
         fetch: Fetch = fetch_feed,
         environ: Mapping[str, str] = os.environ,
         max_bytes: int = MAX_BYTES,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.folder = data_dir / FOLDER
         self._config = config
@@ -86,7 +94,11 @@ class Imagery:
         self._loading = asyncio.Lock()
         self._open = asyncio.Semaphore(FETCHES_AT_ONCE)
         self._asking: dict[Key, asyncio.Future[bytes | None]] = {}
+        self._wanted: dict[Key, list[Wanted]] = {}
+        self._clock = clock
+        self._quiet_until = 0.0
         self._failing = False
+        self._unkept = False
         self.asked = 0
 
     def path(self, key: Key) -> Path:
@@ -103,8 +115,10 @@ class Imagery:
     def kept_bytes(self) -> int:
         return self._bytes
 
-    async def tile(self, z: int, x: int, y: int) -> bytes | None:
-        """Return the JPEG of a tile: the kept one, else fetched when allowed; None when there is none."""
+    async def tile(self, z: int, x: int, y: int, wanted: Wanted = lambda: True) -> bytes | None:
+        """Return the JPEG of a tile: the kept one, else fetched when allowed; None when there is none.
+
+        `wanted` says whether the page still waits for it; a tile nobody waits for any more is not asked."""
         if not valid(z, x, y):
             return None
         key = (z, x, y)
@@ -112,19 +126,24 @@ class Imagery:
         if kept is not None:
             return kept
         box = self.box()
-        if not self.fetching or box is None or not meets(box, tile_box(z, x, y)):
+        if not self.fetching or box is None or not meets(box, tile_box(z, x, y)) or self._quiet():
             return None
         asking = self._asking.get(key)
         if asking is not None:
+            self._wanted[key].append(wanted)
             return await asyncio.shield(asking)
         asking = self._asking[key] = asyncio.get_running_loop().create_future()
+        self._wanted[key] = [wanted]
         body: bytes | None = None
         try:
             body = await self._ask(key)
         finally:
-            del self._asking[key]
+            del self._asking[key], self._wanted[key]
             asking.set_result(body)
         return body
+
+    def _quiet(self) -> bool:
+        return self._clock() < self._quiet_until
 
     # ---- the folder
     async def _load(self) -> OrderedDict[Key, int]:
@@ -153,9 +172,10 @@ class Imagery:
             body = await asyncio.to_thread(self._touched, self.path(key))
         except OSError as e:
             log.info("a kept satellite picture could not be read (%s); it is fetched again", e)
-            self._bytes -= kept.pop(key)
+            self._bytes -= kept.pop(key, 0)
             return None
-        kept.move_to_end(key)
+        if key in kept:  # (it may have gone to make room while it was read)
+            kept.move_to_end(key)
         return body
 
     @staticmethod
@@ -169,8 +189,15 @@ class Imagery:
         try:
             await asyncio.to_thread(self._write, self.path(key), body)
         except OSError as e:
-            log.warning("a satellite picture could not be kept in the data folder (%s); it is shown all the same", e)
+            if not self._unkept:
+                self._unkept = True
+                log.warning(
+                    "a satellite picture could not be kept in the data folder (%s); it is shown all the same", e
+                )
+            else:
+                log.debug("a satellite picture could not be kept in the data folder (%s)", e)
             return
+        self._unkept = False
         self._bytes += len(body) - kept.pop(key, 0)
         kept[key] = len(body)
         while self._bytes > self.max_bytes and len(kept) > 1:
@@ -185,13 +212,19 @@ class Imagery:
     def _write(path: Path, body: bytes) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         part = path.with_suffix(".part")
-        part.write_bytes(body)
-        part.replace(path)
+        try:
+            part.write_bytes(body)
+            part.replace(path)
+        except OSError:
+            part.unlink(missing_ok=True)
+            raise
 
     # ---- asking EOX
     async def _ask(self, key: Key) -> bytes | None:
         z, x, y = key
         async with self._open:
+            if self._quiet() or not any(wanted() for wanted in self._wanted[key]):
+                return None
             self.asked += 1
             answer = await self._fetch(
                 self.url.format(z=z, x=x, y=y),
@@ -203,6 +236,9 @@ class Imagery:
                 TIMEOUT_SEC,
             )
         body = answer.body if answer is not None and answer.status == 200 else b""
+        if answer is None or answer.status in BUSY:
+            wait = answer.retry_after_sec if answer is not None else None
+            self._quiet_until = self._clock() + (wait if wait is not None else BUSY_SEC if answer else DOWN_SEC)
         if not body.startswith(JPEG):
             self._failed("no answer" if answer is None else f"the answer {answer.status} is no picture")
             return None

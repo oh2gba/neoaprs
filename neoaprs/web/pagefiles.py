@@ -275,8 +275,13 @@ class ImageryTile(SecurityHeaders):
     A tile there is none of (outside the map's box, no connection, the services off) is 204, which the map draws
     empty, asked again after a minute."""
 
-    def initialize(self, tile: Callable[[int, int, int], Awaitable[bytes | None]]) -> None:
+    def initialize(self, tile: Callable[..., Awaitable[bytes | None]]) -> None:
         self._tile = tile
+        self._gone = False
+
+    def on_connection_close(self) -> None:
+        self._gone = True
+        super().on_connection_close()
 
     def prepare(self) -> None:
         server = self.application.settings["neoaprs_server"]
@@ -284,7 +289,7 @@ class ImageryTile(SecurityHeaders):
             refuse_unless_logged_in(self, server)
 
     async def get(self, z: str, x: str, y: str) -> None:
-        body = await self._tile(int(z), int(x), int(y))
+        body = await self._tile(int(z), int(x), int(y), wanted=lambda: not self._gone)
         self.set_header("X-Content-Type-Options", "nosniff")
         if body is None:
             self.set_status(204)

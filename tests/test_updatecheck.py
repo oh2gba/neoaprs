@@ -399,6 +399,15 @@ async def test_no_tick_is_told_while_the_check_is_off() -> None:
     assert ticks == [] and page.asked == []
 
 
+async def test_a_change_of_the_settings_before_the_start_leaves_the_regular_check_running() -> None:
+    page = Page(NEWER, NEWER, NEWER)
+    service = check(page, first_sec=0.01, every_sec=0.01)
+    assert not service.switched()
+    await service.start()
+    await until(lambda: len(page.asked) >= 2)
+    await service.stop()
+
+
 class SlowMemory:
     """A store that keeps nothing yet and yields at each read and write, as the database thread does."""
 

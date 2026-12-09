@@ -1,7 +1,8 @@
 // Fireworks on the map (the Layers box's tick, off by default): a ring that widens and fades where a
 // station's packet has just come in (styles/map.css `.firework`). A packet is a rise of the
 // station's count of packets from one telling of the stations to the next, or a station new since
-// the last telling; the first telling has none. The map leaves out the replay, the stations outside
+// the last telling. A whole telling (the first, and each after a reconnect) only sets the counts: the
+// packets heard while the page was away have none. The map leaves out the replay, the stations outside
 // the view and a page that asks for less motion. At most FIREWORKS_MAX play at once, the oldest
 // giving way, on a pool of markers that are made once.
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
@@ -11,18 +12,20 @@ export const FIREWORKS_MAX = 12;
 /** How long a burst plays; the animation in styles/map.css is as long. */
 export const FIREWORKS_MS = 900;
 
-/**
- * The calls whose packet came since the last telling. `counts` keeps each call's count of packets
- * for the next; while it is empty (the first telling) none came.
- */
+/** Sets `counts` to each call's count of packets in a whole telling of the stations. */
+export function seedCounts(counts: Map<string, number>, rows: Iterable<StationRow>): void {
+  counts.clear();
+  for (const row of rows) counts.set(row.call, row.packets);
+}
+
+/** The calls whose packet came since the last telling; `counts` keeps each call's count for the next. */
 export function freshCalls(counts: Map<string, number>, rows: Iterable<StationRow>): string[] {
-  const told = counts.size > 0;
   const fresh: string[] = [];
   const present = new Set<string>();
   for (const row of rows) {
     present.add(row.call);
     const before = counts.get(row.call);
-    if (before === undefined ? told : row.packets > before) fresh.push(row.call);
+    if (before === undefined || row.packets > before) fresh.push(row.call);
     counts.set(row.call, row.packets);
   }
   for (const call of [...counts.keys()]) if (!present.has(call)) counts.delete(call);

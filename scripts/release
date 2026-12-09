@@ -85,6 +85,10 @@ SWITCHES = (
 )
 # Answers 204 when on, 404 when off.
 ALERTS = ("Dependabot alerts", "repos/{owner}/{repo}/vulnerability-alerts")
+# Neo's folder on the project's server; a release's clients read their chat by `read.php`, which a GET without
+# headers answers with 400 once it is deployed (404 before). NEOAPRS_NEO_URL replaces it (the tests' stand-in).
+NEO_URL = "https://neo.oh2gba.eu/neo/"
+NEO_URL_VARIABLE = "NEOAPRS_NEO_URL"
 
 
 class Refusal(Exception):
@@ -286,12 +290,21 @@ class Release:
         self.pick_target()
         self.check_notes()
         self.check_tag()
+        self.check_server()
         if not self.dry_run:
             auth = self.run("gh", "auth", "status", check=False)
             if auth.returncode != 0:
                 raise Refusal(
                     "gh is not logged in: gh auth login (the script uses your own gh; the anonymous API hits GitHub's rate limit)"
                 )
+
+    def check_server(self) -> None:
+        """The clients of this release need the server's `neo/read.php`: deploy the server before the tag."""
+        problem = server_problem()
+        if problem:
+            self.refuse(
+                f"the project's server has no neo/read.php that this release's copies read ({problem}): deploy the server first (server/deploy.sh --site)"
+            )
 
     def switch_answer(self, path: str) -> subprocess.CompletedProcess[str]:
         """Ask once: a 403 is a missing permission and no rate limit, so it is not waited out."""
@@ -748,6 +761,11 @@ class Release:
                 f"the release {self.tag} does not exist: the release run did not make it; look at its jobs and run the same command again (with --rerun for a failed job)"
             )
         names = {a["name"] for a in release["assets"]}
+        extra = sorted(names - set(assets_of(self.version)))
+        if extra and release["isDraft"]:
+            raise Refusal(
+                f"the draft {self.tag} has files that are not of the release: {extra}; remove them (gh release delete-asset {self.tag} NAME) and run the same command; nothing is published"
+            )
         if SIGNATURE in names and not self.signature_problem():
             if release["isDraft"]:
                 self.gh("release", "edit", self.tag, "--draft=false")
@@ -860,6 +878,18 @@ def link_problem(url: str) -> str:
         return str(e)
 
 
+def server_problem(environ: Mapping[str, str] = os.environ) -> str:
+    """Return why the live server has no `read.php` of Neo (it answers 400 to a GET without headers), or ""."""
+    url = (environ.get(NEO_URL_VARIABLE) or NEO_URL) + "read.php"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as answer:  # noqa: S310  (our own server's https address)
+            return f"{url} answers {answer.status}, not 400"
+    except urllib.error.HTTPError as e:
+        return "" if e.code == 400 else f"{url} answers {e.code}, not 400"
+    except (urllib.error.URLError, OSError) as e:
+        return f"{url} does not answer: {e}"
+
+
 def say(text: str) -> None:
     print(text, flush=True)
 
@@ -872,7 +902,7 @@ def steps(r: Release) -> list[tuple[str, str, Callable[[], str]]]:
     return [
         (
             "checks",
-            "on master, clean, up to date with origin, notes under Unreleased, the version new and greater, no tag elsewhere",
+            "on master, clean, up to date with origin, notes under Unreleased, the version new and greater, no tag elsewhere, the project's server ready for it",
             checks,
         ),
         (

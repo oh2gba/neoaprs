@@ -284,6 +284,12 @@ def test_a_keyed_probe_chat_served_as_a_plain_file_is_a_finding_and_its_mark_mus
         "keyed chats unguarded: /neo/c/probe.json (status 200, it must be 404)",
         "keyed chats unguarded: /neo/c/probe-open.json (status 404, it must be 200)",
     ]
+    del served.files["/neo/c/probe.json"]
+    served.files["/neo/c/probe-open.json"] = b'{"v": 1, "lines": []}\n'
+    served.files["/neo/c/probe"] = b'{"v": 1, "lines": []}\n'  # a host that negotiates content
+    assert check(url, repo).stdout.splitlines()[:-1] == [
+        "keyed chats unguarded: /neo/c/probe (status 200, it must be 404)"
+    ]
 
 
 def test_a_file_that_is_on_the_server_and_not_committed_is_not_asked_for_and_an_untracked_local_one_is_not_expected(
@@ -391,3 +397,8 @@ def test_every_endpoint_it_leaves_alone_is_a_php_file_the_repository_tracks() ->
     assert endpoints == set(loaded.PUBLIC_PHP), (
         "a PHP file that reads the request's method is an endpoint the web calls: it answers by itself (405 to a GET), and is no private place"
     )
+
+
+def test_the_folder_of_the_chats_negotiates_no_content() -> None:
+    rules = (ROOT / "server" / "neo" / "neo" / "c" / ".htaccess").read_text(encoding="utf-8")
+    assert "\nOptions -MultiViews\n" in rules

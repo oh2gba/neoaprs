@@ -18,10 +18,18 @@
 .setup .radiofind {
   grid-template-columns: 6em 1fr;
 }
-/* the Call step: the call keeps a line for its complaint, so the switch under it never moves; the
-   switch's label is as wide as its words, its tick after it */
+/* the Call step: the call keeps exactly one line for its complaint, and the complaint stays on that
+   line in every language, so the switch under it never moves; the switch's label is as wide as its
+   words, its tick after it */
 .setup .setup-callfield {
-  grid-template-rows: auto minmax(1.3em, auto);
+  grid-template-rows: auto 1.4em;
+}
+.setup .setup-callfield .field-error {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.4em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .setup .field.setup-server {
   grid-template-columns: auto 1fr;

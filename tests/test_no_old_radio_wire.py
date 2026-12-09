@@ -134,9 +134,13 @@ def test_the_controller_has_no_name_of_its_own_for_radio_1_or_2(tmp_path: Path) 
 
 def finds(paths: list[Path], pattern: re.Pattern[str]) -> list[str]:
     """The lines of these files that the pattern finds, as `path:line`."""
+    # Without its word boundaries a pattern finds more, and finds it many times faster: a file it misses is skipped
+    loose = re.compile(pattern.pattern.replace(r"\b", ""))
     found = []
     for path in paths:
         text = path.read_text(encoding="utf-8", errors="replace")
+        if not loose.search(text):
+            continue
         found += [
             f"{path.relative_to(ROOT)}:{n}" for n, line in enumerate(text.splitlines(), 1) if pattern.search(line)
         ]

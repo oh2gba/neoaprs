@@ -319,6 +319,14 @@ describe("the Satellite look", () => {
     }
   });
 
+  it("puts the world map's names over the pictures too, where they reach past the detailed map", () => {
+    const all = ids(style());
+    const at = all.indexOf("imagery");
+    expect(all.indexOf("world-place-city")).toBeGreaterThan(at);
+    expect(all.indexOf("world-earth")).toBeLessThan(at);
+    expect(all.indexOf("world-place-city")).toBeLessThan(all.indexOf("place-city"));
+  });
+
   it("draws the names light on a dark halo", () => {
     const city = layers(style()).find((l) => l.id === "place-city");
     expect(city?.paint).toMatchObject({ "text-color": "#ffffff", "text-halo-color": "#000000" });
@@ -360,9 +368,28 @@ describe("every look under the page's layers", () => {
   });
 });
 
-describe("the credits of a look", () => {
-  it("are OpenStreetMap's for every look, EOX's first for Satellite", () => {
-    for (const look of LOOKS.filter((one) => one !== "satellite")) expect(creditsOf(look)).toEqual([ATTRIBUTION]);
-    expect(creditsOf("satellite")).toEqual([IMAGERY_ATTRIBUTION, ATTRIBUTION]);
+describe("the credits of a style", () => {
+  const IMAGERY = {
+    tiles: "http://host/imagery/{z}/{x}/{y}.jpg",
+    bounds: [22, 59, 26, 61] as [number, number, number, number],
+  };
+
+  it("are OpenStreetMap's once for every look, EOX's first for Satellite with its pictures", () => {
+    for (const look of LOOKS.filter((one) => one !== "satellite"))
+      expect(creditsOf(basemapStyle({ detail: ARCHIVE, world: WORLD, imagery: IMAGERY }, false, GLYPHS, look))).toEqual(
+        [ATTRIBUTION],
+      );
+    expect(
+      creditsOf(basemapStyle({ detail: ARCHIVE, world: WORLD, imagery: IMAGERY }, false, GLYPHS, "satellite")),
+    ).toEqual([IMAGERY_ATTRIBUTION, ATTRIBUTION]);
+  });
+
+  it("have no EOX in the Satellite look while no pictures are drawn, and none without a map", () => {
+    expect(creditsOf(basemapStyle({ detail: ARCHIVE, world: WORLD }, false, GLYPHS, "satellite"))).toEqual([
+      ATTRIBUTION,
+    ]);
+    expect(
+      creditsOf(basemapStyle({ detail: null, world: null, imagery: IMAGERY }, false, GLYPHS, "satellite")),
+    ).toEqual([]);
   });
 });

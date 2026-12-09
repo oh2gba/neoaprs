@@ -21,7 +21,7 @@ from neoaprs.packet import GATEABLE, Packet
 from neoaprs.radiodriver import RunOverrides
 from neoaprs.radiospec import RadioHeard, RadioSpec, in_force_choice, in_force_set, senders, transmits, unheard_radio
 from neoaprs.radiotypes import BY_KEY, type_of
-from neoaprs.source import Source
+from neoaprs.source import Backoff, Source
 from neoaprs.serialprobe import named_ports
 from neoaprs.serialholders import port_key
 from neoaprs.tncdriver import PROFILES, line_settings
@@ -485,6 +485,9 @@ async def test_the_search_of_a_radio_whose_own_port_is_gone_never_opens_the_port
     await e.start(connected=False)
     text = await e.ctl.add_radio(TNC_TEXT.key)
     assert text is not None
+    # (the monitor tries its port every 2 s, not after 5, 10 and 20: the port still waits unheld for
+    # over a second, many turns of radio 1's search)
+    e.ctl.radios.get(text).line.backoff = Backoff([2.0])  # type: ignore[union-attr]
     # In the pattern: the search would listen to it
     monitor = e.ports / "probe_monitor"
     await e.ctl.save_radio_settings(text, {"port": str(monitor)})

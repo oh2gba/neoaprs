@@ -10,7 +10,7 @@ import pytest
 from neoaprs.clock import utc
 from neoaprs.services.satellites import ENV_URL
 from tests.support.clock import FixedClock
-from tests.support.env import Env
+from tests.support.env import Env, until
 from tests.support.fakelayers import SATELLITES_PATH, layers_server, satellites_file
 
 DURING_PASS = utc(2026, 11, 28, 12, 5, 0)  # the ISS is up over Helsinki: 12:03:44 to 12:13:06
@@ -67,9 +67,10 @@ async def test_with_the_layer_off_nothing_is_asked_or_sent_and_switching_it_off_
     await tab.send({"cmd": "satellite_look", "on": True, "cards": []})
     await tab.until(lambda: len(told(tab.messages)) >= 1, 10.0)
     await tab.send({"cmd": "satellite_look", "on": False, "cards": []})
-    await tab.until(lambda: e.ctl.satellites.view is None and not e.server.api.topics.satellites.pages(), 10.0)
-    sent = len(told(tab.messages))
     assert e.server is not None
+    # (the daemon's own state: looked at every few milliseconds, not only when a message comes)
+    await until(lambda: e.ctl.satellites.view is None and not e.server.api.topics.satellites.pages())
+    sent = len(told(tab.messages))
     await tab.quiet(0.5)
     assert len(told(tab.messages)) == sent and server.paths() == [SATELLITES_PATH]
     await e.stop()

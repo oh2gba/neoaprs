@@ -7,8 +7,6 @@ from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 
-import pytest
-
 from neoaprs import ax25
 from neoaprs.services.igate import SENT_KEPT
 from neoaprs.tncmode import packet_of
@@ -84,13 +82,13 @@ async def test_nothing_of_the_login_or_the_server_or_a_packet_not_gated_is_ever_
     assert sum(s.radio == 2 for s in w.igate.sent) == 1
 
 
-@pytest.mark.slow("the link logs in again after its session was dropped")
 async def test_a_line_queued_but_never_written_to_the_server_is_not_in_the_ring() -> None:
     server = await fake_aprsis()
     w = await quiet(server)
     heard_on(w, 1, "OH2AAA-1", b"!6010.00N/02456.00E>lost")
     w.igate._link._drop_session()  # the connection went before the line was written
     heard_on(w, 1, "OH2BBB-2", b"!6011.00N/02457.00E>after")
+    server.hang_up()  # (the link learns it at once, not after its seconds of silence)
     await until(lambda: w.igate.state == "connected" and w.igate._link.verified)
     heard_on(w, 1, "OH2CCC-3", b"!6012.00N/02458.00E>written")
     await until(lambda: any(line.endswith(">written") for line in server.packets))

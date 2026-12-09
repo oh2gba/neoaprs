@@ -9,6 +9,7 @@ import os
 from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -50,6 +51,14 @@ class Fetch:
         if self.gate is not None:
             await self.gate.wait()
         return self.answer
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
 
 
 def made(
@@ -104,17 +113,21 @@ async def test_nothing_is_fetched_with_the_services_switched_off_and_the_kept_ti
 async def test_without_an_answer_the_tile_is_empty_and_the_log_says_why_once(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    pictures, fetch = made(tmp_path)
+    clock = Clock()
+    pictures, fetch = made(tmp_path, clock=clock)
     fetch.answer = None
     with caplog.at_level(logging.INFO, "neoaprs.map"):
         assert await pictures.tile(*tile_at(60.17, 24.94, 13)) is None
+        clock.now += imagery_module.DOWN_SEC
         assert await pictures.tile(*tile_at(60.17, 24.94, 12)) is None
+        clock.now += imagery_module.DOWN_SEC
         fetch.answer = FeedAnswer(503, b"busy")
         assert await pictures.tile(*tile_at(60.17, 24.94, 11)) is None
     said = [r.getMessage() for r in caplog.records if r.levelno >= logging.INFO]
     assert said == ["a satellite picture could not be fetched from EOX (no answer): the map shows those kept"]
     assert not (tmp_path / "imagery").exists() or not any((tmp_path / "imagery").rglob("*.jpg"))
     fetch.answer = FeedAnswer(200, JPEG)
+    clock.now += imagery_module.BUSY_SEC
     with caplog.at_level(logging.INFO, "neoaprs.map"):
         assert await pictures.tile(*tile_at(60.17, 24.94, 13)) == JPEG
     assert caplog.records[-1].getMessage() == "the satellite pictures are fetched again"
@@ -206,3 +219,87 @@ async def test_the_page_gets_a_tile_behind_its_login_and_an_empty_answer_for_one
         assert (await e.fetch("/imagery/a/1/1.jpg")).code != 200
     finally:
         await e.stop()
+
+
+async def test_a_busy_answer_stops_every_question_until_its_retry_after(tmp_path: Path) -> None:
+    clock = Clock()
+    pictures, fetch = made(tmp_path, clock=clock)
+    fetch.answer = FeedAnswer(429, b"", 120.0)
+    assert await pictures.tile(*tile_at(60.17, 24.94, 13)) is None
+    fetch.answer = FeedAnswer(200, JPEG)
+    clock.now += 119
+    assert await pictures.tile(*tile_at(60.17, 24.94, 12)) is None
+    assert len(fetch.urls) == 1
+    clock.now += 1
+    assert await pictures.tile(*tile_at(60.17, 24.94, 12)) == JPEG
+    fetch.answer = FeedAnswer(503, b"")
+    assert await pictures.tile(*tile_at(60.17, 24.94, 11)) is None
+    clock.now += imagery_module.BUSY_SEC - 1
+    assert await pictures.tile(*tile_at(60.17, 24.94, 11)) is None
+    assert len(fetch.urls) == 3
+
+
+async def test_a_tile_the_page_no_longer_waits_for_is_not_asked_when_its_turn_comes(tmp_path: Path) -> None:
+    pictures, fetch = made(tmp_path)
+    await pictures._load()
+    fetch.gate = asyncio.Event()
+    z, x, y = tile_at(60.17, 24.94, 13)
+    first = [asyncio.ensure_future(pictures.tile(z, x + i, y)) for i in range(imagery_module.FETCHES_AT_ONCE)]
+    gone = asyncio.ensure_future(pictures.tile(z, x + 10, y, wanted=lambda: False))
+    shared = [asyncio.ensure_future(pictures.tile(z, x + 11, y, wanted=w)) for w in (lambda: False, lambda: True)]
+    for _ in range(3):
+        await asyncio.sleep(0)
+    fetch.gate.set()
+    assert await asyncio.gather(*first) == [JPEG] * imagery_module.FETCHES_AT_ONCE
+    assert await gone is None and await asyncio.gather(*shared) == [JPEG, JPEG]
+    assert EOX_URL.format(z=z, x=x + 10, y=y) not in fetch.urls
+    assert len(fetch.urls) == imagery_module.FETCHES_AT_ONCE + 1
+
+
+async def test_a_tile_made_room_for_while_it_was_read_is_still_shown(tmp_path: Path) -> None:
+    pictures, _ = made(tmp_path)
+    here = tile_at(60.17, 24.94, 13)
+    assert await pictures.tile(*here) == JPEG
+    kept = await pictures._load()
+    real = pictures._touched
+
+    def evicted(path: Path) -> bytes:
+        kept.pop(here, None)
+        return real(path)
+
+    pictures._touched = evicted  # type: ignore[method-assign]
+    assert await pictures.tile(*here) == JPEG
+
+    def unreadable(path: Path) -> bytes:
+        kept.pop(here, None)
+        raise OSError("gone")
+
+    kept[here] = len(JPEG)
+    pictures._touched = unreadable  # type: ignore[method-assign]
+    assert await pictures.tile(*here) == JPEG  # (fetched again)
+
+
+async def test_a_full_disk_warns_once_and_leaves_no_part_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pictures, _ = made(tmp_path)
+    real = Path.replace
+
+    def full(self: Path, target: Path) -> Path:
+        if self.suffix == ".part":
+            raise OSError(28, "No space left on device")
+        return real(self, target)
+
+    monkeypatch.setattr(Path, "replace", full)
+    z, x, y = tile_at(60.17, 24.94, 13)
+    with caplog.at_level(logging.INFO, "neoaprs.map"):
+        for i in range(3):
+            assert await pictures.tile(z, x + i, y) == JPEG
+    warned = [r for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warned) == 1
+    assert list((tmp_path / "imagery").rglob("*.part")) == [] and pictures.kept_bytes == 0
+
+
+def test_the_page_of_what_leaves_the_computer_names_the_host_the_pictures_come_from() -> None:
+    page = (Path(__file__).resolve().parent.parent / "docs" / "manual" / "privacy.md").read_text(encoding="utf-8")
+    assert f"EOX ({urlsplit(EOX_URL).hostname})" in page

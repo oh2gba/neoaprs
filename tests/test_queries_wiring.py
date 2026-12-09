@@ -12,6 +12,7 @@ import pytest
 
 from neoaprs.clock import utc
 from neoaprs.bulletin import BulletinRecord
+from neoaprs.policy import ACK_SETTLE_MAX_SEC
 from neoaprs.radiotype import FM_ID
 from tests.support.air import message_info, on_air, said
 from tests.support.env import Env, idle_for, quick_start, until
@@ -286,12 +287,13 @@ async def test_a_message_to_qru_is_answered_not_acked_and_not_kept_while_we_serv
     e.now.advance(60)  # type: ignore[attr-defined]
     e.feed(on_air("OH2RDG", message_info("QRU", "INFO", "6"), path="OH2RCH-2*"))
     await heard(e, 2)
-    frames = await said(e, 2)
+    frames = await said(e, 1)
     assert [f.tnc2() for f in frames] == ["OH2GBA>APZNEO,OH2RCH-2,RFONLY::OH2RDG   :de OH2GBA:FOOD(1) Max 5@50km"], (
-        "no ack, and RFONLY"
+        "no ack before the answer, and RFONLY"
     )
+    e.now.advance(ACK_SETTLE_MAX_SEC)  # type: ignore[attr-defined]
     await idle_for(0.1)
     assert len(e.ctl.messaging.records()) == 1 and await said(e, 1, 0.3) == [], (
-        "the object is on request: it is never beaconed"
+        "no ack after it either; the object is on request: it is never beaconed"
     )
     await e.stop()

@@ -226,6 +226,7 @@ export function fakeDaemon(over: Given = {}): FakeDaemon {
     home: part(over.home, null),
     fallbackPath: part(over.fallbackPath, ""),
     stations: part(over.stations, new Map<string, StationRow>()),
+    stationsTold: part(over.stationsTold, 0),
     callRoutes: part(over.callRoutes, new Map<string, CallRoute>()),
     aging: part(over.aging, { defaultMin: DEFAULT_TIMEOUT_MIN }),
     heardPaths: part(over.heardPaths, new Map<string, string | null>()),

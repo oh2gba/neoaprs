@@ -1,5 +1,5 @@
 // Fireworks on the map (lib/layers/fireworks.ts): a burst where a station in view has just been
-// heard, with the tick of the Layers box; none at load, in the replay, outside the view, with the
+// heard, with the tick of the Layers box; none at load or when the stations are told whole again, in the replay, outside the view, with the
 // tick off or where less motion is asked for; at most FIREWORKS_MAX at once.
 import "@/test/mockmap";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
@@ -8,6 +8,7 @@ import { forgetLayerTicks } from "@/composables/useMapLayers";
 import { FIREWORKS_MAX, FIREWORKS_MS } from "@/lib/layers/fireworks";
 import { cssRule, mediaRule } from "@/test/css";
 import { FakeMap, FakeMarker, resetFakes } from "@/test/fakemap";
+import { tell, type FakeDaemon } from "@/test/context";
 import { mountStationMap } from "@/test/stationmap";
 import { NOW, station, table } from "@/test/fixtures";
 import type { StationRow } from "@/protocol/protocol";
@@ -19,6 +20,7 @@ const many = (packets: number, count = 3): StationRow[] =>
 const bursts = () => FakeMarker.live().filter((m) => m.element.classList.contains("firework"));
 
 let wrapper: VueWrapper | null = null;
+let daemon: FakeDaemon | null = null;
 
 async function mounted(rows: StationRow[], extra: Record<string, unknown> = {}) {
   const made = mountStationMap({
@@ -32,6 +34,7 @@ async function mounted(rows: StationRow[], extra: Record<string, unknown> = {}) 
     ...extra,
   });
   wrapper = made.wrapper;
+  daemon = made.daemon;
   await flushPromises();
   FakeMap.last().fire("style.load");
   return made.wrapper;
@@ -71,6 +74,24 @@ describe("fireworks on the map", () => {
     await mounted([station("OH2RDG", { ...IN_VIEW })]);
     await heard([station("OH2RDG", { ...IN_VIEW }), station("OH2NEW", { lat: 60.3, lon: 24.6, packets: 1 })]);
     expect(bursts().map((m) => m.lngLat)).toEqual([[24.6, 60.3]]);
+  });
+
+  it("make none when the stations are told whole again (a reconnect), and burst for the next packet", async () => {
+    await mounted(many(3));
+    await tell(daemon!, { stations: table(...many(7)), stationsTold: 1 });
+    await flushPromises();
+    expect(bursts()).toEqual([]);
+    await heard([station("OH0AB", { lat: 60.1, lon: 24.5, packets: 8 }), ...many(7).slice(1)]);
+    expect(bursts().map((m) => m.lngLat)).toEqual([[24.5, 60.1]]);
+  });
+
+  it("make none for the first whole telling after an empty start, and burst for the first station heard after it", async () => {
+    await mounted([]);
+    await tell(daemon!, { stations: table(...many(3)), stationsTold: 1 });
+    await flushPromises();
+    expect(bursts()).toEqual([]);
+    await heard([...many(3), station("OH2NEW", { ...IN_VIEW, packets: 1 })]);
+    expect(bursts().map((m) => m.lngLat)).toEqual([[IN_VIEW.lon, IN_VIEW.lat]]);
   });
 
   it("make none with the tick off, the default", async () => {

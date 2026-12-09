@@ -1,7 +1,9 @@
 # The chats of Neo (private/neo.php writes them whole): plain files, read with their ETag, never cached unasked.
 # A chat with a key (the mark <hash>.keyed beside it) is read through neo/read.php only, never as a plain file,
 # and the marks themselves are never served. Without mod_rewrite no chat is served at all. The probes (probe.json
-# keyed, probe-open.json not) are what scripts/site-check asks after a deploy.
+# keyed, probe-open.json not; the keyed one also without its extension) are what scripts/site-check asks after a
+# deploy. No content negotiation: `probe` must not be served as probe.json past the rule.
+Options -MultiViews
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteOptions Inherit

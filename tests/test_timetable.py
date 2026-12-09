@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from neoaprs import rigcontrol
 from neoaprs.clock import utc
 from neoaprs.coded import CodedError
 from neoaprs.config import DEFAULTS, Config
@@ -326,6 +327,8 @@ async def test_the_stored_settings_of_0_42_2_start_with_no_timetable_and_nothing
 async def test_a_daemon_follows_a_timetable_a_hand_pick_unticks_it_and_ticking_it_follows_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # (each set is confirmed by a reading a tenth of a second after it, not a whole second)
+    monkeypatch.setattr(rigcontrol, "CONFIRM_SEC", 0.1)
     e, page = await started(tmp_path)
     id = await added(page, "dummy-hf")
     values = lambda: page.topics["config"]["radio_values"]  # noqa: E731

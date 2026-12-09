@@ -6,7 +6,8 @@ every SLOW_SEC for good, also at the start and when the page opens the conversat
 that has a chat reads: the key is made, and kept in the database, with the first line said or when the update check
 says that a chat waits here (`told`), so the project can still write first; a key the database did not take is never
 used, and a line then goes without one. A chat the server keeps for another key (a data folder restored from an older
-backup) is the state `key`: nothing more is read or said until the next start. A line the operator says goes with the
+backup) is the state `key`: nothing more is read or said in this run, and the next start finds it again until
+the operator writes to the project. A line the operator says goes with the
 installation id, the key, the version, the page's language, the logs and the support bundle (`report`, given by the
 web server); one the server could not take yet (no connection, the id too new on the server) stays here as sent and
 is posted again, after RETRY_SEC and then twice as long each time; the support file goes once. A run that sends no
@@ -88,6 +89,7 @@ class NeoChat:
         self._memory = memory
         self._key_value: str | None = None
         self._making_key = asyncio.Lock()
+        self._polling = asyncio.Lock()
         self._registration = registration
         self._fetch, self._send = fetch, send
         self._environ, self._monotonic, self._draw, self._now = environ, monotonic, draw, now
@@ -203,7 +205,12 @@ class NeoChat:
 
     # ---- reading
     async def poll(self) -> None:
-        """Read the chat once, if there is one; 304 (unchanged) changes nothing, 404 is a chat with no line yet."""
+        """Read the chat once, if there is one; 304 (unchanged) changes nothing, 404 is a chat with no line yet. One
+        read at a time, so an older answer never follows a newer one."""
+        async with self._polling:
+            await self._poll()
+
+    async def _poll(self) -> None:
         ident = await self._id()
         had = self._has_id
         self._has_id = ident is not None
@@ -254,11 +261,9 @@ class NeoChat:
             self.changed.emit()
 
     def _other_key(self) -> None:
-        """The server keeps the chat for another key: once in the log, then nothing more until the next start."""
+        """The server keeps the chat for another key: once in the log, then nothing more in this run."""
         if not self._lost:
-            log.warning(
-                "Neo's server keeps this installation's chat for another key; it is not read again until a restart"
-            )
+            log.warning("Neo's server keeps this installation's chat for another key; it is not read again in this run")
             self._lost = True
             for waiting in self._pending:
                 waiting.stuck = True

@@ -219,7 +219,7 @@ The conversation starts with a line from NeoAPRS and a few examples of what to a
 
 With each line goes, without asking: the line itself, the logs and the radio traffic of the last hours (the packets heard and sent, and the file that **Download logs** makes, [support.md](support.md#saving-the-file)), the installation's number, the language of the page, the version of NeoAPRS and the kind of system.
 
-Your home folder and the names of your account and your computer are taken out of the logs first. Your message and the logs go to the project's server and are analysed by AI, and Neo says so when you ask it what it can see. The server keeps the logs and the file of a line for 7 days, and the conversation for 180 days after its last line.
+Your home folder and the names of your account and your computer are taken out of the logs first. Your line and the logs go to the project's server, which passes your line, the newest ten lines of the conversation and part of the logs on to an outside AI service that writes the answer; Neo says so when you ask it what it can see. The server keeps the logs and the file of a line for 7 days, and the conversation for 180 days after its last line. The project keeps each line with its answer in its own list and as a mail in its mailbox, with no end date ([What leaves your computer](privacy.md)).
 
 NeoAPRS reads the conversation with a key it makes with your first line. An installation that never wrote to Neo reads it only when the update check says the project wrote to it first.
 

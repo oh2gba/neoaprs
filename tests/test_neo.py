@@ -500,6 +500,38 @@ async def test_a_retry_while_the_first_post_is_on_its_way_posts_the_line_once() 
     assert len(server.posted) == 1 and me.service.pending() == []
 
 
+async def test_two_reads_at_once_never_step_the_chat_back_and_a_reply_is_told_once() -> None:
+    server = Server()
+    server.chat = {"v": 1, "lines": [user(1, state="done"), neo(2, "Old.")]}
+    me = Neo(server, memory=Kept({NEO_KEY: KEY}))
+    await me.service.start()
+    await me.service.poll()
+    gate = asyncio.Event()
+    reads = server.fetch
+
+    held: list[bool] = []
+
+    async def slow(*args: Any) -> Fresh | None:
+        answer = await reads(*args)  # (the server's chat as it was when asked)
+        if not held:  # (only the first answer is slow on its way)
+            held.append(True)
+            await gate.wait()
+        return answer
+
+    me.service._fetch = slow
+    server.chat = {"v": 1, "lines": [user(1, state="done"), neo(2, "Old."), user(3)]}
+    first = asyncio.ensure_future(me.service.poll())
+    await asyncio.sleep(0)
+    server.chat = {"v": 1, "lines": [user(1, state="done"), neo(2, "Old."), user(3, state="done"), neo(4, "New.")]}
+    second = asyncio.ensure_future(me.service.poll())
+    for _ in range(3):
+        await asyncio.sleep(0)
+    gate.set()
+    await asyncio.gather(first, second)
+    await me.service.poll()
+    assert [row[2] for row in me.rows()][-1] == "New." and me.fresh == [["New."]]
+
+
 async def test_a_line_the_server_keeps_refusing_for_later_is_posted_less_and_less_often_with_the_support_file_once() -> (
     None
 ):

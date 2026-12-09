@@ -34,7 +34,7 @@ neo_headers();
 
 const MAX_SAY_BODY     = MAX_BUNDLE + MAX_LOGS + 64 * 1024;
 const COARSE_PER_ADDRESS = 30;    // requests a minute from one address, known id or not
-const COARSE_IN_ALL      = 1200;  // requests a minute from everyone
+const COARSE_IN_ALL      = 6000;  // requests a minute from everyone
 const RATE_PER_ADDRESS = 10;   // lines a minute from one address
 const RATE_IN_ALL      = 120;  // lines a minute from everyone
 const HOUR_PER_ADDRESS = 30;   // lines an hour from one address

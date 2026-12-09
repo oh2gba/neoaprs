@@ -143,4 +143,28 @@ describe("the map's look", () => {
     expect(sources()).not.toHaveProperty("imagery");
     expect(credits()).toEqual([ATTRIBUTION]);
   });
+
+  it("credits EOX only while pictures are drawn: not in the Satellite look before the map's box is known", async () => {
+    const { daemon } = await mounted();
+    const credits = () => [...document.querySelectorAll(".attrib-map")].map((line) => line.textContent);
+    document.querySelector<HTMLButtonElement>(".attrib-toggle")?.click();
+    await click('[data-look="satellite"]');
+    expect(credits()).toEqual([ATTRIBUTION]);
+    await tell(daemon, { map: mapState({ box: [22, 59, 26, 61] }) });
+    expect(credits()).toEqual([IMAGERY_ATTRIBUTION, ATTRIBUTION]);
+  });
+
+  it("sets the style again once for each change of what it is made of, and not for a box it does not draw", async () => {
+    const { daemon } = await mounted();
+    const styles = () => FakeMap.last().styles.length;
+    const before = styles();
+    await tell(daemon, { map: mapState({ box: [22, 59, 26, 61] }) });
+    expect(styles()).toBe(before);
+    await tell(daemon, { dark: true });
+    expect(styles()).toBe(before + 1);
+    await click('[data-look="satellite"]');
+    expect(styles()).toBe(before + 2);
+    await tell(daemon, { map: mapState({ box: [21, 58, 27, 62] }) });
+    expect(styles()).toBe(before + 3);
+  });
 });

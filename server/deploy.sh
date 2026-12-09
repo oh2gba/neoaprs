@@ -22,7 +22,8 @@
 #                             api/v1/satellites.php with its list private/satellites-list.json, the
 #                             Masterclass remarks' endpoint api/v1/deckfeedback.php, and Neo: neo/say.php,
 #                             neo/tick.php, neo/read.php with their .user.ini, neo/c/.htaccess and its probes,
-#                             private/neo.php, private/reply.php) to neo.oh2gba.eu
+#                             private/neo.php, private/reply.php) to neo.oh2gba.eu; at the end
+#                             scripts/site-check asks the live site, and a finding fails the deploy loudly
 #   server/deploy.sh --list   # show what would be uploaded, don't touch the network
 #
 # Only these files, and of the folders only what git tracks (`git ls-files`): an untracked or
@@ -40,6 +41,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 SITE="$(cd "$ROOT/../site" && pwd)"
 PAGE=(version.php latest.php log/.htaccess)
+SITE_URL=https://neo.oh2gba.eu
 KEEP=private/keep  # Neo's key, pack and language files (server/neo/private/neo.php neo_private)
 RULES=(private/.htaccess "$KEEP/.htaccess")  # under server/neo: they close the keep, so they go up before it
 
@@ -160,4 +162,11 @@ echo "$n files in one session -> the site's folder"
 fcurl -sS --max-time 600 --ftp-create-dirs "${ARGS[@]}" >/dev/null
 manifest | awk -F'\t' 'NR <= 12 {printf "  -> %s\n", $2}'  # awk reads the whole list: `| head -12` would end awk by SIGPIPE and, under pipefail, the script with 141
 [ "$n" -le 12 ] || echo "  ... and $((n - 12)) more"
-echo "done. Try: curl 'https://neo.oh2gba.eu/version.php?v=0.1.0&os=linux'"
+if [ "$with_site" = 1 ]; then
+  # the uploaded site against what is committed, its private places and the probes of the keyed chats
+  if ! python3 "$ROOT/../scripts/site-check" "$SITE_URL"; then
+    echo "deploy.sh: FAILED: scripts/site-check found the live site wrong (above): a private place or a keyed chat may be open; put it right now" >&2
+    exit 1
+  fi
+fi
+echo "done. Try: curl '$SITE_URL/version.php?v=0.1.0&os=linux'"

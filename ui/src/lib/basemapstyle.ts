@@ -7,7 +7,8 @@
 // the file has that the others leave out (schema 4 of the Protomaps basemap): points of interest, house
 // numbers, runways and taxiways, aprons and ferries. The Satellite look lays the daemon's satellite
 // pictures (`imagery`, a raster source the daemon fills from EOX, to zoom 13 and only within the map's box)
-// over the map's fills and under its names; without them it is drawn as Standard.
+// over the map's fills and under its names; without them it is drawn as Standard. The credits shown are read
+// from the style's own sources (creditsOf), so they are always those of what is drawn.
 import { locale } from "@/i18n";
 import { EOX_CLOUDLESS_URL } from "@/lib/links";
 import {
@@ -47,9 +48,14 @@ export const IMAGERY_ATTRIBUTION = `EOxCloudless ${EOX_CLOUDLESS_URL} by EOX IT 
 /** Sentinel-2 has 10 m to the pixel: zoom 13. The engine draws a deeper zoom from these. */
 export const IMAGERY_MAX_ZOOM = 13;
 
-/** The credits of the base map in a look. */
-export const creditsOf = (look: LookName): string[] =>
-  look === SATELLITE ? [IMAGERY_ATTRIBUTION, ATTRIBUTION] : [ATTRIBUTION];
+/** The credits of what a style draws: its sources' own, the pictures' first, each once. */
+export function creditsOf(style: StyleSpecification): string[] {
+  const sources = Object.entries(style.sources).sort(
+    ([a], [b]) => Number(b === IMAGERY_SOURCE) - Number(a === IMAGERY_SOURCE),
+  );
+  const credits = sources.map(([, source]) => ("attribution" in source ? source.attribution : undefined));
+  return [...new Set(credits.filter((credit): credit is string => typeof credit === "string"))];
+}
 
 export const FONT_REGULAR = "NotoSans-Regular";
 export const FONT_MEDIUM = "NotoSans-Medium";
@@ -505,12 +511,14 @@ function lookLayers(p: Scheme): LayerSpecification[] {
   ];
 }
 
-/** The satellite pictures put in under the first name of the top block. */
+/**
+ * The satellite pictures over every fill and line and under every name: the world map's names go up
+ * with the detailed map's, so that they show where the pictures reach past the detailed map.
+ */
 function withImagery(stacked: LayerSpecification[]): LayerSpecification[] {
-  const names = firstTopName(stacked);
-  const at = names === undefined ? stacked.length : stacked.findIndex((layer) => layer.id === names);
   const pictures: LayerSpecification = { id: "imagery", type: "raster", source: IMAGERY_SOURCE };
-  return [...stacked.slice(0, at), pictures, ...stacked.slice(at)];
+  const names = stacked.filter((layer) => layer.type === "symbol");
+  return [...stacked.filter((layer) => layer.type !== "symbol"), pictures, ...names];
 }
 
 /** The style over the archives; `glyphs` is a template with {fontstack} and {range}. */

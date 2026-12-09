@@ -30,7 +30,7 @@ WHEN = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
     ],
 )
 def test_the_home_folder_is_a_tilde_in_the_shape_of_every_system(home: str, said: str, shown: str) -> None:
-    hidden = Personal(home, "kalle", "shack").sub(said)
+    hidden = Personal(home, "kalle", "virta").sub(said)
     assert shown in hidden and "kalle" not in hidden.lower()
 
 
@@ -42,13 +42,13 @@ def test_any_home_of_the_three_shapes_goes_also_one_that_is_not_this_accounts() 
 
 
 def test_the_accounts_name_in_a_path_and_the_computers_name_as_a_word_are_hidden() -> None:
-    names = Personal("/home/kalle", "kalle", "shack-pc.lan")
-    said = "/media/kalle/usb/x; Dec 09 shack-pc neoaprs[12]: page at http://shack-pc.lan:7303/ (shack-pcs stays)"
+    names = Personal("/home/kalle", "kalle", "kalle-pc.lan")
+    said = "/media/kalle/usb/x; Dec 09 kalle-pc neoaprs[12]: page at http://kalle-pc.lan:7303/ (kalle-pcs stays)"
     assert names.sub(said) == (
-        "/media/<user>/usb/x; Dec 09 <computer> neoaprs[12]: page at http://<computer>:7303/ (shack-pcs stays)"
+        "/media/<user>/usb/x; Dec 09 <computer> neoaprs[12]: page at http://<computer>:7303/ (kalle-pcs stays)"
     )
     assert names.sub("sudo usermod -aG dialout kalle") == "sudo usermod -aG dialout kalle", "a word only when asked"
-    assert names.sub("the radio Shack-PC") == "the radio <computer>", "in any case"
+    assert names.sub("the radio Kalle-PC") == "the radio <computer>", "in any case"
     assert names.sub("sudo usermod -aG dialout kalle", words=True) == "sudo usermod -aG dialout <user>"
 
 
@@ -59,6 +59,14 @@ def test_a_name_that_is_a_call_or_an_ordinary_word_stays() -> None:
     )
     plain = Personal("/", "root", "localhost")
     assert plain.sub("/root/x on localhost by root") == "/root/x on localhost by root"
+
+
+@pytest.mark.parametrize(
+    "host", ["oh2gba-10", "OH2GBA-PI", "igate", "digi", "digipeater", "gateway", "server", "shack", "tnc", "wx", "pi4"]
+)
+def test_a_host_named_as_a_call_with_an_ssid_or_a_ham_word_stays_in_the_packet_lines(host: str) -> None:
+    line = f"OH2GBA-10>APNEO,WIDE1-1:>{host} igate digi digipeater gateway server shack tnc wx pi4 beacon"
+    assert Personal("/home/kalle", "kalle", host).sub(line) == line
 
 
 def test_only_this_accounts_own_home_may_hold_a_space_and_a_full_stop_ends_a_home() -> None:
@@ -73,16 +81,16 @@ def test_an_ordinary_word_as_the_accounts_or_the_computers_name_and_a_longer_hos
     names = Personal("/home/neoaprs", "neoaprs", "aprs")
     said = 'File "/usr/lib/python3/site-packages/neoaprs/services/neo.py"; https://aprs.fi/ and aprs-is'
     assert names.sub(said, words=True) == said
-    host = Personal("/home/kalle", "kalle", "shack-pc")
-    assert host.sub("https://shack-pc.example.org/x and /srv/shack-pc/y") == (
-        "https://shack-pc.example.org/x and /srv/shack-pc/y"
+    host = Personal("/home/kalle", "kalle", "kalle-pc")
+    assert host.sub("https://kalle-pc.example.org/x and /srv/kalle-pc/y") == (
+        "https://kalle-pc.example.org/x and /srv/kalle-pc/y"
     )
-    assert host.sub("http://shack-pc:7303/ on SHACK-PC.") == "http://<computer>:7303/ on <computer>."
+    assert host.sub("http://kalle-pc:7303/ on KALLE-PC.") == "http://<computer>:7303/ on <computer>."
 
 
 def test_the_computers_short_and_long_names_are_both_hidden() -> None:
-    names = Personal("", "", ("SHACK", "shack.lan", "radio-room.example.org"))
-    assert names.sub("SHACK, shack.lan, radio-room and radio-room.example.org") == (
+    names = Personal("", "", ("VIRTA", "virta.lan", "radio-room.example.org"))
+    assert names.sub("VIRTA, virta.lan, radio-room and radio-room.example.org") == (
         "<computer>, <computer>, <computer> and <computer>"
     )
 
@@ -98,14 +106,14 @@ def test_a_home_as_an_address_writes_it_behind_a_share_and_the_accounts_name_in_
 
 
 def test_the_daemons_log_is_written_without_them(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(personal, "here", lambda: Personal("/home/kalle", "kalle", "shack-pc"))
+    monkeypatch.setattr(personal, "here", lambda: Personal("/home/kalle", "kalle", "kalle-pc"))
     handler = logging.FileHandler(tmp_path / "x.log", encoding="utf-8")
     handler.setFormatter(daemon._UtcFormatter("%(levelname)s  %(message)s"))
     record = logging.LogRecord(
         "neoaprs", logging.INFO, __file__, 1, "%s starting, data in %s", ("0.44", "/home/kalle/d"), None
     )
     try:
-        raise OSError("no /home/kalle/d/x on shack-pc")
+        raise OSError("no /home/kalle/d/x on kalle-pc")
     except OSError:
         failed = logging.LogRecord("neoaprs", logging.ERROR, __file__, 1, "failed", (), sys.exc_info())
     handler.emit(record)
@@ -113,15 +121,15 @@ def test_the_daemons_log_is_written_without_them(tmp_path: Path, monkeypatch: py
     handler.close()
     text = (tmp_path / "x.log").read_text(encoding="utf-8")
     assert "INFO  0.44 starting, data in ~/d" in text and "no ~/d/x on <computer>" in text
-    assert "kalle" not in text and "shack-pc" not in text
+    assert "kalle" not in text and "kalle-pc" not in text
 
 
 def test_every_member_of_the_bundle_is_written_without_them_also_an_old_log(tmp_path: Path) -> None:
-    names = Personal(r"C:\Users\Kalle", "Kalle", "SHACK")
+    names = Personal(r"C:\Users\Kalle", "Kalle", "VIRTA")
     members = [
         Member("summary.txt", "Data folder         C:\\Users\\Kalle\\AppData\\Local\\NeoAPRS\n"),
         Member("doctor.txt", "fix: sudo usermod -aG dialout Kalle\n"),
-        Member("state.json", '{"port": "C:\\\\Users\\\\Kalle\\\\x", "host": "SHACK"}\n'),
+        Member("state.json", '{"port": "C:\\\\Users\\\\Kalle\\\\x", "host": "VIRTA"}\n'),
         Member(
             "logs/neoaprs.log", "2026-11-01 10:00:00Z  INFO  NeoAPRS 0.43.0 starting, data in C:\\Users\\Kalle\\x\n"
         ),
@@ -139,8 +147,8 @@ def test_every_member_of_the_bundle_is_written_without_them_also_an_old_log(tmp_
 
 
 def test_a_long_run_of_slashes_or_names_takes_no_longer_than_its_length() -> None:
-    names = Personal(r"C:\Users\Kalle Virta", "kalle", "shack-pc")
-    for piece in ("\\", "/", "C:", "%2F", "\\\\h\\c$\\", "USER=", "shack-pc."):
+    names = Personal(r"C:\Users\Kalle Virta", "kalle", "kalle-pc")
+    for piece in ("\\", "/", "C:", "%2F", "\\\\h\\c$\\", "USER=", "kalle-pc."):
         began = time.perf_counter()
         names.sub(piece * 20_000, words=True)
         assert time.perf_counter() - began < 1.0, piece
