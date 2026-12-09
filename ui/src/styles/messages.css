@@ -59,12 +59,9 @@
   color: var(--muted);
   font-size: 12px;
 }
-/* Services opens above its heading (ConversationList), which so stays where it is; its own body is empty */
+/* Services opens above its heading (ConversationList), which so stays where it is */
 .convlist-servicesfold {
   flex: none;
-}
-.convlist-servicesfold > .disclosure-body {
-  display: none;
 }
 /* the select as wide as its longest entry, whichever is chosen; Write goes under it where the
    column is narrower */

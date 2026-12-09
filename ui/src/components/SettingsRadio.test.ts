@@ -116,13 +116,13 @@ describe("the Radio group of the Settings tab", () => {
     expect(group.find(".group-body").element.firstElementChild).toBe(fm(group).element);
   });
 
-  it("has an (i) on each Enable, with the picture of the two radios", async () => {
+  it("has no (i) on any radio's Enable or Radio type", () => {
     const { group } = make({}, BOTH);
-    for (const box of [fm(group), hf(group)]) {
-      expect(box.find(".field .info-toggle").exists()).toBe(true);
-      await box.find(".field .info-toggle").trigger("click");
-      expect(box.find(".info-text svg").attributes("data-picture")).toBe("tworadios");
-    }
+    for (const id of [1, 2])
+      for (const part of ["enabled", "type"]) {
+        const row = group.find(`#set-radio-${id}-${part}`).element.closest(".field");
+        expect(row?.querySelector(".info-toggle"), `${id} ${part}`).toBeNull();
+      }
   });
 
   it("is, while the Mercury radio is not ticked, the Packet radio as it was and the Mercury box as its Enable row and its Name alone, and the Enable of the only radio is greyed with a title that says why", () => {
@@ -143,10 +143,6 @@ describe("the Radio group of the Settings tab", () => {
     expect(fm(group).find<HTMLInputElement>("#set-radio-1-enabled").element.disabled).toBe(true);
     expect(fm(group).find("#set-radio-1-enabled").element.closest(".field")?.getAttribute("title")).toBe(ONLY);
     expect(fm(group).find("#set-radio-1-enabled").element.closest(".field")?.classList.contains("disabled")).toBe(true);
-    // the (i) still opens
-    expect(
-      fm(group).find("#set-radio-1-enabled").element.closest(".field")?.querySelector(".info-toggle"),
-    ).not.toBeNull();
   });
 
   it("is, while only the Mercury radio is ticked, the Packet box as its Enable row and its Name alone and the Mercury Enable greyed", () => {
@@ -503,7 +499,7 @@ describe("the Mercury radio's type, Tune and the keying test", () => {
   const keyTest = (group: ReturnType<typeof make>["group"]) =>
     hf(group).find<HTMLButtonElement>("#set-radio-2-keying-test");
 
-  it("has the Radio type as the first field of the Mercury box after its Enable and Name, the Mercury modem first and the Dummy Mercury radio last, with the dummy picture on its (i)", async () => {
+  it("has the Radio type as the first field of the Mercury box after its Enable and Name, the Mercury modem first and the Dummy Mercury radio last, with no (i)", () => {
     const { group } = make({}, running());
     const type = hf(group).find<HTMLSelectElement>("#set-radio-2-type");
     expect(
@@ -517,9 +513,7 @@ describe("the Mercury radio's type, Tune and the keying test", () => {
     expect(type.element.value).toBe("mercury");
     const field = type.element.closest(".field");
     expect(field?.querySelector("label")?.textContent).toBe("Radio type");
-    hf(group).find("#set-radio-2-type").element.closest(".field")!.querySelector<HTMLElement>(".info-toggle")!.click();
-    await flush();
-    expect(field?.querySelector(".info-text svg")?.getAttribute("data-picture")).toBe("dummy");
+    expect(field?.querySelector(".info-toggle")).toBeNull();
   });
 
   it("has Tune in an action row of its own under the fields, as big as Find my radio, and Test beside the Keying field; a press asks the daemon for this radio", async () => {

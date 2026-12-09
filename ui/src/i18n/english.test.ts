@@ -1,7 +1,7 @@
 // No English left inside a text of the eight other languages: a run of two English words (or a name with an English word, as "RX only") in a translated text fails with its id and the words.
 // A word counts as English when the English catalogue has it, it is not a name the languages share, and the language does not use it itself: a word of the language's texts that stands where the English text
 // of the same id does not have it, in two texts or more, is the language's own (Dutch "is", French "messages"); the few the count does not see are listed by hand. Japanese has no such words.
-// Beside it, the two places where an English word was left because it is a value the page shows: the Packets info line says the Dir column's own words, and the symbol search's examples find a symbol.
+// Beside it, the place where an English word was left because it is a value the page shows: the symbol search's examples find a symbol.
 import { describe, expect, it } from "vitest";
 import { en } from "@/i18n/en";
 import { LOCALES, SOURCE } from "@/i18n/locales";
@@ -55,10 +55,6 @@ const ALLOWED: Record<string, Record<string, string>> = {
   },
   it: {
     "help.update.container.compose": "Italian says file, and compose is the name of Docker's tool",
-  },
-  ja: {
-    "settings.comment.tip2":
-      "an example of a comment, which has to be printable ASCII: a Japanese operator writes it in English",
   },
 };
 
@@ -173,15 +169,6 @@ for (const locale of LOCALES.filter((l) => l.code !== SOURCE)) {
       expect(
         english,
         "an English word left as a text: translate it, or add the word to SAME_WORD if the language says it so",
-      ).toEqual([]);
-    });
-
-    it("name the Dir column's values in the Packets info line by the column's own words", () => {
-      const line = all(messages["packets.about1"]).join(" ");
-      expect(
-        [all(messages["packets.dir.in"])[0] ?? "", all(messages["packets.dir.out"])[0] ?? ""].filter(
-          (word) => !line.includes(word),
-        ),
       ).toEqual([]);
     });
 

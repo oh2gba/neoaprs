@@ -123,23 +123,17 @@ function field(spec: FieldSpec): FieldInfo {
 
 const GAIN = LIMITS.range["beacon/antenna_gain_db"];
 
-/**
- * The Radio type field of every box, of either kind: one (i) for the one list of types (plan
- * section 6).
- */
+/** The Radio type field of every box, of either kind. */
 const RADIO_TYPE: FieldSpec = {
   label: "settings.profile.label",
   kind: "choice",
-  tipLabel: "settings.profile.tip_label",
-  tip: ["settings.profile.tip1", "settings.profile.tip2"],
-  picture: "dummy",
 };
 
 const SPECS: Record<string, FieldSpec> = {
   "station/call": {
     label: "settings.call.label",
     kind: "call",
-    tip: ["settings.call.tip1", "settings.call.tip2"],
+    tip: ["settings.call.tip2"],
     picture: "ssid",
   },
   "station/lat": { label: "settings.lat.label", unit: "°" },
@@ -148,13 +142,13 @@ const SPECS: Record<string, FieldSpec> = {
   "station/symbol_code": { name: "settings.symbol.label", label: "settings.symbol_code.label" },
   "station/comment": {
     label: "settings.comment.label",
-    tip: [["settings.comment.tip1", { max: LIMITS.comment.max }], "settings.comment.tip2"],
+    tip: [["settings.comment.tip1", { max: LIMITS.comment.max }]],
   },
   "station/status": {
     name: "settings.station_status.name",
     label: "settings.station_status.label",
     empty: plain("145.500MHz QRV"),
-    tip: ["settings.station_status.tip1", ["settings.station_status.tip2", { max: LIMITS.status.max }]],
+    tip: ["settings.station_status.tip1"],
   },
   "beacon/power_w": {
     label: "settings.power.label",
@@ -182,24 +176,16 @@ const SPECS: Record<string, FieldSpec> = {
     name: "settings.fm_enabled.name",
     label: "settings.enable.label",
     kind: "bool",
-    tipLabel: "settings.fm_enabled.tip_label",
-    tip: ["settings.fm_enabled.tip1", "settings.fm_enabled.tip2"],
-    picture: "tworadios",
   },
   "hf/enabled": {
     name: "settings.hf_enabled.name",
     label: "settings.enable.label",
     kind: "bool",
-    tipLabel: "settings.hf_enabled.tip_label",
-    tip: ["settings.hf_enabled.tip1", "settings.hf_enabled.tip2"],
-    picture: "tworadios",
   },
   "lora/enabled": {
     name: "settings.group.lora_radio",
     label: "settings.enable.label",
     kind: "bool",
-    tipLabel: "settings.lora_enabled.tip_label",
-    tip: ["settings.lora_enabled.tip1", "settings.fm_enabled.tip2"],
   },
   "tnc/profile": {
     ...RADIO_TYPE,
@@ -346,8 +332,6 @@ const SPECS: Record<string, FieldSpec> = {
     label: "settings.status_source.label",
     kind: "choice",
     choices: () => STATUS_CHOICES,
-    tip: ["settings.status_source.tip1"],
-    picture: "status",
   },
   "status/interval_min": {
     name: "settings.status_interval.name",
@@ -355,12 +339,11 @@ const SPECS: Record<string, FieldSpec> = {
     kind: "choice",
     choices: statusIntervalChoices,
     other: every,
-    tip: ["settings.status_interval.tip1"],
   },
   "status/template": {
     name: "settings.status_template.name",
     label: "settings.status_template.label",
-    tip: [["settings.status_template.tip1", { max: LIMITS.status.max }], "settings.status_template.tip2"],
+    tip: [["settings.status_template.tip1", { max: LIMITS.status.max }]],
   },
   "beacon/interval_min": {
     name: "settings.beacon_interval.name",
@@ -368,28 +351,26 @@ const SPECS: Record<string, FieldSpec> = {
     kind: "choice",
     choices: beaconChoices,
     other: every,
-    tip: [["settings.beacon_interval.tip1", { min: LIMITS.interval.beaconMinMin }], "settings.beacon_interval.tip2"],
+    tip: ["settings.beacon_interval.tip2"],
     picture: "beaconoff",
   },
   "beacon/path": {
     name: "settings.path.name",
     label: "settings.path.label",
-    tip: ["settings.path.tip1", "settings.path.tip2", "settings.path.tip3"],
-    picture: "path",
   },
   "gps/source": {
     name: "settings.position.name",
     label: "settings.position.label",
     kind: "choice",
     choices: positionChoices,
-    tip: ["settings.position.tip1", "settings.position.tip2"],
+    tip: ["settings.position.tip1"],
     picture: "position",
   },
   "gps/host": { label: "settings.gps_host.label", tip: ["settings.gps_host.tip1"] },
   "gps/device": {
     label: "settings.gps_device.label",
     empty: plain("/dev/ttyUSB1"),
-    tip: ["settings.gps_device.tip1", "settings.gps_device.tip2"],
+    tip: ["settings.gps_device.tip1"],
   },
   "gps/baud": { label: "settings.gps_baud.label", unit: "baud", tip: ["settings.gps_baud.tip1"] },
   "beacon/travel": {

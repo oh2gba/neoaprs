@@ -18,7 +18,7 @@ describe("the (i) of a gateway (PairInfo)", () => {
   it("is the notes' (i): a label for screen readers and no hover text", () => {
     const button = info().find("button.info-toggle");
     expect(button.text()).toBe("i");
-    expect(button.attributes("aria-label")).toBe("How the gateway works");
+    expect(button.attributes("aria-label")).toBe("About Gateway");
     expect(button.attributes("title")).toBeUndefined();
     expect(dialog()).toBeNull();
   });

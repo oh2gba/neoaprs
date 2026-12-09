@@ -163,21 +163,21 @@ describe("the (i) of a field", () => {
     // (the antenna has one (i) on its head line, for its four columns)
     expect(wrapper.findAll(".antenna-head .info-toggle")).toHaveLength(1);
     expect(wrapper.findAll(".antenna-line .info-toggle")).toHaveLength(0);
-    expect(withTip).toEqual(["Call", "Position", "Symbol", "Beacon", "Comment", "Status", "Every", "Text"]);
+    // (the Status choice and its Every have none: the Status box's own (i) says what a status is)
+    expect(withTip).toEqual(["Call", "Position", "Symbol", "Beacon", "Comment", "Text"]);
     expect(wrapper.find(".info-text").exists()).toBe(false);
   });
 
-  it("opens beside the field it explains and says what it is, with an example", async () => {
+  it("opens beside the field it explains and says what it is", async () => {
     const { wrapper } = make({ "status/source": "rig" });
     const field = wrapper
       .findAll(".field:not(.location-field):not(.antenna-head):not(.antenna-line)")
       .find((f) => f.find("label").text() === "Text");
     await field?.find(".info-toggle").trigger("click");
-    expect(field?.find(".info-text").text()).toContain("{freq}");
-    expect(field?.find(".info-text").text()).toContain("Example: QRV {freq} {mode} gives QRV 14.074 MHz USB");
+    expect(field?.find(".info-text").text()).toContain("{freq} becomes the radio's frequency and {mode} its mode.");
   });
 
-  it("tells on the Text of our own what a radio tunes to: the frequency first, as 145.500MHz, and how long the text may be, with that for the placeholder", async () => {
+  it("tells on the Text of our own what a radio tunes to: the frequency first, as 145.500MHz, with that for the placeholder", async () => {
     const { wrapper } = make({ "status/source": "text" });
     const field = wrapper
       .findAll(".field:not(.location-field):not(.antenna-head):not(.antenna-line)")
@@ -186,7 +186,6 @@ describe("the (i) of a field", () => {
     await field?.find(".info-toggle").trigger("click");
     expect(field?.findAll(".info-text .info-line").map((l) => l.text())).toEqual([
       "Start with the voice frequency you listen on, as 145.500MHz, so radios can tune to it.",
-      "Up to 55 characters, e.g. 145.500MHz T088 QRV",
     ]);
   });
 

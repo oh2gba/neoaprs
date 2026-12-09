@@ -15,7 +15,7 @@
 /* the (i) of the fold stands at the end of its heading line, beside the fold and not inside its heading */
 .peoplebox-info {
   position: absolute;
-  top: 4px;
+  bottom: 4px;
   right: 10px;
 }
 .peoplebox {
@@ -153,6 +153,9 @@
 /* the people who may mail the station: a fold in its own box, each with name, address, Copy and remove */
 .mail-people {
   flex: none;
+}
+.mail-people-body {
+  padding-top: 6px;
 }
 .people {
   margin: 0;

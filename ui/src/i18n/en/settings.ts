@@ -21,21 +21,7 @@ export const settings = {
   "settings.group.hf_radio": "Mercury radio",
   "settings.group.lora_radio": "LoRa radio",
   "settings.fm_enabled.name": "Packet radio",
-  "settings.fm_enabled.tip_label": "About the packet radio",
-  "settings.fm_enabled.tip1":
-    "Your packet radio with its TNC or sound card: the local network, with digipeaters, paths and a beacon that follows a GPS.",
-  "settings.fm_enabled.tip2": "Untick it to keep this radio off; its settings are kept.",
-  "settings.hf_band.tip1": "The usual classic APRS dial on HF is 10.1476 MHz USB.",
   "settings.hf_enabled.name": "Mercury radio",
-  "settings.hf_enabled.tip_label": "About the Mercury radio",
-  "settings.hf_enabled.tip1":
-    "A radio on a sound card with the Mercury modem inside NeoAPRS: only stations with Mercury hear it.",
-  "settings.hf_enabled.tip2":
-    "Several radios can be on: every station any of them hears is on the map, and its Path says which radio messages go on.",
-  "settings.lora_enabled.tip_label": "About the LoRa radio",
-  "settings.lora_enabled.tip1":
-    "A LoRa APRS board: on your network, on USB or on Bluetooth. Its frequency is set on the board.",
-  "settings.rx_enabled.tip1": "It only listens: what it hears comes in, and nothing is ever sent on it.",
   "settings.enable.only_radio_title": "The station's only radio that is on",
   "settings.group.web": "Web page",
   "settings.group.notifications": "Notifications",
@@ -85,13 +71,11 @@ export const settings = {
   "settings.comment.label": "Comment",
   "settings.comment.tip1":
     "A short text sent with every beacon, shown beside your name on the map. Up to {max} characters.",
-  "settings.comment.tip2": "Example: Home station, 2 m FM",
 
   "settings.station_status.name": "Status text",
   "settings.station_status.label": "Text",
   "settings.station_status.tip1":
     "Start with the voice frequency you listen on, as 145.500MHz, so radios can tune to it.",
-  "settings.station_status.tip2": "Up to {max} characters, e.g. 145.500MHz T088 QRV",
 
   "settings.power.label": "Power",
   "settings.power.tip1":
@@ -261,11 +245,6 @@ export const settings = {
   "settings.radius.tip2": "A bigger radius is a bigger download: 150 km is a region, 300 km a large region.",
 
   "settings.digipeater.name": "Digipeater",
-  "settings.digipeater.tip_label": "What the digipeater does",
-  "settings.digipeater.tip1":
-    "Fill-in, or a tick, repeats a packet that asks for WIDE1-1 or for your call: for nearby stations that reach no digipeater.",
-  "settings.digipeater.tip2":
-    "Wide repeats WIDE2-1 and the later hops too. Leave it disabled unless your spot has poor coverage.",
   "settings.digipeater.off": "Disabled",
   "settings.digipeater.on": "Enabled",
   "settings.digipeater.fillin": "Fill-in",
@@ -394,22 +373,16 @@ export const settings = {
   "settings.status_source.off": "off",
   "settings.status_source.text": "a text of my own",
   "settings.status_source.rig": "the frequency from my radio",
-  "settings.status_source.tip1":
-    "A line other stations see after your call: none, a text of your own, or your radio's frequency.",
   "settings.status_interval.name": "Status interval",
   "settings.status_interval.label": "Every",
-  "settings.status_interval.tip1": "The time between two statuses.",
   "settings.status_template.name": "Status template",
   "settings.status_template.label": "Text",
   "settings.status_template.tip1":
     "{{freq}} becomes the radio's frequency and {{mode}} its mode. Up to {max} characters once filled in.",
-  "settings.status_template.tip2": "Example: QRV {{freq}} {{mode}} gives QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Beacon interval",
   "settings.beacon_interval.label": "Beacon",
   "settings.beacon_interval.off": "Off",
-  "settings.beacon_interval.tip1":
-    "How often your position goes out: not more often than every {min} min. Off: no automatic beacon; Beacon now still sends.",
   "settings.beacon_interval.tip2": "30 minutes suits a station that stays where it is.",
   "settings.beacon_interval.tip_moving":
     "On: SmartBeaconing sends the GPS position, more often the faster you go and at every turn. Off: no automatic beacon.",
@@ -419,9 +392,11 @@ export const settings = {
   "settings.path.direct": "Direct only (no digipeaters)",
   "settings.path.custom": "Custom…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1": "Your beacon, status and objects go by it on this radio, and so do Ask around and Local info.",
-  "settings.path.tip2": "Default is WIDE2-2 on Packet, and WIDE1-1 on Mercury, on LoRa and on Packet on HF.",
-  "settings.path.tip3": "Direct only if everyone you talk to hears you directly.",
+  "settings.explain.path.title": "The path",
+  "settings.explain.path.line1": "The path says how many times digipeaters may pass your packet on.",
+  "settings.explain.path.line2": "Each hop reaches further; Direct only uses no digipeater.",
+  "settings.explain.path.picture":
+    "Your station {call} sends with the path WIDE2-2: one digipeater passes it on, then a second, and it reaches Q1ABC.",
 
   "settings.confirm.label": "Confirm",
   "settings.confirm.yes": "Yes",
@@ -497,7 +472,6 @@ export const settings = {
   "settings.part.level": "Level",
   "settings.pair.name": "Gateway",
   "settings.explain.close": "Close",
-  "settings.pair.explain.about": "How the gateway works",
   "settings.pair.explain.heading": "The gateway",
   "settings.pair.explain.picture":
     "A station on {first} sends with {call} in its path: your station {call} sends the packet on once on {second}, with {call} marked used.",
@@ -585,13 +559,10 @@ export const settings = {
   "settings.position.serial": "A GPS on a serial port",
   "settings.position.tip1":
     "Fixed: the station stays at the location below. A GPS: position, course and speed come from the receiver.",
-  "settings.position.tip2":
-    "gpsd is the GPS service of Linux. With no fresh fix nothing is sent, never the home position.",
   "settings.gps_host.label": "gpsd address",
   "settings.gps_host.tip1": "Where gpsd listens, as host:port; leave it as it is when gpsd runs on this computer.",
   "settings.gps_device.label": "GPS port",
   "settings.gps_device.tip1": "The port of the GPS receiver: /dev/ttyUSB1 on Linux, COM4 on Windows.",
-  "settings.gps_device.tip2": "Keep it apart from the radio's port: one device cannot be both.",
   "settings.gps_baud.label": "GPS speed",
   "settings.gps_baud.tip1": "The speed of the receiver: 4800 or 9600 for most. A wrong speed shows as no fix.",
 

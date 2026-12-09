@@ -29,23 +29,25 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.text": "本文",
   "bulletins.tip.hours": { other: "{n}時間" },
   "bulletins.tip.days": { other: "{n}日間" },
-  "bulletins.tip.sent_for": "最初のパケットから数えて、掲示を繰り返し送る期間です。",
-  "bulletins.tip.group1":
-    "名前は宛先の一部で(BLN3HAMS のように)、すべての局が掲示を受信して表示します。運用者が他のグループを選んでいる場合は表示されません。",
-  "bulletins.tip.group2": "NeoAPRS は受信したすべてのグループの掲示を、グループ宛てに表示します。",
-  "bulletins.tip.text1": "最大{max}文字、印字できる文字で、{forbidden}は使えません。",
-  "bulletins.tip.text_repeat": "無線の1パケットで送信され、「送信期間」で選んだ時間のあいだ繰り返されます。",
   "bulletins.explain.board.title": "全員へのメッセージ",
   "bulletins.explain.board.example": "19:00 からネット",
-  "bulletins.explain.board.line1": "掲示は全員宛ての1通のメッセージです。受信したすべての局の掲示板に表示されます。",
+  "bulletins.explain.board.line1": "掲示を受信した局は、どれもそれを掲示板に表示します。",
   "bulletins.explain.board.line2": "ネットの時間、イベント、警告などに使います。",
   "bulletins.explain.board.picture": "自局 {call} が掲示 BLN1 を送ると、受信したすべての局の掲示板に表示されます。",
   "bulletins.explain.kind.title": "掲示、お知らせ、グループ",
-  "bulletins.explain.kind.line1":
-    "掲示はいま大事なこと、お知らせは何日も変わらないことに使います。どちらも全員に届きます。",
-  "bulletins.explain.kind.line2":
-    "グループ掲示にはグループ名が付きます。運用者が他のグループを選んでいない限り、各局に表示されます。",
+  "bulletins.explain.kind.line1": "掲示はいまのことに、お知らせは何日も続くことに使います。",
+  "bulletins.explain.kind.line2": "グループ掲示にはグループ名が付きます。",
   "bulletins.explain.kind.picture":
     "自局 {call} は、掲示を BLN1、お知らせを BLNA、グループ HAMS 宛ての掲示を BLN3HAMS として送ります。",
+  "bulletins.explain.sent_for.title": "送信する期間",
+  "bulletins.explain.sent_for.line1": "後から聞き始めた局にも届くよう、自局は掲示を繰り返し送ります。",
+  "bulletins.explain.sent_for.line2": "ここで選んだ期間が過ぎると止まります。",
+  "bulletins.explain.sent_for.picture":
+    "自局 {call} は BLN1 を、初めは頻繁に、その後は間隔をあけて、4時間が過ぎるまで繰り返し送ります。",
+  "bulletins.explain.group.title": "グループ宛ての掲示",
+  "bulletins.explain.group.line1": "BLN3HAMS のように、グループ名が掲示に付いて送られます。",
+  "bulletins.explain.group.line2": "運用者が他のグループを選んでいない限り、各局に表示されます。",
+  "bulletins.explain.group.picture":
+    "自局 {call} が BLN3HAMS を送ると、グループ HAMS をフォローしている局の掲示板に表示されます。",
   "bulletins.post": "掲示",
 };

@@ -49,7 +49,7 @@ describe("BulletinsPane", () => {
     expect(shown.title).toBe("A message for everyone");
     expect(shown.picture).toMatch(/BLN1/);
     expect(shown.lines).toEqual([
-      "A bulletin is one message to everyone. It shows on the board of every station that hears it.",
+      "Every station that hears a bulletin shows it on its board.",
       "Use it for net times, events and warnings.",
     ]);
   });

@@ -93,11 +93,9 @@ describe("Add radio's list", () => {
     expect(addTypeChoices().find((choice) => choice.value === "direwolf-300")?.label).toBe("Soundkarte, 300 (KW)");
   });
 
-  it("has the (i) of Radio type: who each kind reaches, and the KISS TNCs by example", () => {
-    expect(FIELDS["tnc/profile"]?.tip).toEqual([
-      "Packet reaches classic APRS stations; Mercury only Mercury stations; LoRa only LoRa stations.",
-      "A Kenwood TH-D74/D75, a Mobilinkd and most other TNCs are KISS TNC.",
-    ]);
+  it("leaves the (i) of who each kind reaches to Add radio, and none to a box's Radio type", () => {
+    expect(FIELDS["tnc/profile"]?.tip).toBeUndefined();
+    expect(FIELDS["hf/profile"]?.tip).toBeUndefined();
   });
 
   it("adds the type chosen in a group, as before", async () => {

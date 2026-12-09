@@ -22,21 +22,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.group.hf_radio": "Radio Mercury",
   "settings.group.lora_radio": "Radio LoRa",
   "settings.fm_enabled.name": "Radio packet",
-  "settings.fm_enabled.tip_label": "Informazioni sulla radio packet",
-  "settings.fm_enabled.tip1":
-    "La tua radio packet con il suo TNC o la sua scheda audio: la rete locale, con digipeater, percorsi e un beacon che segue un GPS.",
-  "settings.fm_enabled.tip2": "Disattivala per tenere spenta questa radio; le sue impostazioni restano.",
-  "settings.hf_band.tip1": "La frequenza abituale dell’APRS classico in HF è 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Radio Mercury",
-  "settings.hf_enabled.tip_label": "Informazioni sulla radio Mercury",
-  "settings.hf_enabled.tip1":
-    "Una radio su scheda audio con il modem Mercury incluso in NeoAPRS: la ricevono solo le stazioni con Mercury.",
-  "settings.hf_enabled.tip2":
-    "Più radio possono essere attive: ogni stazione ricevuta da una di esse è sulla mappa, e il suo Percorso dice su quale radio vanno i messaggi.",
-  "settings.lora_enabled.tip_label": "Informazioni sulla radio LoRa",
-  "settings.lora_enabled.tip1":
-    "Una scheda LoRa APRS: in rete, su USB o su Bluetooth. La frequenza si imposta sulla scheda.",
-  "settings.rx_enabled.tip1": "Ascolta soltanto: ciò che riceve arriva, e non si invia mai nulla su di essa.",
   "settings.enable.only_radio_title": "L’unica radio attiva della stazione",
   "settings.group.web": "Pagina web",
   "settings.group.notifications": "Notifiche",
@@ -87,13 +73,11 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.comment.label": "Commento",
   "settings.comment.tip1":
     "Un breve testo inviato con ogni beacon e mostrato accanto al tuo nome sulla mappa. Fino a {max} caratteri.",
-  "settings.comment.tip2": "Esempio: Stazione fissa, 2 m FM",
 
   "settings.station_status.name": "Testo di stato",
   "settings.station_status.label": "Testo",
   "settings.station_status.tip1":
     "Inizia con la frequenza voce su cui ascolti, come 145.500MHz, così le radio possono sintonizzarsi.",
-  "settings.station_status.tip2": "Fino a {max} caratteri, ad es. 145.500MHz T088 QRV",
 
   "settings.power.label": "Potenza",
   "settings.power.tip1":
@@ -267,11 +251,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
     "Un raggio maggiore è un download maggiore: 150 km sono una regione, 300 km una grande regione.",
 
   "settings.digipeater.name": "Digipeater",
-  "settings.digipeater.tip_label": "Cosa fa il digipeater",
-  "settings.digipeater.tip1":
-    "Riempimento, o una spunta, ripete un pacchetto che chiede WIDE1-1 o il tuo nominativo: per le stazioni vicine senza digipeater.",
-  "settings.digipeater.tip2":
-    "Ampio ripete anche WIDE2-1 e i salti successivi. Lascialo disattivato a meno che il tuo posto non abbia scarsa copertura.",
   "settings.digipeater.off": "Disattivato",
   "settings.digipeater.on": "Attivato",
   "settings.digipeater.fillin": "Riempimento",
@@ -401,22 +380,16 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.status_source.off": "spento",
   "settings.status_source.text": "un testo mio",
   "settings.status_source.rig": "la frequenza della mia radio",
-  "settings.status_source.tip1":
-    "Una riga che le altre stazioni vedono dopo il tuo nominativo: nessuna, un testo tuo o la frequenza della tua radio.",
   "settings.status_interval.name": "Intervallo dello stato",
   "settings.status_interval.label": "Ogni",
-  "settings.status_interval.tip1": "Il tempo tra due stati.",
   "settings.status_template.name": "Modello dello stato",
   "settings.status_template.label": "Testo",
   "settings.status_template.tip1":
     "{{freq}} diventa la frequenza della radio e {{mode}} il suo modo. Fino a {max} caratteri una volta riempito.",
-  "settings.status_template.tip2": "Esempio: QRV {{freq}} {{mode}} dà QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Intervallo del beacon",
   "settings.beacon_interval.label": "Beacon",
   "settings.beacon_interval.off": "Spento",
-  "settings.beacon_interval.tip1":
-    "Ogni quanto parte la tua posizione: non più spesso di ogni {min} min. Spento: nessun beacon automatico; Invia beacon ora invia comunque.",
   "settings.beacon_interval.tip2": "30 minuti vanno bene per una stazione che resta ferma.",
   "settings.beacon_interval.tip_moving":
     "On: SmartBeaconing invia la posizione GPS, più spesso quanto più vai veloce e a ogni curva. Off: nessun beacon automatico.",
@@ -426,10 +399,11 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.path.direct": "Solo diretto (senza digipeater)",
   "settings.path.custom": "Personalizzato…",
   "settings.path.custom_label": "Digipeater",
-  "settings.path.tip1":
-    "Il tuo beacon, lo stato e gli oggetti passano da qui su questa radio, come anche Chiedi intorno e Info locali.",
-  "settings.path.tip2": "Predefinito è WIDE2-2 su Packet, e WIDE1-1 su Mercury, su LoRa e su Packet in HF.",
-  "settings.path.tip3": "Solo diretto se tutti quelli con cui parli ti sentono direttamente.",
+  "settings.explain.path.title": "Il percorso",
+  "settings.explain.path.line1": "Il percorso dice quante volte i digipeater possono ritrasmettere il tuo pacchetto.",
+  "settings.explain.path.line2": "Ogni salto arriva più lontano, e Solo diretto non usa alcun digipeater.",
+  "settings.explain.path.picture":
+    "La tua stazione {call} trasmette con il percorso WIDE2-2: un digipeater lo ritrasmette, poi un secondo, e arriva a Q1ABC.",
 
   "settings.confirm.label": "Conferma",
   "settings.confirm.yes": "Sì",
@@ -506,7 +480,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.part.level": "Livello",
   "settings.pair.name": "Gateway",
   "settings.explain.close": "Chiudi",
-  "settings.pair.explain.about": "Come funziona il gateway",
   "settings.pair.explain.heading": "Il gateway",
   "settings.pair.explain.picture":
     "Una stazione su {first} trasmette con {call} nel percorso: la tua stazione {call} inoltra il pacchetto una volta su {second}, con {call} segnato come usato.",
@@ -596,13 +569,10 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.position.serial": "Un GPS su una porta seriale",
   "settings.position.tip1":
     "Fissa: la stazione resta nel luogo qui sotto. Un GPS: posizione, rotta e velocità vengono dal ricevitore.",
-  "settings.position.tip2":
-    "gpsd è il servizio GPS di Linux. Senza un fix recente non si invia nulla, mai la posizione di casa.",
   "settings.gps_host.label": "Indirizzo di gpsd",
   "settings.gps_host.tip1": "Dove ascolta gpsd, come host:porta; lascialo così se gpsd gira su questo computer.",
   "settings.gps_device.label": "Porta del GPS",
   "settings.gps_device.tip1": "La porta del ricevitore GPS: /dev/ttyUSB1 su Linux, COM4 su Windows.",
-  "settings.gps_device.tip2": "Tienila separata dalla porta della radio: un dispositivo non può fare entrambe le cose.",
   "settings.gps_baud.label": "Velocità del GPS",
   "settings.gps_baud.tip1":
     "La velocità del ricevitore: 4800 o 9600 per la maggior parte. Una velocità sbagliata appare come nessun fix.",

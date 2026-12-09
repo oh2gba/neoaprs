@@ -126,7 +126,7 @@ describe("the words of the boxes of the new types", () => {
     return text;
   };
 
-  it("say of a LoRa board's address and port what is true of a board on the network: no default, no Direwolf, and an (i) on its Enable", async () => {
+  it("say of a LoRa board's address and port what is true of a board on the network: no default, no Direwolf", async () => {
     const wrapper = settings(TEXT, DUMMY, BOARD);
     const host = wrapper.find<HTMLInputElement>("#set-radio-5-tcp_host");
     expect(host.attributes("placeholder")).toBe("");
@@ -136,12 +136,11 @@ describe("the words of the boxes of the new types", () => {
     expect(wrapper.find("#set-radio-5-tcp_port").element.closest(".field")?.innerHTML ?? "").not.toMatch(
       /Direwolf|soundmodem/,
     );
-    expect(await tip(wrapper, "set-radio-5-enabled")).toContain("LoRa APRS board");
   });
 
-  it("say on the Enable of a radio that only listens that nothing is sent on it, and nothing of a beacon, paths or digipeaters", async () => {
-    const text = await tip(settings(TEXT, DUMMY), "set-radio-1-enabled");
-    expect(text).toContain("nothing is ever sent on it");
-    expect(text).not.toMatch(/digipeater|beacon|path/i);
+  it("put no (i) on the Enable of a board or of a radio that only listens", () => {
+    const wrapper = settings(TEXT, DUMMY, BOARD);
+    for (const id of ["set-radio-5-enabled", "set-radio-1-enabled"])
+      expect(wrapper.find(`#${id}`).element.closest(".field")?.querySelector(".info-toggle"), id).toBeNull();
   });
 });

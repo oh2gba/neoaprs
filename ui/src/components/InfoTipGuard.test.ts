@@ -23,10 +23,15 @@ const ALLOWED_OBJECTS: Record<string, string> = {
   Longitude: "part of the Location control: a coordinate, in degrees",
   Locator: "part of the Location control: a Maidenhead locator, which the field shows",
 };
-// (the Bulletins box has none: every field has its (i), as the Email box's)
-const ALLOWED_BULLETINS: Record<string, string> = {};
-// (the Settings tab has none: every field has its (i))
-const ALLOWED_SETTINGS: Record<string, string> = {};
+const ALLOWED_BULLETINS: Record<string, string> = {
+  Text: "the text of a bulletin is plain; its counter shows how much is left",
+};
+const ALLOWED_SETTINGS: Record<string, string> = {
+  Enable: "a radio's tick says itself",
+  "Radio type": "the list of types names each by what the operator holds",
+  Status: "the Status box's own (i) beside its title says what a status is",
+  Every: "the time between two statuses; the Status box's (i) says it is sent now and then",
+};
 
 /** The labelled controls of a mounted surface with no (i) in their own field, by the text of
  * their label. */
@@ -96,6 +101,7 @@ describe("every field has an (i)", () => {
       ["settings", { "radio/1/tcp_host": "192.168.1.5", "radio/1/tcp_port": "8001" }],
       ["beacon", { "gps/source": "serial", "gps/baud": "9600" }],
       ["beacon", { "gps/source": "gpsd" }],
+      ["beacon", { "status/source": "text" }],
     ];
     const missing = new Set<string>();
     for (const [scope, extra] of scenes) {

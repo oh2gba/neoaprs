@@ -1,4 +1,5 @@
-import { flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount, type DOMWrapper } from "@vue/test-utils";
+import { readExplain } from "@/test/explain";
 import { afterEach, describe, expect, it } from "vitest";
 import DigipeaterPane from "@/components/DigipeaterPane.vue";
 import { fakeDaemon, tell, withDaemon, type Given } from "@/test/context";
@@ -117,15 +118,19 @@ describe("the Digipeater group", () => {
     expect(made.wrapper.find(".statusfold").exists()).toBe(false);
   });
 
-  it("has one (i) in its legend that says what Fill-in and Wide repeat, with the picture", async () => {
+  it("has one (i) in its legend, the pop-up that says what a digipeater does, and none on a radio's row", async () => {
     const { group } = make({}, { radios: TWO });
-    const toggle = group()?.find("legend .info-toggle");
+    const toggle = group()?.find("legend > .explaininfo > .info-toggle");
+    expect(toggle?.attributes("aria-label")).toBe("About Digipeater");
     expect(toggle?.attributes("title")).toBeUndefined();
-    await toggle?.trigger("click");
-    const text = group()?.find(".info-text").text() ?? "";
-    expect(text).toContain("Fill-in, or a tick, repeats a packet that asks for WIDE1-1 or for your call");
-    expect(text).toContain("Wide repeats WIDE2-1 and the later hops too");
-    expect(group()?.find(".info-text svg.hp").attributes("data-picture")).toBe("digipeater");
+    expect(group()?.findAll(".info-toggle")).toHaveLength(1);
+    const shown = await readExplain(toggle as DOMWrapper<Element>);
+    expect(shown.title).toBe("The digipeater");
+    expect(shown.picture).toContain("WIDE1-1");
+    expect(shown.lines).toEqual([
+      "A digipeater hears a packet and sends it on, so it reaches stations further away.",
+      "Fill-in helps stations nearby; Wide also passes on the later hops.",
+    ]);
   });
 
   it("saves the radio's own digipeat when one is chosen", async () => {
@@ -291,7 +296,7 @@ describe("the Gateway group", () => {
   it("has an (i) in its legend, without a hover text, that opens the two scenes with the station's call", async () => {
     const made = make({ ...OFFERED, "station/call": "OH2GBA", "pair/1/2/enabled": "true" }, { radios: THREE });
     const button = made.gateways()?.find("legend button.info-toggle");
-    expect(button?.attributes("aria-label")).toBe("How the gateway works");
+    expect(button?.attributes("aria-label")).toBe("About Gateway");
     expect(button?.attributes("title")).toBeUndefined();
     await button?.trigger("click");
     const shown = document.querySelector("[role='dialog']");

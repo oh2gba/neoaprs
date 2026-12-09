@@ -11,7 +11,7 @@ defineProps<{ first: string; second: string; call: string }>();
 
 <template>
   <ExplainInfo
-    :label="t('settings.pair.explain.about')"
+    :label="t('settings.about', { label: t('digipeater.gateway.title') })"
     :title="t('settings.pair.explain.heading')"
     :lines="[t('settings.pair.explain.line1', { call }), t('settings.pair.explain.line2')]"
   >

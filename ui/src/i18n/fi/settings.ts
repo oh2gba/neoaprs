@@ -23,20 +23,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.hf_radio": "Mercury-radio",
   "settings.group.lora_radio": "LoRa-radio",
   "settings.fm_enabled.name": "Packet-radio",
-  "settings.fm_enabled.tip_label": "Tietoa: Packet-radio",
-  "settings.fm_enabled.tip1":
-    "Packet-radiosi ja sen TNC tai äänikortti: paikallinen verkko digipeatereineen ja poluineen sekä GPS:ää seuraava majakka.",
-  "settings.fm_enabled.tip2": "Poista valinta, niin radio on pois käytöstä; sen asetukset säilyvät.",
-  "settings.hf_band.tip1": "Perinteisen APRS:n tavallinen taajuus HF:llä on 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Mercury-radio",
-  "settings.hf_enabled.tip_label": "Tietoa: Mercury-radio",
-  "settings.hf_enabled.tip1": "Radio äänikortilla ja NeoAPRS:n Mercury-modeemi: vain Mercury-asemat kuulevat sen.",
-  "settings.hf_enabled.tip2":
-    "Useita radioita voi olla käytössä: kaikki niiden kuulemat asemat näkyvät kartalla, ja aseman Polku kertoo, millä radiolla viestit lähtevät.",
-  "settings.lora_enabled.tip_label": "Tietoa: LoRa-radio",
-  "settings.lora_enabled.tip1":
-    "LoRa APRS -kortti: verkossasi, USB:llä tai Bluetoothilla. Sen taajuus asetetaan kortilla.",
-  "settings.rx_enabled.tip1": "Se vain kuuntelee: kuulemansa tulee sisään, eikä sillä lähetetä koskaan mitään.",
   "settings.enable.only_radio_title": "Aseman ainoa käytössä oleva radio",
   "settings.group.web": "Verkkosivu",
   "settings.group.notifications": "Ilmoitukset",
@@ -86,13 +73,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.comment.label": "Kommentti",
   "settings.comment.tip1":
     "Lyhyt teksti, joka lähtee jokaisen majakan mukana ja näkyy nimesi vieressä kartalla. Enintään {max} merkkiä.",
-  "settings.comment.tip2": "Esimerkki: Kotiasema, 2 m FM",
 
   "settings.station_status.name": "Tilaviesti",
   "settings.station_status.label": "Teksti",
   "settings.station_status.tip1":
     "Aloita puhetaajuudella, jota kuuntelet, muodossa 145.500MHz, jotta radiot voivat virittyä siihen.",
-  "settings.station_status.tip2": "Enintään {max} merkkiä, esim. 145.500MHz T088 QRV",
 
   "settings.power.label": "Teho",
   "settings.power.tip1":
@@ -261,11 +246,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.radius.tip2": "Suurempi säde on suurempi lataus: 150 km on alue, 300 km suuri alue.",
 
   "settings.digipeater.name": "Digipeateri",
-  "settings.digipeater.tip_label": "Mitä digipeateri tekee",
-  "settings.digipeater.tip1":
-    "Täydentävä, tai rasti, toistaa paketin, joka pyytää WIDE1-1:tä tai kutsuasi: lähiasemille, jotka eivät yllä millekään digipeaterille.",
-  "settings.digipeater.tip2":
-    "Laaja toistaa myös WIDE2-1:n ja sitä seuraavat hypyt. Pidä se pois käytöstä, ellei paikallasi ole heikko kuuluvuus.",
   "settings.digipeater.off": "Pois käytöstä",
   "settings.digipeater.on": "Käytössä",
   "settings.digipeater.fillin": "Täydentävä",
@@ -395,22 +375,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.status_source.off": "pois",
   "settings.status_source.text": "oma teksti",
   "settings.status_source.rig": "radioni taajuus",
-  "settings.status_source.tip1":
-    "Rivi, jonka muut asemat näkevät kutsusi jälkeen: ei mitään, oma teksti tai radiosi taajuus.",
   "settings.status_interval.name": "Tilaviestin väli",
   "settings.status_interval.label": "Välein",
-  "settings.status_interval.tip1": "Aika kahden tilaviestin välillä.",
   "settings.status_template.name": "Tilaviestin malli",
   "settings.status_template.label": "Teksti",
   "settings.status_template.tip1":
     "{{freq}} muuttuu radion taajuudeksi ja {{mode}} sen lähetelajiksi. Täytettynä enintään {max} merkkiä.",
-  "settings.status_template.tip2": "Esimerkki: QRV {{freq}} {{mode}} antaa QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Majakkaväli",
   "settings.beacon_interval.label": "Majakka",
   "settings.beacon_interval.off": "Pois",
-  "settings.beacon_interval.tip1":
-    "Kuinka usein sijaintisi lähtee: ei useammin kuin {min} min välein. Pois: ei automaattista majakkaa; Majakka nyt toimii silti.",
   "settings.beacon_interval.tip2": "30 minuuttia sopii asemalle, joka pysyy paikallaan.",
   "settings.beacon_interval.tip_moving":
     "Päällä: SmartBeaconing lähettää GPS-sijainnin, sitä useammin mitä nopeammin kuljet ja joka käänteessä. Pois: ei automaattista majakkaa.",
@@ -420,10 +394,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "Vain suoraan (ei digipeatereita)",
   "settings.path.custom": "Oma…",
   "settings.path.custom_label": "Digipeaterit",
-  "settings.path.tip1":
-    "Majakkasi, tilasi ja kohteesi kulkevat sen mukaan tällä radiolla, samoin Kysy ympäriltä ja Paikallistieto.",
-  "settings.path.tip2": "Oletus on WIDE2-2 Packetissa sekä WIDE1-1 Mercuryssa, LoRassa ja HF:n Packetissa.",
-  "settings.path.tip3": "Vain suoraan, jos kaikki, joiden kanssa puhut, kuulevat sinut suoraan.",
+  "settings.explain.path.title": "Polku",
+  "settings.explain.path.line1": "Polku kertoo, kuinka monta kertaa digipeaterit saavat välittää pakettisi.",
+  "settings.explain.path.line2": "Jokainen hyppy vie kauemmas, ja Vain suoraan ei käytä digipeateria.",
+  "settings.explain.path.picture":
+    "Asemasi {call} lähettää polulla WIDE2-2: yksi digipeateri välittää sen, sitten toinen, ja se tavoittaa Q1ABC:n.",
 
   "settings.confirm.label": "Vahvista",
   "settings.confirm.yes": "Kyllä",
@@ -498,7 +473,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.part.level": "Taso",
   "settings.pair.name": "Yhdyskäytävä",
   "settings.explain.close": "Sulje",
-  "settings.pair.explain.about": "Miten yhdyskäytävä toimii",
   "settings.pair.explain.heading": "Yhdyskäytävä",
   "settings.pair.explain.picture":
     "Asema radiolla {first} lähettää kutsulla {call} polussaan: oma asemasi {call} lähettää paketin kerran radiolla {second}, kutsu {call} käytetyksi merkittynä.",
@@ -587,14 +561,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.serial": "GPS sarjaportissa",
   "settings.position.tip1":
     "Kiinteä: asema pysyy alla olevassa sijainnissa. GPS: sijainti, suunta ja nopeus tulevat vastaanottimelta.",
-  "settings.position.tip2":
-    "gpsd on Linuxin GPS-palvelu. Ilman tuoretta paikannusta ei lähetetä mitään, ei koskaan kotisijaintia.",
   "settings.gps_host.label": "gpsd:n osoite",
   "settings.gps_host.tip1":
     "Missä gpsd kuuntelee, muodossa isäntä:portti; jätä ennalleen, kun gpsd toimii tällä tietokoneella.",
   "settings.gps_device.label": "GPS-portti",
   "settings.gps_device.tip1": "GPS-vastaanottimen portti: /dev/ttyUSB1 Linuxissa, COM4 Windowsissa.",
-  "settings.gps_device.tip2": "Pidä se eri kuin radion portti: yksi laite ei voi olla molempia.",
   "settings.gps_baud.label": "GPS:n nopeus",
   "settings.gps_baud.tip1":
     "Vastaanottimen nopeus: useimmilla 4800 tai 9600. Väärä nopeus näkyy puuttuvana paikannuksena.",

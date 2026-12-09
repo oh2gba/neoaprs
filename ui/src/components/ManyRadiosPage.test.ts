@@ -728,31 +728,24 @@ describe("Add radio", () => {
     ]);
   });
 
-  it("gives the Radio type of every box, Packet or Mercury, the same one (i) as Add radio's, of the whole list, with no file of the documents in it (plan section 6: one (i) for the one list)", async () => {
+  it("gives the Radio type of no box an (i), Packet or Mercury; Add radio's list keeps its one (i) of the whole list", async () => {
     const { group } = make();
-    const tips: string[][] = [];
     for (const id of [
       "set-radio-1-type",
       "set-radio-2-type",
       "set-radio-3-type",
       "set-radio-4-type",
       "set-radio-6-type",
-      "set-radio-add",
-    ]) {
-      const row = group().find(`#${id}`).element.closest(".field")!;
-      const toggle = row.querySelector<HTMLElement>(".info-toggle")!;
-      toggle.click();
-      await flushPromises();
-      tips.push([
-        id,
-        toggle.getAttribute("aria-label") ?? "",
-        ...[...row.querySelectorAll(".info-line")].map((l) => l.textContent ?? ""),
-      ]);
-    }
-    const one = [t("settings.profile.tip_label"), t("settings.profile.tip1"), t("settings.profile.tip2")];
-    expect(tips.map(([, ...tip]) => tip)).toEqual(tips.map(() => one));
-    expect(one.join(" ")).not.toMatch(/docs\/|\.md\b/);
-    expect(one.join(" ")).toContain("Mercury");
+    ])
+      expect(group().find(`#${id}`).element.closest(".field")?.querySelector(".info-toggle"), id).toBeNull();
+    const row = group().find("#set-radio-add").element.closest(".field")!;
+    const toggle = row.querySelector<HTMLElement>(".info-toggle")!;
+    toggle.click();
+    await flushPromises();
+    expect([
+      toggle.getAttribute("aria-label") ?? "",
+      ...[...row.querySelectorAll(".info-line")].map((l) => l.textContent ?? ""),
+    ]).toEqual([t("settings.profile.tip_label"), t("settings.profile.tip1"), t("settings.profile.tip2")]);
   });
 
   it("leads to the box of the radio added once its row has come, once: it opens and its Enable takes the keyboard, and folded it opens again only for what a box opens for", async () => {

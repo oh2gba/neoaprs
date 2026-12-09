@@ -13,6 +13,12 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Wide is bedoeld voor een station met een heel goed bereik: een hoge antenne en een wijds uitzicht.",
   "digipeater.wide.keep": "Wide houden",
   "digipeater.wide.back": "Terug naar Fill-in",
+  "digipeater.explain.digipeater.title": "De digipeater",
+  "digipeater.explain.digipeater.line1":
+    "Een digipeater hoort een pakket en zendt het opnieuw uit, zodat het stations verder weg bereikt.",
+  "digipeater.explain.digipeater.line2": "Fill-in helpt stations dichtbij, Wide geeft ook de latere hops door.",
+  "digipeater.explain.digipeater.picture":
+    "Q1ABC zendt met WIDE1-1; je station {call} hoort het en zendt het door naar Q1CLB verderop.",
   "digipeater.log.title": "Herhaald en doorgegeven",
   "digipeater.log.card_label": "Kaart van herhaald en doorgegeven",
   "digipeater.log.empty": "Nog niets herhaald of doorgegeven.",

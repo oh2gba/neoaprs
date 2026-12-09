@@ -5,6 +5,7 @@ import type { RadioRow } from "@/protocol/protocol";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
 import { NOW, ago, configValues, gpsOff, gpsState, radioRow, radiosTopic, status } from "@/test/fixtures";
 import { expectTabInfo } from "@/test/boxhead";
+import { readExplain } from "@/test/explain";
 
 type Opts = {
   connected?: boolean;
@@ -38,13 +39,34 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("BeaconPane", () => {
-  it("has the (i) of the tab beside the title of the first group, which says what the beacon is, with its picture", async () => {
-    const { wrapper } = pane();
-    const legend = expectTabInfo(wrapper, "Station", "About the My station tab");
-    expect(wrapper.findAll("fieldset > legend .infotip")).toHaveLength(1);
-    await legend.find(".info-toggle").trigger("click");
-    expect(legend.find(".info-text").text()).toContain("The beacon is your position, sent every so often");
-    expect(legend.find("svg[data-picture='beacon']").exists()).toBe(true);
+  it("has beside the title of each group, Station, Beacon and Status, its pop-up (i) and no other", async () => {
+    const { wrapper } = pane({ "status/source": "text" });
+    expectTabInfo(wrapper, "Station", "About Station");
+    const legends = wrapper.findAll("fieldset > legend");
+    expect(legends.map((l) => l.element.firstElementChild?.textContent?.trim())).toEqual([
+      "Station",
+      "Beacon",
+      "Status",
+    ]);
+    expect(legends.map((l) => l.find(":scope > .explaininfo > .info-toggle").attributes("aria-label"))).toEqual([
+      "About Station",
+      "About Beacon",
+      "About Status",
+    ]);
+    expect(wrapper.findAll("fieldset > legend .infotip")).toHaveLength(3);
+    const titles = [];
+    for (const legend of legends) titles.push((await readExplain(legend.find(".info-toggle"))).title);
+    expect(titles).toEqual(["Your station", "The beacon", "The status"]);
+  });
+
+  it("keeps an (i) on a field only where the field needs one: none on the Status choice and its Every", () => {
+    const { wrapper } = pane({ "status/source": "text" });
+    const tipped = (id: string) =>
+      wrapper.find(`#${id}`).element.closest(".field")?.querySelector(".info-toggle") !== null;
+    expect(
+      ["set-station-call", "set-gps-source", "set-beacon-interval_min", "set-station-comment"].map(tipped),
+    ).toEqual([true, true, true, true]);
+    expect(["set-status-source", "set-status-interval_min"].map(tipped)).toEqual([false, false]);
   });
 
   it("opens with the form, which has the state of the beacon directly under the Beacon choice and the comment under it", () => {

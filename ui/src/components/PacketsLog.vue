@@ -5,7 +5,7 @@
 // Packets card (usePacketFilter). Columns chooses the columns shown (PacketColumns) and a column's edge
 // in the head sets its width; both are remembered on this device. The layout follows the width of the
 // tab itself: a table when wide enough, else one block per packet. Nothing sorts it. Two group boxes:
-// Filter, with the tab's (i) beside its title, and Packets, with the count after its title. In the Packets card
+// Filter and Packets, with the count after its title. In the Packets card
 // (`inCard`), whose head is already "Packets", the lines stand under Filter with no box of their own, and the count
 // goes into Filter's head.
 import { computed, ref, useId } from "vue";
@@ -16,7 +16,6 @@ import { PACKETS_PARTS_TABLE, PACKETS_TABLE } from "@/lib/layout";
 import { t } from "@/i18n";
 import PacketColumns from "@/components/PacketColumns.vue";
 import PacketLines from "@/components/PacketLines.vue";
-import InfoTip from "@/components/InfoTip.vue";
 import { usePacketColumns, usePacketFilter, usePacketsRaw } from "@/composables/usePacketFilter";
 import { useRadios } from "@/composables/useRadios";
 import { packetTag } from "@/lib/channels";
@@ -63,10 +62,6 @@ useTypeToSearch(search, () => !props.inCard);
     <fieldset class="filters">
       <legend class="boxhead">
         <span>{{ t("packets.filter") }}</span>
-        <InfoTip :label="t('packets.about_label')">
-          <span class="info-line">{{ t("packets.about1") }}</span>
-          <span class="info-line">{{ t("packets.about2") }}</span>
-        </InfoTip>
         <span v-if="inCard" class="boxcount">{{ count }}</span>
       </legend>
       <div class="toolbar">

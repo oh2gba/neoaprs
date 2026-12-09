@@ -27,9 +27,21 @@ export const beacon: Record<keyof typeof source, Message> = {
   "beacon.send_status_now": "Lähetä tilaviesti nyt",
   "beacon.rig_on": "Taajuus radiosta",
   "beacon.rig_off": "Mikään radio ei kerro taajuutta",
-  "beacon.about_label": "Tietoa Oma asema -välilehdestä",
-  "beacon.about1": "Majakka on sijaintisi, joka lähetetään aika ajoin, jotta muut asemat näkevät sinut kartalla.",
-  "beacon.about2": "Täällä asetat, kuka olet, missä olet ja mitä majakka kertoo.",
+  "beacon.explain.station.title": "Asemasi",
+  "beacon.explain.station.line1": "Asemasi on kutsusi, sijaintisi ja symboli, jonka muut näkevät.",
+  "beacon.explain.station.line2": "Majakkasi kuulevat asemat näyttävät sinut näin kartallaan.",
+  "beacon.explain.station.picture":
+    "Asemasi {call} sijainteineen ja symboleineen, kuten se näkyy muiden asemien kartalla.",
+  "beacon.explain.beacon.title": "Majakka",
+  "beacon.explain.beacon.line1": "Majakka lähettää sijaintisi aina välillä.",
+  "beacon.explain.beacon.line2": "Sen kuulevat asemat näyttävät sinut kartallaan.",
+  "beacon.explain.beacon.picture":
+    "Asemasi {call} lähettää sijaintinsa aina välillä ja näkyy sen kuulevien asemien kartalla.",
+  "beacon.explain.status.title": "Tilaviesti",
+  "beacon.explain.status.line1": "Tilaviesti on lyhyt tekstirivi, jonka asemasi lähettää aina välillä.",
+  "beacon.explain.status.line2": "Muut asemat näyttävät sen kutsusi kanssa, usein se on taajuus, jota kuuntelet.",
+  "beacon.explain.status.picture":
+    "Asemasi {call} lähettää 145.500MHz QRV, ja muut asemat näyttävät sen kutsusi kanssa.",
 
   "gps.label": "GPS",
   "gps.state.off": "pois",

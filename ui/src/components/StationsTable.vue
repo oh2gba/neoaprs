@@ -183,14 +183,7 @@ function ariaSort(key: SortKey | null): "ascending" | "descending" | "none" | un
       v-model:hide-timed-out="hideTimedOut"
       v-model:direct-only="directOnly"
       v-model:rf-only="rfOnly"
-    >
-      <template #info>
-        <InfoTip :label="t('station.table.about_label')" picture="channels">
-          <span class="info-line">{{ t("station.table.about1") }}</span>
-          <span class="info-line">{{ t("station.table.about2") }}</span>
-        </InfoTip>
-      </template>
-    </StationsFilters>
+    />
     <fieldset class="listbox" :aria-labelledby="titleId">
       <legend class="boxhead">
         <span :id="titleId">{{ t("tab.stations") }}</span><span class="boxcount">{{

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The (i) of a box heading on the Email, Nearby, Bulletins and Objects tabs: it opens the scene's pop-up
+// The (i) of a box heading, or of a field that needs a picture: it opens the scene's pop-up
 // (ExplainInfo) with its picture (ScenePicture) and two lines (lib/scenes.ts), drawn with the station's own call.
 import { computed, inject } from "vue";
 import ExplainInfo from "@/components/ExplainInfo.vue";

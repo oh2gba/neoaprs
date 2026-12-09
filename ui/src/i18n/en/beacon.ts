@@ -24,9 +24,21 @@ export const beacon = {
   "beacon.send_status_now": "Send status now",
   "beacon.rig_on": "Frequency from the radio",
   "beacon.rig_off": "No frequency from a radio",
-  "beacon.about_label": "About the My station tab",
-  "beacon.about1": "The beacon is your position, sent every so often so that other stations see you on the map.",
-  "beacon.about2": "Here you set who you are, where, and what the beacon says.",
+  "beacon.explain.station.title": "Your station",
+  "beacon.explain.station.line1": "Your station is your call, your place and the symbol others see.",
+  "beacon.explain.station.line2": "Stations that hear your beacon show you this way on their map.",
+  "beacon.explain.station.picture":
+    "Your station {call}, with its place and its symbol, as it shows on the map of other stations.",
+  "beacon.explain.beacon.title": "The beacon",
+  "beacon.explain.beacon.line1": "The beacon sends your position every so often.",
+  "beacon.explain.beacon.line2": "Stations that hear it show you on their map.",
+  "beacon.explain.beacon.picture":
+    "Your station {call} sends its position every so often and shows on the map of the stations that hear it.",
+  "beacon.explain.status.title": "The status",
+  "beacon.explain.status.line1": "The status is a short line of text your station sends now and then.",
+  "beacon.explain.status.line2": "Other stations show it with your call, often the frequency you listen on.",
+  "beacon.explain.status.picture":
+    "Your station {call} sends 145.500MHz QRV, and other stations show it with your call.",
 
   "gps.label": "GPS",
   "gps.state.off": "off",

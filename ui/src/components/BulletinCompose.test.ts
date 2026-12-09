@@ -113,44 +113,42 @@ describe("BulletinCompose", () => {
     expect(wrapper.emitted("post")).toEqual([cmd("bulletin", "Net tonight", 8)]);
   });
 
-  it("has an (i) at the end of each of the four rows, named after the row, with no title", () => {
+  it("has the pop-up (i) at the end of Kind, Sent for and Group, named after the row, with no title, and none on Text", () => {
     const { wrapper } = compose();
     const toggles = wrapper
       .findAll(".composebar-fields > .field:not(.sendon-row)")
-      .map((row) => row.find(".field-control .info-toggle"));
-    expect(toggles.map((t) => t.attributes("aria-label"))).toEqual([
+      .map((row) => row.find(".field-control .explaininfo .info-toggle"));
+    expect(toggles.map((t) => (t.exists() ? t.attributes("aria-label") : null))).toEqual([
       "About Kind",
       "About Sent for",
       "About Group",
-      "About Text",
+      null,
     ]);
-    expect(toggles.map((t) => t.attributes("title"))).toEqual([undefined, undefined, undefined, undefined]);
+    expect(toggles.slice(0, 3).map((t) => t.attributes("title"))).toEqual([undefined, undefined, undefined]);
+    expect(wrapper.findAll(".composebar-fields .info-toggle")).toHaveLength(3);
   });
 
-  it("explains each row in at most two lines, Sent for in one; the kind's (i) opens its pop-up and the group's note has its picture", async () => {
+  it("opens for Kind, Sent for and Group a title, a described picture and two lines", async () => {
     const { wrapper } = compose();
-    const open = async (label: string) => {
-      await wrapper.find(`.info-toggle[aria-label='About ${label}']`).trigger("click");
-      const note = wrapper.find(".info-text");
-      return {
-        lines: note.findAll(".info-line").map((line) => line.text()),
-        picture: note.find("svg.hp").exists() ? note.find("svg.hp").attributes("data-picture") : undefined,
-      };
-    };
-    const kind = await readExplain(wrapper.find(".info-toggle[aria-label='About Kind']"));
+    const read = (label: string) => readExplain(wrapper.find(`.info-toggle[aria-label='About ${label}']`));
+    const kind = await read("Kind");
     expect(kind.title).toBe("Bulletin, announcement, group");
     expect(kind.picture).toContain("BLN3HAMS");
     expect(kind.lines).toHaveLength(2);
-    const sentFor = await open("Sent for");
-    expect(sentFor.lines).toEqual(["How long the post is repeated, counted from its first packet."]);
-    const group = await open("Group");
-    expect(group.picture).toBe("bulletingroup");
-    expect(group.lines).toHaveLength(2);
-    expect(group.lines.join(" ")).toContain("part of the address");
-    const text = await open("Text");
-    expect(text.lines).toHaveLength(2);
-    expect(text.lines[0]).toContain(`${LIMITS.message.textMax} characters`);
-    expect(text.lines[1]).toContain("Sent for");
+    const sentFor = await read("Sent for");
+    expect(sentFor.title).toBe("How long it is sent");
+    expect(sentFor.picture).toContain("BLN1");
+    expect(sentFor.lines).toEqual([
+      "Your station sends the bulletin again now and then, so late listeners get it too.",
+      "When the time chosen here is over, it stops.",
+    ]);
+    const group = await read("Group");
+    expect(group.title).toBe("A bulletin for a group");
+    expect(group.picture).toContain("BLN3HAMS");
+    expect(group.lines).toEqual([
+      "The group's name goes with the bulletin, as in BLN3HAMS.",
+      "Stations show it unless their operator chose other groups.",
+    ]);
   });
 
   it("moves nothing when the kind changes: the same four rows in the same places, Sent for as Kind is, the group's greyed unless it is a group bulletin", async () => {

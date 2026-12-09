@@ -6,12 +6,6 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
   "help.copy": "Copia",
   "help.copied": "Copiato",
   "help.me": "Mia stazione",
-  "help.picture.bulletingroup":
-    "La tua stazione invia un bollettino di gruppo, BLN3HAMS, e compare nella bacheca delle stazioni che seguono il gruppo HAMS.",
-  "help.picture.beacon": "La tua stazione invia la sua posizione a intervalli e compare sulla mappa degli altri.",
-  "help.picture.path":
-    "Il tuo pacchetto parte con il percorso WIDE1-1,WIDE2-1: prima lo ripete un digipeater di riempimento vicino, poi uno ad ampia copertura.",
-  "help.picture.status": "Il tuo stato, QRV 145.500, compare sotto la tua stazione sulla mappa degli altri.",
   "help.picture.ssid":
     "Un nominativo, YOURCALL, per tre stazioni: quello semplice è una casa, -9 un’auto, -10 un iGate.",
   "help.picture.symbol": "Scegli l’auto tra i simboli, e gli altri vedono un’auto sulla loro mappa.",
@@ -22,22 +16,15 @@ export const help: Readonly<Record<keyof typeof en, Message>> = {
   "help.picture.radius":
     "Una mappa con la stazione al centro: la mappa dettagliata arriva fino al cerchio intorno, la mappa del mondo per il resto.",
   "help.picture.position": "Un GPS dà alla tua auto la sua posizione, e i beacon la seguono lungo la strada.",
-  "help.picture.digipeater":
-    "Un’auto trasmette con WIDE1-1; la tua stazione lo ripete col tuo nominativo al suo posto, e il digipeater ad ampia copertura lo porta oltre.",
   "help.picture.logs": "Un file di log che parte allegato a una mail.",
   "help.picture.beaconoff": "La tua stazione invia un beacon, aspetta sempre lo stesso tempo e invia il successivo.",
   "help.picture.internet":
     "APRS-IS invia le stazioni entro il raggio della tua mappa, e compaiono sulla tua mappa con un anello punteggiato.",
-  "help.picture.channels":
-    "Una stazione sentita via radio porta l’etichetta del tipo di radio, Packet; una da internet porta APRS-IS e un anello punteggiato.",
   "help.picture.mercury":
     "Il tuo segnale Mercury sale e ridiscende molto lontano, presso una stazione che ha anche Mercury.",
   "help.picture.scope":
     "Una stazione lontana trasmette: la cascata mostra il suo frame nella banda segnata, e il livello di ricezione sta nell’intervallo giusto.",
-  "help.picture.tworadios":
-    "La tua radio packet raggiunge un’auto vicina; la tua radio Mercury una stazione lontana con un segnale che sale e ridiscende.",
   "help.picture.gated": "Un iGate mette in aria un pacchetto da internet, APRS-IS, e la tua radio lo riceve.",
-  "help.picture.dummy": "Stazioni inventate, nella cornice tratteggiata, sentono la tua stazione e le rispondono.",
   "help.picture.notifications":
     "Arriva un messaggio di una stazione, e questo dispositivo riproduce un suono e mostra una notifica.",
   "help.picture.encrypt":

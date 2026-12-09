@@ -17,12 +17,10 @@ import type { RadioId } from "@/lib/radios";
 import { radiosBlockedReason } from "@/lib/sendon";
 import { computed, inject, reactive, ref, watch } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
-import InfoTip from "@/components/InfoTip.vue";
 import LeftCounter from "@/components/LeftCounter.vue";
 import SendOnRow from "@/components/SendOnRow.vue";
 import TabInfo from "@/components/TabInfo.vue";
 import { t } from "@/i18n";
-import type { MessageId } from "@/i18n/catalogue";
 import { leftTitle } from "@/lib/compose";
 import { LIMITS } from "@/protocol/lists";
 import type { OwnBulletinRow } from "@/protocol/protocol";
@@ -44,8 +42,6 @@ import {
 
 const props = defineProps<{ ownBulletins: ReadonlyMap<string, OwnBulletinRow> }>();
 const emit = defineEmits<{ post: [command: PostCommand] }>();
-const about = (field: MessageId) => t("settings.about", { label: t(field) });
-const forbidden = [...LIMITS.message.forbidden].join(" ");
 const draft = useDraft("bulletin", () => reactive<PostDraft>({ kind: "bulletin", hours: null, group: "", text: "" }));
 
 /** The message length limit (lib/textlimit.ts). */
@@ -150,9 +146,7 @@ function submit(): void {
             {{ sentForText(draft.kind, choice) }}
           </option>
         </select>
-        <InfoTip :label="about('bulletins.sent_for')">
-          <span class="info-line">{{ t("bulletins.tip.sent_for") }}</span>
-        </InfoTip>
+        <TabInfo scene="bulletins.sent_for" />
       </div>
     </div>
     <div class="field" :class="{ invalid: badGroup, disabled: !grouped }">
@@ -170,10 +164,7 @@ function submit(): void {
           autocomplete="off"
           spellcheck="false"
         />
-        <InfoTip :label="about('bulletins.group')" picture="bulletingroup">
-          <span class="info-line">{{ t("bulletins.tip.group1") }}</span>
-          <span class="info-line">{{ t("bulletins.tip.group2") }}</span>
-        </InfoTip>
+        <TabInfo scene="bulletins.group" />
       </div>
     </div>
     <div class="field">
@@ -188,10 +179,6 @@ function submit(): void {
           @input="draft.text = typedInto($event, draft.text, limit)"
           @compositionend="draft.text = typedInto($event, draft.text, limit)"
         />
-        <InfoTip :label="about('bulletins.text')">
-          <span class="info-line">{{ t("bulletins.tip.text1", { max: LIMITS.message.textMax, forbidden }) }}</span>
-          <span class="info-line">{{ t("bulletins.tip.text_repeat") }}</span>
-        </InfoTip>
       </div>
     </div>
     <SendOnRow id="post-send-on" :choices="choices" :model-value="value" field @update:model-value="pick">

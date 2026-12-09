@@ -26,9 +26,23 @@ export const beacon: Readonly<Record<keyof typeof en, Message>> = {
   "beacon.send_status_now": "Invia stato ora",
   "beacon.rig_on": "Frequenza dalla radio",
   "beacon.rig_off": "Nessuna radio dà la frequenza",
-  "beacon.about_label": "Sulla scheda La mia stazione",
-  "beacon.about1": "Il beacon è la tua posizione, inviata ogni tanto perché le altre stazioni ti vedano sulla mappa.",
-  "beacon.about2": "Qui imposti chi sei, dove, e cosa dice il beacon.",
+  "beacon.explain.station.title": "La tua stazione",
+  "beacon.explain.station.line1":
+    "La tua stazione è il tuo nominativo, la tua posizione e il simbolo che vedono gli altri.",
+  "beacon.explain.station.line2": "Le stazioni che ricevono il tuo beacon ti mostrano così sulla loro mappa.",
+  "beacon.explain.station.picture":
+    "La tua stazione {call}, con la sua posizione e il suo simbolo, come compare sulla mappa delle altre stazioni.",
+  "beacon.explain.beacon.title": "Il beacon",
+  "beacon.explain.beacon.line1": "Il beacon invia la tua posizione ogni tanto.",
+  "beacon.explain.beacon.line2": "Le stazioni che lo ricevono ti mostrano sulla loro mappa.",
+  "beacon.explain.beacon.picture":
+    "La tua stazione {call} invia la sua posizione ogni tanto e compare sulla mappa delle stazioni che la ricevono.",
+  "beacon.explain.status.title": "Lo stato",
+  "beacon.explain.status.line1": "Lo stato è una breve riga di testo che la tua stazione invia ogni tanto.",
+  "beacon.explain.status.line2":
+    "Le altre stazioni lo mostrano accanto al tuo nominativo, spesso la frequenza su cui ascolti.",
+  "beacon.explain.status.picture":
+    "La tua stazione {call} invia 145.500MHz QRV, e le altre stazioni lo mostrano accanto al tuo nominativo.",
 
   "gps.label": "GPS",
   "gps.state.off": "spento",

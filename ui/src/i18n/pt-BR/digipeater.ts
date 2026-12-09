@@ -12,6 +12,13 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.wide.caution": "Amplo é para uma estação com alcance muito bom: uma antena alta e uma vista ampla.",
   "digipeater.wide.keep": "Manter Amplo",
   "digipeater.wide.back": "Voltar para Preenchimento",
+  "digipeater.explain.digipeater.title": "O digipeater",
+  "digipeater.explain.digipeater.line1":
+    "Um digipeater recebe um pacote e o retransmite, para que chegue a estações mais distantes.",
+  "digipeater.explain.digipeater.line2":
+    "Preenchimento ajuda as estações próximas, Amplo também passa os saltos seguintes.",
+  "digipeater.explain.digipeater.picture":
+    "Q1ABC transmite com WIDE1-1; sua estação {call} o recebe e o retransmite para Q1CLB, mais longe.",
   "digipeater.log.title": "Repetidos e passados",
   "digipeater.log.card_label": "Cartão de repetidos e passados",
   "digipeater.log.empty": "Nada repetido ou passado ainda.",

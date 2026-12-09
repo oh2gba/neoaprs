@@ -5,10 +5,7 @@ import type { Message } from "@/i18n/message";
 export const packets: Record<keyof typeof source, Message> = {
   "packets.filter": "Suodatin",
   "packets.filter_title": "Kutsu, teksti, laji",
-  "packets.about_label": "Tietoa paketeista",
   "packets.card_label": "Pakettikortti",
-  "packets.about1": "Jokainen kuultu (rx) tai itse lähettämäsi (tx) paketti, sellaisena kuin se kulki ilmassa.",
-  "packets.about2": "Napsauta pakettia nähdäksesi, mitä NeoAPRS siitä ymmärsi.",
   "packets.filter_label": "Suodata paketteja",
   "packets.col.time": "Aika",
   "packets.col.dir": "Suunta",

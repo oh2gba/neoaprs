@@ -23,22 +23,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.hf_radio": "Mercury-radio",
   "settings.group.lora_radio": "LoRa-radio",
   "settings.fm_enabled.name": "Packetradio",
-  "settings.fm_enabled.tip_label": "Over de packetradio",
-  "settings.fm_enabled.tip1":
-    "Je packetradio met zijn TNC of geluidskaart: het lokale netwerk, met digipeaters, paden en een baken dat een GPS volgt.",
-  "settings.fm_enabled.tip2": "Vink dit uit om deze radio uit te zetten; de instellingen blijven bewaard.",
-  "settings.hf_band.tip1": "De gebruikelijke frequentie voor klassiek APRS op HF is 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Mercury-radio",
-  "settings.hf_enabled.tip_label": "Over de Mercury-radio",
-  "settings.hf_enabled.tip1":
-    "Een radio op een geluidskaart met het Mercury-modem in NeoAPRS: alleen stations met Mercury horen hem.",
-  "settings.hf_enabled.tip2":
-    "Meerdere radio's kunnen aanstaan: elk station dat op een ervan gehoord is, staat op de kaart, en zijn Pad bepaalt via welke radio berichten gaan.",
-  "settings.lora_enabled.tip_label": "Over de LoRa-radio",
-  "settings.lora_enabled.tip1":
-    "Een LoRa APRS-board: op je netwerk, via USB of via Bluetooth. De frequentie stel je op het board in.",
-  "settings.rx_enabled.tip1":
-    "De radio luistert alleen: wat hij hoort komt binnen, en er wordt nooit iets mee verzonden.",
   "settings.enable.only_radio_title": "De enige radio van het station die aanstaat",
   "settings.group.web": "Webpagina",
   "settings.group.notifications": "Meldingen",
@@ -89,13 +74,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.comment.label": "Commentaar",
   "settings.comment.tip1":
     "Een korte tekst die met elk baken meegaat en op de kaart naast je naam staat. Maximaal {max} tekens.",
-  "settings.comment.tip2": "Voorbeeld: Thuisstation, 2 m FM",
 
   "settings.station_status.name": "Statustekst",
   "settings.station_status.label": "Tekst",
   "settings.station_status.tip1":
     "Begin met de spraakfrequentie waarop je luistert, zoals 145.500MHz, zodat radio's erop kunnen afstemmen.",
-  "settings.station_status.tip2": "Maximaal {max} tekens, bijv. 145.500MHz T088 QRV",
 
   "settings.power.label": "Vermogen",
   "settings.power.tip1":
@@ -273,11 +256,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.radius.tip2": "Een grotere straal is een grotere download: 150 km is een regio, 300 km een grote regio.",
 
   "settings.digipeater.name": "Digipeater",
-  "settings.digipeater.tip_label": "Wat de digipeater doet",
-  "settings.digipeater.tip1":
-    "Fill-in, of een vinkje, herhaalt een pakket dat om WIDE1-1 of om je roepnaam vraagt: voor stations in de buurt die geen digipeater halen.",
-  "settings.digipeater.tip2":
-    "Wide herhaalt ook WIDE2-1 en de hops daarna. Laat dit uit, tenzij je plek een slechte dekking heeft.",
   "settings.digipeater.off": "Uit",
   "settings.digipeater.on": "Aan",
   "settings.digipeater.fillin": "Fill-in",
@@ -405,22 +383,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.status_source.off": "uit",
   "settings.status_source.text": "een eigen tekst",
   "settings.status_source.rig": "de frequentie van mijn radio",
-  "settings.status_source.tip1":
-    "Een regel die andere stations achter je roepnaam zien: niets, een eigen tekst of de frequentie van je radio.",
   "settings.status_interval.name": "Statusinterval",
   "settings.status_interval.label": "Elke",
-  "settings.status_interval.tip1": "De tijd tussen twee statusrapporten.",
   "settings.status_template.name": "Statussjabloon",
   "settings.status_template.label": "Tekst",
   "settings.status_template.tip1":
     "{{freq}} wordt de frequentie van de radio en {{mode}} de mode. Ingevuld maximaal {max} tekens.",
-  "settings.status_template.tip2": "Voorbeeld: QRV {{freq}} {{mode}} geeft QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Bakeninterval",
   "settings.beacon_interval.label": "Baken",
   "settings.beacon_interval.off": "Uit",
-  "settings.beacon_interval.tip1":
-    "Hoe vaak je positie de lucht in gaat: niet vaker dan elke {min} min. Uit: geen automatisch baken; Baken nu verzendt wel.",
   "settings.beacon_interval.tip2": "30 minuten past bij een station dat op zijn plek blijft.",
   "settings.beacon_interval.tip_moving":
     "Aan: SmartBeaconing verzendt de GPS-positie, vaker naarmate je sneller gaat, en in elke bocht. Uit: geen automatisch baken.",
@@ -430,9 +402,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "Alleen direct (geen digipeaters)",
   "settings.path.custom": "Eigen…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1": "Je bakens, status en objecten gaan hierlangs op deze radio, en Rondvraag en Lokale info ook.",
-  "settings.path.tip2": "Standaard is WIDE2-2 op Packet, en WIDE1-1 op Mercury, op LoRa en op Packet op HF.",
-  "settings.path.tip3": "Alleen direct past als iedereen met wie je praat je direct hoort.",
+  "settings.explain.path.title": "Het pad",
+  "settings.explain.path.line1": "Het pad zegt hoe vaak digipeaters je pakket mogen doorgeven.",
+  "settings.explain.path.line2": "Elke hop reikt verder, en Alleen direct gebruikt geen digipeater.",
+  "settings.explain.path.picture":
+    "Je station {call} zendt met het pad WIDE2-2: één digipeater geeft het door, dan een tweede, en het bereikt Q1ABC.",
 
   "settings.confirm.label": "Bevestigen",
   "settings.confirm.yes": "Ja",
@@ -507,7 +481,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.part.level": "Niveau",
   "settings.pair.name": "Gateway",
   "settings.explain.close": "Sluiten",
-  "settings.pair.explain.about": "Hoe de gateway werkt",
   "settings.pair.explain.heading": "De gateway",
   "settings.pair.explain.picture":
     "Een station op {first} zendt met {call} in zijn pad: jouw station {call} zendt het pakket één keer uit op {second}, met {call} als gebruikt gemarkeerd.",
@@ -598,14 +571,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.serial": "Een GPS op een seriële poort",
   "settings.position.tip1":
     "Vast: het station blijft op de locatie hieronder. Een GPS: positie, koers en snelheid komen van de ontvanger.",
-  "settings.position.tip2":
-    "gpsd is de GPS-dienst van Linux. Zonder verse fix wordt er niets verzonden, nooit de thuispositie.",
   "settings.gps_host.label": "gpsd-adres",
   "settings.gps_host.tip1":
     "Waar gpsd luistert, als host:poort; laat het zoals het is als gpsd op deze computer draait.",
   "settings.gps_device.label": "GPS-poort",
   "settings.gps_device.tip1": "De poort van de GPS-ontvanger: /dev/ttyUSB1 op Linux, COM4 op Windows.",
-  "settings.gps_device.tip2": "Kies een andere poort dan die van de radio: één apparaat kan niet beide zijn.",
   "settings.gps_baud.label": "GPS-snelheid",
   "settings.gps_baud.tip1":
     "De snelheid van de ontvanger: bij de meeste 4800 of 9600. Een verkeerde snelheid geeft geen fix.",

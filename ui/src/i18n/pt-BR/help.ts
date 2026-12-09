@@ -7,12 +7,6 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "Copiar",
   "help.copied": "Copiado",
   "help.me": "Esta estação",
-  "help.picture.bulletingroup":
-    "A sua estação envia um boletim de grupo, BLN3HAMS, e ele aparece no mural das estações que seguem o grupo HAMS.",
-  "help.picture.beacon": "A sua estação envia a posição de tempos em tempos e aparece no mapa dos outros.",
-  "help.picture.path":
-    "O seu pacote sai com o caminho WIDE1-1,WIDE2-1: primeiro um digipeater de preenchimento próximo o repete, depois um de área ampla.",
-  "help.picture.status": "O seu status, QRV 145.500, aparece abaixo da sua estação no mapa dos outros.",
   "help.picture.ssid": "Um indicativo, YOURCALL, para três estações: o simples é uma casa, -9 um carro, -10 um iGate.",
   "help.picture.symbol": "Você escolhe o carro entre os símbolos, e os outros veem um carro no mapa deles.",
   "help.picture.network":
@@ -22,21 +16,14 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.radius":
     "Um mapa com a estação no meio: o mapa detalhado chega até o círculo ao redor, o mapa-múndi o resto.",
   "help.picture.position": "Um GPS dá ao seu carro a posição dele, e as balizas o seguem pelo caminho.",
-  "help.picture.digipeater":
-    "Um carro transmite com WIDE1-1 no caminho; sua estação o repete com seu indicativo no lugar, e o digipeater de área ampla o leva adiante.",
   "help.picture.logs": "Um arquivo de log que vai anexado a um e-mail.",
   "help.picture.beaconoff": "A sua estação envia uma baliza, espera sempre o mesmo tempo e envia a seguinte.",
   "help.picture.internet":
     "O APRS-IS envia as estações dentro do raio do seu mapa, e elas aparecem no seu mapa com um anel pontilhado.",
-  "help.picture.channels":
-    "Uma estação ouvida pelo rádio leva a etiqueta do tipo de rádio, Packet; uma da internet leva APRS-IS e um anel pontilhado.",
   "help.picture.mercury": "O seu sinal Mercury sobe e volta a descer bem longe, numa estação que também tem Mercury.",
   "help.picture.scope":
     "Uma estação distante transmite: a cascata mostra seu quadro na banda marcada, e o nível de recepção fica na faixa boa.",
-  "help.picture.tworadios":
-    "O seu rádio packet alcança um carro próximo; o seu rádio Mercury, uma estação distante por um sinal que sobe e volta a descer.",
   "help.picture.gated": "Um iGate põe no ar um pacote vindo da internet, APRS-IS, e o seu rádio o ouve.",
-  "help.picture.dummy": "Estações inventadas, no quadro tracejado, ouvem a sua estação e lhe respondem.",
   "help.picture.notifications":
     "Chega uma mensagem de uma estação, e este dispositivo toca um som e mostra uma notificação.",
   "help.picture.encrypt":

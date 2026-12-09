@@ -68,7 +68,7 @@ describe("EmailPane: the top", () => {
       "sendon-row",
       "maillist-wrap",
     ]);
-    expect(wrapper.find("fieldset.peoplebox > .disclosure").classes()).toContain("mail-people");
+    expect(wrapper.find("fieldset.peoplebox > .mail-people > .disclosure").exists()).toBe(true);
     expect(box.find("legend").findAll("button:not(.info-toggle)")).toHaveLength(0);
     expect(box.findAll(".sendon-row button").map((b) => b.text())).toEqual(["Check email"]);
     expect(box.find(".sendon-pair").element.firstElementChild?.textContent?.trim()).toBe("Check email");
@@ -341,13 +341,13 @@ describe("who may mail you", () => {
 
   it("is folded at first and opens, which this browser remembers, as Services on the Messages tab", async () => {
     const wrapper = pane();
-    const fold = wrapper.find<HTMLDetailsElement>("details.mail-people");
+    const fold = wrapper.find<HTMLDetailsElement>(".mail-people > details");
     expect(fold.element.open).toBe(false);
     fold.element.open = true;
     await fold.trigger("toggle");
     wrapper.unmount();
     const again = pane();
-    expect(again.find<HTMLDetailsElement>("details.mail-people").element.open).toBe(true);
+    expect(again.find<HTMLDetailsElement>(".mail-people > details").element.open).toBe(true);
     again.unmount();
   });
 });

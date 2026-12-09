@@ -29,26 +29,27 @@ export const bulletins: Record<keyof typeof source, Message> = {
   "bulletins.text": "Tekst",
   "bulletins.tip.hours": { one: "{n} uur", other: "{n} uur" },
   "bulletins.tip.days": { one: "{n} dag", other: "{n} dagen" },
-  "bulletins.tip.sent_for": "Hoe lang het bericht wordt herhaald, geteld vanaf het eerste pakket.",
-  "bulletins.tip.group1":
-    "De naam is deel van het adres, zoals in BLN3HAMS, zodat elk station het bulletin hoort en toont, tenzij de operator andere groepen koos om te tonen.",
-  "bulletins.tip.group2": "NeoAPRS toont de bulletins van elke groep die het hoort, onder Groepsberichten.",
-  "bulletins.tip.text1": "Tot {max} tekens, afdrukbaar, geen van {forbidden}.",
-  "bulletins.tip.text_repeat":
-    "Het gaat uit in één radiopakket, herhaald voor de tijd die onder Verzonden gedurende is gekozen.",
   "bulletins.explain.board.title": "Een bericht aan iedereen",
   "bulletins.explain.board.example": "Ronde om 19:00",
-  "bulletins.explain.board.line1":
-    "Een bulletin is één bericht aan iedereen. Het staat op het bord van elk station dat het hoort.",
+  "bulletins.explain.board.line1": "Elk station dat een bulletin hoort, zet het op zijn bord.",
   "bulletins.explain.board.line2": "Gebruik het om ronden, evenementen en waarschuwingen aan te kondigen.",
   "bulletins.explain.board.picture":
     "Je station {call} stuurt het bulletin BLN1, en het staat op het bord van elk station dat het hoort.",
   "bulletins.explain.kind.title": "Bulletin, aankondiging, groep",
-  "bulletins.explain.kind.line1":
-    "Een bulletin is voor wat nu telt, een aankondiging voor wat dagen waar blijft. Beide bereiken iedereen.",
-  "bulletins.explain.kind.line2":
-    "Een groepsbulletin draagt de naam van een groep. Stations tonen het, tenzij hun operator andere groepen koos.",
+  "bulletins.explain.kind.line1": "Een bulletin is voor nu, een aankondiging blijft dagen staan.",
+  "bulletins.explain.kind.line2": "Een groepsbulletin draagt de naam van een groep.",
   "bulletins.explain.kind.picture":
     "Je station {call} stuurt BLN1 voor een bulletin, BLNA voor een aankondiging en BLN3HAMS voor een bulletin van de groep HAMS.",
+  "bulletins.explain.sent_for.title": "Hoe lang het wordt verzonden",
+  "bulletins.explain.sent_for.line1":
+    "Je station zendt het bulletin steeds opnieuw uit, zodat wie later luistert het ook krijgt.",
+  "bulletins.explain.sent_for.line2": "Als de hier gekozen tijd om is, stopt het.",
+  "bulletins.explain.sent_for.picture":
+    "Je station {call} zendt BLN1 steeds opnieuw uit, eerst vaak en daarna minder vaak, tot de 4 uur om zijn.",
+  "bulletins.explain.group.title": "Een bulletin voor een groep",
+  "bulletins.explain.group.line1": "De naam van de groep gaat mee met het bulletin, zoals in BLN3HAMS.",
+  "bulletins.explain.group.line2": "Stations tonen het, tenzij hun operator andere groepen koos.",
+  "bulletins.explain.group.picture":
+    "Je station {call} stuurt BLN3HAMS, en het staat op het bord van de stations die de groep HAMS volgen.",
   "bulletins.post": "Plaatsen",
 } as const;

@@ -229,7 +229,7 @@ function remove(call: string): void {
       </div>
       <MessageServices v-if="servicesOpen" @write="(to, text) => emit('write', to, text)" />
       <DisclosureBox
-        class="convlist-servicesfold"
+        class="convlist-servicesfold upfold"
         :title="t('messages.services')"
         :open="servicesOpen"
         @folded="servicesOpen = $event"

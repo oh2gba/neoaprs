@@ -11,7 +11,6 @@ import { fakeDaemon, withDaemon } from "@/test/context";
 import { ago, packet as made, radioRow, radiosTopic } from "@/test/fixtures";
 import { stubWidth } from "@/test/width";
 import { missingRoles } from "@/test/tableroles";
-import { expectTabInfo } from "@/test/boxhead";
 
 /** A packet a minute after the one before it, so that none is a further copy of another. */
 const packet = (id: number, extra: Parameters<typeof made>[1] = {}) =>
@@ -43,13 +42,11 @@ afterEach(() => {
 });
 
 describe("PacketsLog", () => {
-  it("has the (i) of the tab beside the title of its first box, Filter, which says what the list is", async () => {
+  it("has no (i) beside the title of its first box, Filter", () => {
     const wrapper = mount(PacketsLog, { props: { packets } });
-    const legend = expectTabInfo(wrapper, "Filter", "About the packets");
-    await legend.find(".info-toggle").trigger("click");
-    expect(legend.find(".info-text").text()).toContain(
-      "Every packet heard (in) or sent by you (out), as it went over the air.",
-    );
+    const legend = wrapper.find(".tablepane > fieldset legend");
+    expect(legend.text()).toBe("Filter");
+    expect(legend.find(".info-toggle").exists()).toBe(false);
   });
 
   it("takes what is typed on the tab into the filter, as the Stations tab does, but not in a card", () => {
@@ -296,7 +293,7 @@ describe("PacketsLog", () => {
     expect(wrapper.findAll("fieldset")).toHaveLength(1);
     expect(wrapper.find("fieldset.listbox").exists()).toBe(false);
     const head = wrapper.find("fieldset.filters > legend");
-    expect([...head.element.children].map((child) => child.className)).toEqual(["", "infotip", "boxcount"]);
+    expect([...head.element.children].map((child) => child.className)).toEqual(["", "boxcount"]);
     expect(head.find(".boxcount").text()).toBe("3 of 3 packets");
     expect(wrapper.find(".tablepane > .cardlines > .scroll .packet-row").exists()).toBe(true);
     expect(cssRule(".cardlines")).toMatch(/flex:\s*1/);

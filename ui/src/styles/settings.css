@@ -130,6 +130,10 @@ fieldset:has(.field-control > .input ~ .btn) {
   --own-info: 0px;
   --own-slot: 0px;
 }
+/* a radio's Enable has no (i) but keeps the height of a row with one */
+.radioenable > .field-control {
+  min-height: var(--info-w);
+}
 /* Radio control: the list on its own line, ending where the other rows' fields end, with the (i); Test and
    the room of its answer on the line under */
 .field-control:has(> .rigtest) {
@@ -579,6 +583,15 @@ details[open] > summary::before,
   margin-right: 0;
   border-width: 8px 5px 0;
   border-color: var(--muted) transparent transparent;
+}
+/* a fold that opens above its heading (Services in Messages, the people in Email): what it opens stands before it,
+   its own body is empty, and the open arrow points up */
+.upfold > .disclosure-body {
+  display: none;
+}
+details.upfold[open] > summary::before {
+  border-width: 0 5px 8px;
+  border-color: transparent transparent var(--muted);
 }
 /* the status row of a group (StatusFold): the arrow, the state and the words */
 .statushead {

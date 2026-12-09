@@ -27,9 +27,21 @@ export const beacon: Record<keyof typeof source, Message> = {
   "beacon.send_status_now": "Status nu verzenden",
   "beacon.rig_on": "Frequentie van de radio",
   "beacon.rig_off": "Geen radio geeft een frequentie",
-  "beacon.about_label": "Over het tabblad Mijn station",
-  "beacon.about1": "Het baken is je positie, die regelmatig wordt verzonden zodat andere stations je op de kaart zien.",
-  "beacon.about2": "Hier stel je in wie je bent, waar je bent en wat het baken zegt.",
+  "beacon.explain.station.title": "Je station",
+  "beacon.explain.station.line1": "Je station is je roepnaam, je plek en het symbool dat anderen zien.",
+  "beacon.explain.station.line2": "Stations die je baken horen, tonen je zo op hun kaart.",
+  "beacon.explain.station.picture":
+    "Je station {call}, met zijn plek en zijn symbool, zoals het op de kaart van andere stations staat.",
+  "beacon.explain.beacon.title": "Het baken",
+  "beacon.explain.beacon.line1": "Het baken zendt af en toe je positie uit.",
+  "beacon.explain.beacon.line2": "Stations die het horen, tonen je op hun kaart.",
+  "beacon.explain.beacon.picture":
+    "Je station {call} zendt af en toe zijn positie uit en staat op de kaart van de stations die het horen.",
+  "beacon.explain.status.title": "De status",
+  "beacon.explain.status.line1": "De status is een korte regel tekst die je station af en toe uitzendt.",
+  "beacon.explain.status.line2": "Andere stations tonen hem bij je roepnaam, vaak de frequentie waarop je luistert.",
+  "beacon.explain.status.picture":
+    "Je station {call} zendt 145.500MHz QRV uit, en andere stations tonen dat bij je roepnaam.",
 
   "gps.label": "GPS",
   "gps.state.off": "uit",

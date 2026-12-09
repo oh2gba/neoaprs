@@ -5,12 +5,6 @@ export const help = {
   "help.copy": "Copy",
   "help.copied": "Copied",
   "help.me": "This station",
-  "help.picture.bulletingroup":
-    "Your station sends a group bulletin, BLN3HAMS, and it shows on the board of the stations that follow the group HAMS.",
-  "help.picture.beacon": "Your station sends its position every so often and shows on the map of the others.",
-  "help.picture.path":
-    "Your packet goes out with the path WIDE1-1,WIDE2-1: a fill-in digipeater nearby repeats it first, then a wide-area one.",
-  "help.picture.status": "Your status, QRV 145.500, shows under your station on the map of the others.",
   "help.picture.ssid":
     "One call sign, YOURCALL, for three stations: the plain call is a house, -9 a car, -10 an iGate.",
   "help.picture.symbol": "You pick the car among the symbols, and the others see a car on their map.",
@@ -21,21 +15,14 @@ export const help = {
   "help.picture.radius":
     "A map with the station in the middle: the detailed map reaches the circle around it, the world map the rest.",
   "help.picture.position": "A GPS gives your car its position, and the beacons follow it along the way.",
-  "help.picture.digipeater":
-    "A car sends with WIDE1-1 in its path; your station repeats it with your call in its place, and the wide-area digipeater takes it on.",
   "help.picture.logs": "A log file that goes, attached, in an e-mail.",
   "help.picture.beaconoff": "Your station sends a beacon, waits the same time, and sends the next one.",
   "help.picture.internet":
     "APRS-IS sends the stations within your map's radius, and they show on your map with a dotted ring.",
-  "help.picture.channels":
-    "A station heard by radio is tagged with the radio's kind, Packet; one from the internet is tagged APRS-IS and has a dotted ring.",
   "help.picture.mercury": "Your Mercury signal goes up and comes down far away, at a station that has Mercury too.",
   "help.picture.scope":
     "A distant station sends: the waterfall shows its frame in the marked band, and the receive level stands in its good range.",
-  "help.picture.tworadios":
-    "Your packet radio reaches a car nearby; your Mercury radio reaches a distant station by a signal that goes up and comes down.",
   "help.picture.gated": "An iGate puts a packet from the internet, APRS-IS, on the air, and your radio hears it.",
-  "help.picture.dummy": "Made-up stations, in the dashed frame, hear your station and answer it.",
   "help.picture.notifications":
     "A message from a station arrives, and this device plays a sound and shows a notification.",
   "help.picture.encrypt":

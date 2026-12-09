@@ -4,10 +4,12 @@
 // calls. Default and Direct only apply at once (`choose`); custom calls apply on Enter or blur
 // (`commit`), Esc (`cancel`) restores the path in force. A path that is neither of the first two shows
 // as Custom. An empty custom field is Default again. The PathBuilder button builds from the path in
-// force; Use applies it at once. Radio only is a tick of the builder, RFONLY last in the calls.
+// force; Use applies it at once. Radio only is a tick of the builder, RFONLY last in the calls. Its (i) is the
+// pop-up of what a path is.
 import { computed, ref, watch } from "vue";
 import PathBuilder from "@/components/PathBuilder.vue";
 import SettingsField from "@/components/SettingsField.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { t } from "@/i18n";
 import { DIRECT, callListText } from "@/lib/calls";
 import { confirms } from "@/lib/ime";
@@ -155,6 +157,7 @@ watch(
         @keydown.esc="escape"
       />
       <PathBuilder :value="modelValue" :usual="recommended" :radio="radio" @use="build" />
+      <TabInfo scene="settings.path" />
     </template>
   </SettingsField>
 </template>

@@ -177,15 +177,14 @@ describe("groupKeys", () => {
     expect(FIELDS["status/source"]?.kind).toBe("choice");
     expect(FIELDS["beacon/antenna_direction"]?.kind).toBe("choice");
   });
-  it("explains the fields that a word cannot in an (i) of two to four sentences and an example, not on hover", () => {
+  it("explains the fields that a word cannot in a short (i), not on hover, and leaves the rest to their box's (i)", () => {
+    for (const key of ["status/source", "status/interval_min", "beacon/path"])
+      expect(FIELDS[key]?.tip, key).toBeUndefined();
     const keys = [
       "station/comment",
       "station/status",
-      "status/source",
       "status/template",
-      "status/interval_min",
       "beacon/interval_min",
-      "beacon/path",
       "gps/source",
       "gps/host",
       "gps/device",
@@ -208,12 +207,9 @@ describe("groupKeys", () => {
   it("gives the numbers and the examples in the (i) of the fields that have them", () => {
     const tip = (key: string) => (FIELDS[key]?.tip ?? []).join(" ");
     expect(tip("station/comment")).toContain("43");
-    expect(tip("station/status")).toContain("55");
-    expect(tip("beacon/interval_min")).toContain("20");
-    expect(tip("beacon/path")).toContain("WIDE2-2");
-    expect(tip("beacon/path")).toContain("WIDE1-1");
+    expect(tip("station/status")).toContain("145.500MHz");
+    expect(tip("beacon/interval_min")).toContain("30 minutes");
     expect(tip("status/template")).toMatch(/\{freq\}.*\{mode\}/);
-    expect(tip("status/template")).toContain("14.074 MHz USB");
   });
   it("shows the status fields its source needs", () => {
     const shown = (values: Record<string, string>) =>

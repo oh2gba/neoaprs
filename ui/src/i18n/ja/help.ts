@@ -7,12 +7,6 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "コピー",
   "help.copied": "コピーしました",
   "help.me": "この局",
-  "help.picture.bulletingroup":
-    "自局がグループ掲示(BLN3HAMS)を送ると、グループHAMSをフォローしている局の掲示板に表示されます。",
-  "help.picture.beacon": "自局が一定の間隔で位置を送り、他の局の地図に表示されます。",
-  "help.picture.path":
-    "パケットはパスWIDE1-1,WIDE2-1で出ていき、まず近くのフィルインのデジピーター、次に広域のデジピーターが中継します。",
-  "help.picture.status": "自局のステータス(QRV 145.500)が、他の局の地図で自局の下に表示されます。",
   "help.picture.ssid": "1つのコールサイン YOURCALL で3つの局: そのままなら自宅、-9 は車、-10 は iGate です。",
   "help.picture.symbol": "シンボルの中から車を選ぶと、他の局の地図に車が表示されます。",
   "help.picture.network":
@@ -20,19 +14,13 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.accesskey": "鍵は電話で一度入力するだけです。その後、電話はページを開き、ログインしたままになります。",
   "help.picture.radius": "中央に自局がある地図。詳細な地図は周囲の円の中まで、その外は世界地図です。",
   "help.picture.position": "GPSが車に位置を与え、ビーコンが道に沿ってそれを追います。",
-  "help.picture.digipeater":
-    "車がパスにWIDE1-1を入れて送ります。自局はその場所を自局のコールサインにして中継し、広域のデジピーターが先へ送ります。",
   "help.picture.logs": "ログファイルをメールに添付して送ります。",
   "help.picture.beaconoff": "自局がビーコンを送り、いつも同じ時間待って、次のビーコンを送ります。",
   "help.picture.internet": "APRS-ISが地図の半径内の局を送り、それらは点線の輪付きで地図に表示されます。",
-  "help.picture.channels":
-    "無線で受信した局には無線機の種類の札(Packet)が付き、インターネットから来た局にはAPRS-ISの札と点線の輪が付きます。",
   "help.picture.mercury": "自局のMercuryの信号は上がって遠くで下り、Mercuryを持つ局に届きます。",
   "help.picture.scope":
     "遠くの局が送信すると、ウォーターフォールの印の付いた帯域にそのフレームが現れ、受信レベルは適正範囲にあります。",
-  "help.picture.tworadios": "Packet無線機は近くの車に届き、Mercury無線機は上がって下りてくる信号で遠くの局に届きます。",
   "help.picture.gated": "iGateがインターネット(APRS-IS)からのパケットを電波で送り、自局の無線機がそれを受信します。",
-  "help.picture.dummy": "破線の枠の中の作り物の局が自局を受信し、応答します。",
   "help.picture.notifications": "局からメッセージが届くと、この端末が音を鳴らし、通知を表示します。",
   "help.picture.encrypt":
     "自局と相手の局は互いの鍵を持っています。メッセージは鍵をかけて送られ、相手の局がそれを読みます。",

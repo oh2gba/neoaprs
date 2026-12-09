@@ -23,21 +23,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.hf_radio": "Rádio Mercury",
   "settings.group.lora_radio": "Rádio LoRa",
   "settings.fm_enabled.name": "Rádio packet",
-  "settings.fm_enabled.tip_label": "Sobre o rádio packet",
-  "settings.fm_enabled.tip1":
-    "Seu rádio packet com o TNC ou a placa de som dele: a rede local, com digipeaters, caminhos e um beacon que segue um GPS.",
-  "settings.fm_enabled.tip2": "Desmarque para deixar este rádio desligado; os ajustes dele são mantidos.",
-  "settings.hf_band.tip1": "A frequência habitual do APRS clássico em HF é 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Rádio Mercury",
-  "settings.hf_enabled.tip_label": "Sobre o rádio Mercury",
-  "settings.hf_enabled.tip1":
-    "Um rádio em uma placa de som com o modem Mercury que vem no NeoAPRS: só estações com Mercury o ouvem.",
-  "settings.hf_enabled.tip2":
-    "Vários rádios podem estar ligados: toda estação ouvida por qualquer um está no mapa, e o seu Caminho diz por qual rádio vão as mensagens.",
-  "settings.lora_enabled.tip_label": "Sobre o rádio LoRa",
-  "settings.lora_enabled.tip1":
-    "Uma placa LoRa APRS: na sua rede, em USB ou em Bluetooth. A frequência é definida na placa.",
-  "settings.rx_enabled.tip1": "Ele só escuta: o que ouve entra, e nada é enviado por ele.",
   "settings.enable.only_radio_title": "O único rádio ligado da estação",
   "settings.group.web": "Página web",
   "settings.group.notifications": "Notificações",
@@ -88,13 +74,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.comment.label": "Comentário",
   "settings.comment.tip1":
     "Um texto curto enviado em cada beacon e mostrado ao lado do seu nome no mapa. Até {max} caracteres.",
-  "settings.comment.tip2": "Exemplo: QTH fixo, 2 m FM",
 
   "settings.station_status.name": "Texto de status",
   "settings.station_status.label": "Texto",
   "settings.station_status.tip1":
     "Comece com a frequência de voz em que você escuta, como 145.500MHz, para que os rádios possam sintonizá-la.",
-  "settings.station_status.tip2": "Até {max} caracteres, p. ex. 145.500MHz T088 QRV",
 
   "settings.power.label": "Potência",
   "settings.power.tip1":
@@ -264,11 +248,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.radius.tip2": "Um raio maior é um download maior: 150 km são uma região, 300 km uma região grande.",
 
   "settings.digipeater.name": "Digipeater",
-  "settings.digipeater.tip_label": "O que o digipeater faz",
-  "settings.digipeater.tip1":
-    "Preenchimento, ou um visto, repete um pacote que pede WIDE1-1 ou o seu indicativo: para estações próximas que não alcançam nenhum digipeater.",
-  "settings.digipeater.tip2":
-    "Amplo repete também WIDE2-1 e os saltos seguintes. Deixe desativado, a menos que o seu local tenha cobertura fraca.",
   "settings.digipeater.off": "Desativado",
   "settings.digipeater.on": "Ativado",
   "settings.digipeater.fillin": "Preenchimento",
@@ -398,22 +377,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.status_source.off": "desligado",
   "settings.status_source.text": "um texto meu",
   "settings.status_source.rig": "a frequência do meu rádio",
-  "settings.status_source.tip1":
-    "Uma linha que as outras estações veem depois do seu indicativo: nenhuma, um texto seu ou a frequência do seu rádio.",
   "settings.status_interval.name": "Intervalo do status",
   "settings.status_interval.label": "A cada",
-  "settings.status_interval.tip1": "O tempo entre dois status.",
   "settings.status_template.name": "Modelo do status",
   "settings.status_template.label": "Texto",
   "settings.status_template.tip1":
     "{{freq}} vira a frequência do rádio e {{mode}} o seu modo. Até {max} caracteres depois de preenchido.",
-  "settings.status_template.tip2": "Exemplo: QRV {{freq}} {{mode}} resulta em QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Intervalo do beacon",
   "settings.beacon_interval.label": "Beacon",
   "settings.beacon_interval.off": "Desligado",
-  "settings.beacon_interval.tip1":
-    "Com que frequência sua posição sai: não mais que a cada {min} min. Desligado: sem beacon automático; Beacon agora ainda envia.",
   "settings.beacon_interval.tip2": "30 minutos servem para uma estação que fica parada.",
   "settings.beacon_interval.tip_moving":
     "Ligado: o SmartBeaconing envia a posição GPS, mais vezes quanto mais rápido você vai e em cada curva. Desligado: sem beacon automático.",
@@ -423,10 +396,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "Somente direto (sem digipeaters)",
   "settings.path.custom": "Personalizado…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1":
-    "Seu beacon, seu status e seus objetos seguem por ele neste rádio, e também Perguntar ao redor e Info local.",
-  "settings.path.tip2": "O padrão é WIDE2-2 em Packet, e WIDE1-1 em Mercury, em LoRa e em Packet em HF.",
-  "settings.path.tip3": "Só direto se todos com quem você fala ouvem você diretamente.",
+  "settings.explain.path.title": "O caminho",
+  "settings.explain.path.line1": "O caminho diz quantas vezes os digipeaters podem retransmitir seu pacote.",
+  "settings.explain.path.line2": "Cada salto vai mais longe, e Somente direto não usa nenhum digipeater.",
+  "settings.explain.path.picture":
+    "Sua estação {call} transmite com o caminho WIDE2-2: um digipeater o retransmite, depois um segundo, e ele chega a Q1ABC.",
 
   "settings.confirm.label": "Confirmar",
   "settings.confirm.yes": "Sim",
@@ -502,7 +476,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.part.level": "Nível",
   "settings.pair.name": "Gateway",
   "settings.explain.close": "Fechar",
-  "settings.pair.explain.about": "Como o gateway funciona",
   "settings.pair.explain.heading": "O gateway",
   "settings.pair.explain.picture":
     "Uma estação em {first} transmite com {call} no caminho: sua estação {call} envia o pacote uma vez em {second}, com {call} marcado como usado.",
@@ -589,14 +562,10 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.gpsd": "Um GPS via gpsd",
   "settings.position.serial": "Um GPS em uma porta serial",
   "settings.position.tip1": "Fixa: a estação fica no local abaixo. Um GPS: posição, rumo e velocidade vêm do receptor.",
-  "settings.position.tip2":
-    "gpsd é o serviço de GPS do Linux. Sem uma posição recente nada é enviado, nunca a da casa.",
   "settings.gps_host.label": "Endereço do gpsd",
   "settings.gps_host.tip1": "Onde o gpsd escuta, como host:porta; deixe como está se o gpsd roda neste computador.",
   "settings.gps_device.label": "Porta do GPS",
   "settings.gps_device.tip1": "A porta do receptor GPS: /dev/ttyUSB1 no Linux, COM4 no Windows.",
-  "settings.gps_device.tip2":
-    "Mantenha-a separada da porta do rádio: um mesmo dispositivo não pode fazer as duas coisas.",
   "settings.gps_baud.label": "Velocidade do GPS",
   "settings.gps_baud.tip1":
     "A velocidade do receptor: 4800 ou 9600 na maioria. Uma velocidade errada aparece como sem posição.",

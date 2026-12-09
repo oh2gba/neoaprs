@@ -23,20 +23,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.group.hf_radio": "Mercury無線機",
   "settings.group.lora_radio": "LoRa無線機",
   "settings.fm_enabled.name": "Packet無線機",
-  "settings.fm_enabled.tip_label": "Packet無線機について",
-  "settings.fm_enabled.tip1":
-    "Packet無線機とそのTNCまたはサウンドカード：デジピーターやパスを使うローカルのネットワークと、GPSに追従するビーコン。",
-  "settings.fm_enabled.tip2": "チェックを外すとこの無線機はオフのままになり、設定は残ります。",
-  "settings.hf_band.tip1": "HFの従来のAPRSでよく使われる周波数は10.1476 MHz USBです。",
   "settings.hf_enabled.name": "Mercury無線機",
-  "settings.hf_enabled.tip_label": "Mercury無線機について",
-  "settings.hf_enabled.tip1":
-    "サウンドカードにつないだ無線機とMercuryモデム（NeoAPRSに同梱）：受信できるのはMercuryの局だけです。",
-  "settings.hf_enabled.tip2":
-    "複数の無線機をオンにできます。どれかで受信した局はすべて地図に載り、その局へのメッセージをどの無線機で送るかは「パス」で決まります。",
-  "settings.lora_enabled.tip_label": "LoRa無線機について",
-  "settings.lora_enabled.tip1": "LoRa APRSボード：ネットワーク、USB、またはBluetooth経由。周波数はボードで設定します。",
-  "settings.rx_enabled.tip1": "聞くだけです。聞こえたものは取り込まれ、送信は一切しません。",
   "settings.enable.only_radio_title": "この局でオンになっている唯一の無線機",
   "settings.group.web": "Webページ",
   "settings.group.notifications": "通知",
@@ -85,12 +72,10 @@ export const settings: Record<keyof typeof source, Message> = {
 
   "settings.comment.label": "コメント",
   "settings.comment.tip1": "ビーコンごとに送られ、地図上で名前の横に表示される短い文です。最大{max}文字。",
-  "settings.comment.tip2": "例: Home station, 2 m FM",
 
   "settings.station_status.name": "ステータステキスト",
   "settings.station_status.label": "テキスト",
   "settings.station_status.tip1": "聞いている音声周波数を 145.500MHz の形で先頭に書くと、無線機が合わせられます。",
-  "settings.station_status.tip2": "{max}文字まで。例: 145.500MHz T088 QRV",
 
   "settings.power.label": "出力",
   "settings.power.tip1": "送信出力(W)です。アンテナの項目と合わせて PHG コード(どこまで聞こえるか)を送ります。",
@@ -255,11 +240,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.radius.tip2": "半径が大きいほどダウンロードも大きくなります。150 km は1つの地方、300 km は広い地方です。",
 
   "settings.digipeater.name": "デジピーター",
-  "settings.digipeater.tip_label": "デジピーターの働き",
-  "settings.digipeater.tip1":
-    "フィルイン(またはチェック)は、WIDE1-1またはあなたのコールサインを求めるパケットを中継します。どのデジピーターにも届かない近くの局のためです。",
-  "settings.digipeater.tip2":
-    "ワイドはWIDE2-1とその先のホップも中継します。電波の届きにくい場所でない限り、無効のままにしてください。",
   "settings.digipeater.off": "無効",
   "settings.digipeater.on": "有効",
   "settings.digipeater.fillin": "フィルイン",
@@ -380,22 +360,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.status_source.off": "なし",
   "settings.status_source.text": "自分のテキスト",
   "settings.status_source.rig": "無線機の周波数",
-  "settings.status_source.tip1":
-    "他の局にコールサインの後ろに見える1行です。なし、自分の文、または無線機の周波数から選びます。",
   "settings.status_interval.name": "ステータスの間隔",
   "settings.status_interval.label": "間隔",
-  "settings.status_interval.tip1": "2回のステータスの間隔です。",
   "settings.status_template.name": "ステータスのテンプレート",
   "settings.status_template.label": "テキスト",
   "settings.status_template.tip1":
     "{{freq}} は無線機の周波数、{{mode}} はモードに置き換わります。置き換え後で最大{max}文字。",
-  "settings.status_template.tip2": "例: QRV {{freq}} {{mode}} は QRV 14.074 MHz USB になります",
 
   "settings.beacon_interval.name": "ビーコンの間隔",
   "settings.beacon_interval.label": "ビーコン",
   "settings.beacon_interval.off": "オフ",
-  "settings.beacon_interval.tip1":
-    "位置を送る間隔:{min}分より短くはなりません。オフ:自動のビーコンは送りません。「今すぐビーコン」は送ります。",
   "settings.beacon_interval.tip2": "動かない局なら30分が適当です。",
   "settings.beacon_interval.tip_moving":
     "オン:SmartBeaconingがGPS位置を送ります。速いほど、曲がるたびに多く送ります。オフ:自動のビーコンは送りません。",
@@ -405,10 +379,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "直接のみ(デジピーターなし)",
   "settings.path.custom": "カスタム…",
   "settings.path.custom_label": "デジピーター",
-  "settings.path.tip1":
-    "この無線機では、ビーコン、ステータス、オブジェクトがこのパスで送信され、周囲に問い合わせとローカル情報も同じです。",
-  "settings.path.tip2": "既定は、Packetでは WIDE2-2、Mercury、LoRa、HFのPacketでは WIDE1-1 です。",
-  "settings.path.tip3": "話す相手の全員に直接届くときだけ「直接のみ」にします。",
+  "settings.explain.path.title": "パス",
+  "settings.explain.path.line1": "パスは、デジピーターが自局のパケットを何回中継してよいかを示します。",
+  "settings.explain.path.line2": "ホップごとに遠くへ届き、「直接のみ」はデジピーターを使いません。",
+  "settings.explain.path.picture":
+    "自局 {call} がパス WIDE2-2 で送ると、デジピーターが中継し、さらにもう1台が中継して、Q1ABC に届きます。",
 
   "settings.confirm.label": "確認",
   "settings.confirm.yes": "はい",
@@ -482,7 +457,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.part.level": "レベル",
   "settings.pair.name": "ゲートウェイ",
   "settings.explain.close": "閉じる",
-  "settings.pair.explain.about": "ゲートウェイの仕組み",
   "settings.pair.explain.heading": "ゲートウェイ",
   "settings.pair.explain.picture":
     "{first}の局がパスに{call}を入れて送信すると、あなたの局{call}はそのパケットを{call}を使用済みにして{second}から一度だけ送信します。",
@@ -570,14 +544,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.gpsd": "gpsd経由のGPS",
   "settings.position.serial": "シリアルポートのGPS",
   "settings.position.tip1": "固定: 局は下の場所にとどまります。GPS: 位置・針路・速度は受信機から得ます。",
-  "settings.position.tip2":
-    "gpsd は Linux の GPS サービスです。最新の測位がないときは何も送らず、自宅の位置を送ることもありません。",
   "settings.gps_host.label": "gpsdのアドレス",
   "settings.gps_host.tip1":
     "gpsd が待ち受ける場所(ホスト:ポート)です。gpsd がこのコンピューターで動いているなら、そのままにします。",
   "settings.gps_device.label": "GPSのポート",
   "settings.gps_device.tip1": "GPS 受信機のポートです。Linux なら /dev/ttyUSB1、Windows なら COM4 など。",
-  "settings.gps_device.tip2": "無線機のポートとは別にしてください。1つのデバイスを両方には使えません。",
   "settings.gps_baud.label": "GPSの通信速度",
   "settings.gps_baud.tip1": "受信機の速度です。多くは 4800 か 9600 です。違うと測位できません。",
   "settings.travel.label": "移動手段",

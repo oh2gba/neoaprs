@@ -6,7 +6,6 @@ import { takeUnits } from "@/lib/units";
 import { cssRule } from "@/test/css";
 import { fakeDaemon, withDaemon } from "@/test/context";
 import { ago, station, table } from "@/test/fixtures";
-import { expectTabInfo } from "@/test/boxhead";
 import type { StationRow } from "@/protocol/protocol";
 
 const rows = table(
@@ -36,14 +35,11 @@ function make(selected: string | null = null, aging: Aging = never, stations = r
 beforeEach(() => localStorage.clear());
 
 describe("StationsTable", () => {
-  it("has the (i) of the tab beside the title of its first box, Filter, which says what the list is and what the tick means", async () => {
+  it("has no (i) beside the title of its first box, Filter", () => {
     const wrapper = make();
-    const legend = expectTabInfo(wrapper, "Filter", "About the stations");
-    await legend.find(".info-toggle").trigger("click");
-    expect(legend.find(".info-text").text()).toContain(
-      "Every station heard, with its distance and direction from you.",
-    );
-    expect(legend.find(".info-text").text()).toContain("heard direct, with no digipeater");
+    const legend = wrapper.find(".tablepane > fieldset legend");
+    expect(legend.text()).toBe("Filter");
+    expect(legend.find(".info-toggle").exists()).toBe(false);
   });
 
   it("has the table in a box Stations, the count right after its title and Forget all alone at the right of its foot", () => {

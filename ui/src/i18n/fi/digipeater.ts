@@ -13,6 +13,13 @@ export const digipeater: Record<keyof typeof source, Message> = {
     "Laaja on tarkoitettu asemalle, jonka kuuluvuus on erittäin hyvä: korkea antenni ja laaja näkymä.",
   "digipeater.wide.keep": "Pidä Laaja",
   "digipeater.wide.back": "Takaisin Täydentävään",
+  "digipeater.explain.digipeater.title": "Digipeateri",
+  "digipeater.explain.digipeater.line1":
+    "Digipeateri kuulee paketin ja lähettää sen eteenpäin, jolloin se tavoittaa kauempana olevat asemat.",
+  "digipeater.explain.digipeater.line2":
+    "Täydentävä auttaa lähellä olevia asemia, Laaja välittää myös myöhemmät hypyt.",
+  "digipeater.explain.digipeater.picture":
+    "Q1ABC lähettää polulla WIDE1-1; asemasi {call} kuulee sen ja lähettää sen eteenpäin kauempana olevalle Q1CLB:lle.",
   "digipeater.log.title": "Toistetut ja välitetyt",
   "digipeater.log.card_label": "Toistetut ja välitetyt -kortti",
   "digipeater.log.empty": "Ei vielä toistettuja eikä välitettyjä.",

@@ -10,6 +10,12 @@ export const digipeater = {
   "digipeater.wide.caution": "Wide is meant for a station with a very good range: a high antenna and a wide view.",
   "digipeater.wide.keep": "Keep Wide",
   "digipeater.wide.back": "Back to Fill-in",
+  "digipeater.explain.digipeater.title": "The digipeater",
+  "digipeater.explain.digipeater.line1":
+    "A digipeater hears a packet and sends it on, so it reaches stations further away.",
+  "digipeater.explain.digipeater.line2": "Fill-in helps stations nearby; Wide also passes on the later hops.",
+  "digipeater.explain.digipeater.picture":
+    "Q1ABC sends with WIDE1-1; your station {call} hears it and sends it on to Q1CLB further away.",
   "digipeater.log.title": "Repeated and passed",
   "digipeater.log.card_label": "Repeated and passed card",
   "digipeater.log.empty": "Nothing repeated or passed yet.",

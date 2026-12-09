@@ -1,7 +1,7 @@
 // Classic APRS on HF in the Radio group: a KISS TNC's box has the tick On HF, which stores the
 // radio's own `on_hf`; a radio of the type "Sound card, 300 (HF)" has the Sound card box with no
 // speed row, its type named clear alone, and the (i) of its Enable names the usual dial.
-import { DOMWrapper, flushPromises, mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import SettingsForm from "@/components/SettingsForm.vue";
 import { fakeDaemon, withDaemon } from "@/test/context";
@@ -77,18 +77,12 @@ describe("classic APRS on HF in the Radio group", () => {
     expect(type.element.selectedOptions[0]?.textContent?.trim()).toBe("Packet, sound card, 300");
   });
 
-  it("names the usual dial in the (i) of the 300 radio's Enable, in one line, and not in a KISS TNC's", async () => {
+  it("has no (i) on the Enable of the 300 radio or of a KISS TNC", async () => {
     const { wrapper, box } = make();
     mounted = wrapper;
     await flushPromises();
-    const open = async (id: string) => {
-      const toggle = wrapper.find(`#${id}`).element.closest(".field")?.querySelector<HTMLButtonElement>(".info-toggle");
-      if (!toggle) throw new Error(`no (i) beside ${id}`);
-      await new DOMWrapper(toggle).trigger("click");
-      return wrapper.find(".info-text").text();
-    };
-    expect(await open("set-radio-4-enabled")).toMatch(/^The usual classic APRS dial on HF is 10\.1476 MHz USB\./);
-    expect(await open("set-radio-3-enabled")).not.toContain("10.1476");
+    for (const id of ["set-radio-4-enabled", "set-radio-3-enabled"])
+      expect(wrapper.find(`#${id}`).element.closest(".field")?.querySelector(".info-toggle"), id).toBeNull();
     expect(box("30 m").exists()).toBe(true);
   });
 });

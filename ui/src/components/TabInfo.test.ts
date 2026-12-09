@@ -1,7 +1,6 @@
-// The (i) of the box headings on the Email, Nearby, Bulletins and Objects tabs: each opens its pop-up (a title, one
-// picture with its description and two lines) and gives the focus back on close; a press in a fold's summary does not
-// fold it; the thirteen places use it and not the small note; and every scene's words stay inside the picture and
-// apart, in every language.
+// The (i) of the box headings and of some fields: each opens its pop-up (a title, one picture with its description and
+// two lines) and gives the focus back on close; a press in a fold's summary does not fold it; the nineteen places use it
+// and not the small note; and every scene's words stay inside the picture and apart, in every language.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -32,9 +31,14 @@ afterEach(() => {
 const english = en as Record<string, unknown>;
 const text = (id: string): string => String(english[id]);
 /** The English texts of a scene, with the values the page puts in. */
+/** The catalogue part of a scene's tab, where it is not the tab's own name. */
+const PART: Record<string, string> = { mystation: "beacon", repeating: "digipeater" };
+const idOf = (scene: SceneName, part: string): string => {
+  const [tab = "", name] = scene.split(".");
+  return `${PART[tab] ?? tab}.explain.${name}.${part}`;
+};
 function words(scene: SceneName, part: string, call = "OH2GBA-15"): string {
-  const [tab, name] = scene.split(".");
-  return text(`${tab}.explain.${name}.${part}`)
+  return text(idOf(scene, part))
     .replace("{call}", call)
     .replace("{unconfirmed}", text("email.state.unconfirmed"))
     .replace("{check}", text("email.check"))
@@ -52,9 +56,16 @@ const HEADINGS: Record<SceneName, string> = {
   "nearby.direct": "Heard direct",
   "bulletins.board": "Bulletins",
   "bulletins.kind": "Kind",
+  "bulletins.sent_for": "Sent for",
+  "bulletins.group": "Group",
   "objects.add": "Add an object",
   "objects.qru": "Local info",
   "objects.request": "Send only when asked",
+  "mystation.station": "Station",
+  "mystation.beacon": "Beacon",
+  "mystation.status": "Status",
+  "repeating.digipeater": "Digipeater",
+  "settings.path": "Path",
 };
 
 describe("the (i) of a box heading (TabInfo)", () => {
@@ -106,7 +117,7 @@ describe("the (i) of a box heading (TabInfo)", () => {
   });
 });
 
-describe("the thirteen headings", () => {
+describe("the nineteen places", () => {
   const source = (file: string): string => readFileSync(resolve(__dirname, file), "utf8");
   /** Where each scene's (i) stands: the file and the piece of it that holds the heading or the field. */
   const PLACES: Record<SceneName, [file: string, holder: RegExp]> = {
@@ -123,13 +134,21 @@ describe("the thirteen headings", () => {
     "objects.add": ["ObjectsPane.vue", /<template #legend>[\s\S]*?<\/template>/],
     "objects.qru": ["ObjectsQru.vue", /<legend[\s\S]*?<\/legend>/],
     "objects.request": ["ObjectForm.vue", /<label :for="`\$\{id\}-asked`">[\s\S]*?<\/div>\s*<\/div>/],
+    "bulletins.sent_for": ["BulletinCompose.vue", /<label for="post-sent-for">[\s\S]*?<\/div>\s*<\/div>/],
+    "bulletins.group": ["BulletinCompose.vue", /<label for="post-group">[\s\S]*?<\/div>\s*<\/div>/],
+    "mystation.station": ["BeaconPane.vue", /<template #legend[\s\S]*?<\/template>/],
+    "mystation.beacon": ["BeaconPane.vue", /<template #legend[\s\S]*?<\/template>/],
+    "mystation.status": ["BeaconPane.vue", /<template #legend[\s\S]*?<\/template>/],
+    "repeating.digipeater": ["DigiRadios.vue", /<template #legend>[\s\S]*?<\/template>/],
+    "settings.path": ["SettingsPath.vue", /<template #after>[\s\S]*?<\/template>/],
   };
 
   it.each(SCENES)("%s: its (i) is the pop-up, not the small note", (scene) => {
     const [file, holder] = PLACES[scene];
     const held = holder.exec(source(file))?.[0] ?? "";
     expect(held.includes("<TabInfo") && !held.includes("<InfoTip"), file).toBe(true);
-    const named = scene.startsWith("nearby.") && file === "NearbyPane.vue" ? source(file) : held;
+    const listed = (scene.startsWith("nearby.") && file === "NearbyPane.vue") || file === "BeaconPane.vue";
+    const named = listed ? source(file) : held;
     expect(named.includes(`"${scene}"`), file).toBe(true);
   });
 });
@@ -219,9 +238,8 @@ describe("the pictures of the scenes", () => {
     for (const locale of LOCALES) {
       const messages = locale.messages as Record<string, unknown>;
       for (const scene of SCENES) {
-        const [tab, name] = scene.split(".");
         for (const part of ["line1", "line2", "picture"]) {
-          const said = String(messages[`${tab}.explain.${name}.${part}`]);
+          const said = String(messages[idOf(scene, part)]);
           expect([locale.code, scene, part, said.length <= 150]).toEqual([locale.code, scene, part, true]);
         }
       }

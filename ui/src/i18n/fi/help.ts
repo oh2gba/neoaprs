@@ -7,12 +7,6 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "Kopioi",
   "help.copied": "Kopioitu",
   "help.me": "Tämä asema",
-  "help.picture.bulletingroup":
-    "Asemasi lähettää ryhmätiedotteen, BLN3HAMS, ja se näkyy HAMS-ryhmää seuraavien asemien ilmoitustaululla.",
-  "help.picture.beacon": "Asemasi lähettää sijaintinsa aina välillä ja näkyy muiden kartalla.",
-  "help.picture.path":
-    "Pakettisi lähtee polulla WIDE1-1,WIDE2-1: ensin lähellä oleva täydentävä digipeateri toistaa sen, sitten laajan alueen digipeateri.",
-  "help.picture.status": "Tilasi, QRV 145.500, näkyy asemasi alla muiden kartalla.",
   "help.picture.ssid": "Yksi kutsu, YOURCALL, kolmelle asemalle: pelkkä kutsu on talo, -9 auto, -10 iGate.",
   "help.picture.symbol": "Valitset auton symboleista, ja muut näkevät auton kartallaan.",
   "help.picture.network":
@@ -22,21 +16,14 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.radius":
     "Kartta, jonka keskellä on asema: tarkka kartta ulottuu sen ympärillä olevaan ympyrään, maailmankartta loppuun.",
   "help.picture.position": "GPS antaa autollesi sen sijainnin, ja majakat seuraavat sitä matkan varrella.",
-  "help.picture.digipeater":
-    "Auto lähettää WIDE1-1 polussaan; asemasi toistaa sen kutsullasi sen tilalla, ja laajan alueen digipeateri vie sen eteenpäin.",
   "help.picture.logs": "Lokitiedosto, joka lähtee liitteenä sähköpostissa.",
   "help.picture.beaconoff": "Asemasi lähettää majakan, odottaa aina yhtä kauan ja lähettää seuraavan.",
   "help.picture.internet":
     "APRS-IS lähettää karttasi säteen sisällä olevat asemat, ja ne näkyvät kartallasi pisteviivarenkaan kanssa.",
-  "help.picture.channels":
-    "Radiolla kuultu asema saa radion lajin merkinnän, Packet; internetistä tullut saa merkinnän APRS-IS ja pisteviivarenkaan.",
   "help.picture.mercury": "Mercury-signaalisi nousee ylös ja tulee alas kaukana asemalla, jolla on myös Mercury.",
   "help.picture.scope":
     "Kaukainen asema lähettää: vesiputous näyttää sen kehyksen merkityllä kaistalla, ja vastaanottotaso on hyvällä alueella.",
-  "help.picture.tworadios":
-    "Packet-radiosi tavoittaa lähellä olevan auton; Mercury-radiosi kaukaisen aseman signaalilla, joka nousee ylös ja tulee alas.",
   "help.picture.gated": "iGate lähettää internetistä, APRS-IS:stä, tulleen paketin radiotielle, ja radiosi kuulee sen.",
-  "help.picture.dummy": "Keksityt asemat katkoviivakehyksessä kuulevat asemasi ja vastaavat sille.",
   "help.picture.notifications": "Asemalta tulee viesti, ja tämä laite soittaa äänen ja näyttää ilmoituksen.",
   "help.picture.encrypt":
     "Sinulla ja toisella asemalla on toistenne avaimet: viestisi lähtee lukittuna, ja se asema lukee sen.",

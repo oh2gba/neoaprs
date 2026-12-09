@@ -2,12 +2,12 @@
 // The Digipeater group of the Repeating tab: one row a radio that may repeat, its name and its
 // choice in a dropdown: Disabled, Fill-in, Wide on Packet, and Disabled or Enabled (stored as Fill-in) on a radio
 // without Wide (Mercury, LoRa, Packet on HF). The group's (i)
-// says what each choice repeats, with the picture. Not there while no radio may repeat. Choosing Wide
+// says what a digipeater does. Not there while no radio may repeat. Choosing Wide
 // asks first (WideCaution): Keep Wide saves it, Back to Fill-in saves Fill-in, Escape or a press
 // beside it leaves the choice in force.
 import { computed, ref } from "vue";
 import WideCaution from "@/components/WideCaution.vue";
-import InfoTip from "@/components/InfoTip.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import SettingsField from "@/components/SettingsField.vue";
 import SettingsGroup from "@/components/SettingsGroup.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -60,12 +60,7 @@ const opener = (key: string): HTMLElement | null => document.getElementById(inpu
 
 <template>
   <SettingsGroup v-if="rows.length > 0" id="digi" :title="t('settings.group.digi')" :fold="false">
-    <template #legend
-      >{{ " "
-      }}<InfoTip :label="about.tipLabel ?? ''" :picture="about.picture">
-        <span v-for="line in about.tip" :key="line" class="info-line">{{ line }}</span>
-      </InfoTip></template
-    >
+    <template #legend>{{ " " }}<TabInfo scene="repeating.digipeater" /></template>
     <template v-for="row in rows" :key="row.key">
       <SettingsField
         :id="inputId(row.key)"

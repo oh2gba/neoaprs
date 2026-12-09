@@ -17,9 +17,6 @@ export const DIGIPEAT_SPECS: Record<string, FieldSpec> = {
     label: "settings.digipeater.name",
     kind: "choice",
     choices: () => DIGIPEAT_CHOICES,
-    tipLabel: "settings.digipeater.tip_label",
-    tip: ["settings.digipeater.tip1", "settings.digipeater.tip2"],
-    picture: "digipeater",
   },
 };
 

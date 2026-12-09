@@ -93,18 +93,18 @@ describe("InfoTip", () => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const wrapper = mount(InfoTip, {
-      props: { label: "About the path", picture: "path" },
-      slots: { default: '<span class="info-line">Two hops.</span>' },
+      props: { label: "About the call", picture: "ssid" },
+      slots: { default: '<span class="info-line">One call.</span>' },
       attachTo: host,
     });
     mounted.push(wrapper);
     await wrapper.find("button").trigger("click");
     const note = wrapper.find(".info-text");
     expect(note.classes()).toContain("with-picture");
-    expect(note.find(".info-line").text()).toBe("Two hops.");
+    expect(note.find(".info-line").text()).toBe("One call.");
     const picture = note.find("svg[role='img']");
-    expect(picture.attributes("data-picture")).toBe("path");
-    expect(picture.attributes("aria-label")).toMatch(/WIDE1-1/);
+    expect(picture.attributes("data-picture")).toBe("ssid");
+    expect(picture.attributes("aria-label")).toMatch(/YOURCALL/);
     expect(note.element.lastElementChild).toBe(picture.element);
   });
 

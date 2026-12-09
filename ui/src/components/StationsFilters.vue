@@ -4,8 +4,7 @@
 // box is in sight goes to it, useTypeToSearch), the tickboxes "hide timed out", "direct only"
 // and "heard by radio only" (shown once an internet-only station has been received), and
 // "On map for" [3 h], the daemon's setting for how long a station stays on the map, changed at
-// once with an Undo. Text and tickboxes belong to the table (StationsTable); the slot `info` puts the tab's (i)
-// beside the box's title.
+// once with an Undo. Text and tickboxes belong to the table (StationsTable).
 import { computed, ref } from "vue";
 import { useTypeToSearch } from "@/composables/useTypeToSearch";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -48,7 +47,7 @@ function clearFilter(event: KeyboardEvent): void {
 <template>
   <fieldset class="filters">
     <legend class="boxhead">
-      <span>{{ t("station.table.filter") }}</span><slot name="info"></slot>
+      <span>{{ t("station.table.filter") }}</span>
     </legend>
     <div class="toolbar">
       <input

@@ -1,4 +1,4 @@
-// The scenes of the box headings' (i) on the Email, Nearby, Bulletins and Objects tabs (TabInfo): for each its
+// The scenes of the box headings' and some fields' (i) on the tabs (TabInfo): for each its
 // heading, title, two lines, spoken description and one picture drawn as shapes in a frame 300 wide (ScenePicture).
 // A text has the width it may take (`max`); one drawn wider is squeezed to it, so that no word of any language is
 // clipped. The station's own call is the operator's; the others are the help pictures' example calls.
@@ -18,9 +18,16 @@ export const SCENES = [
   "nearby.direct",
   "bulletins.board",
   "bulletins.kind",
+  "bulletins.sent_for",
+  "bulletins.group",
   "objects.add",
   "objects.qru",
   "objects.request",
+  "mystation.station",
+  "mystation.beacon",
+  "mystation.status",
+  "repeating.digipeater",
+  "settings.path",
 ] as const;
 export type SceneName = (typeof SCENES)[number];
 
@@ -117,11 +124,16 @@ const envelope = (x: number, y: number): Stroke => stroke(`M${x} ${y}h36v15h-36z
 const pin = (x: number, y: number): Stroke => stroke(`M${x} ${y}c-7-9-7-15 0-15s7 6 0 15z`, "hp-wash");
 const tick = (x: number, y: number): Stroke => stroke(`M${x} ${y}l5 5 10-10`, "hp-ok");
 /** A board of a station that shows a bulletin: a card, the slot and a line of text. */
-const board = (x: number, y: number, slot: string): Shape[] => [
-  box(x, y, 62, 34),
-  label(x + 31, y + 15, slot, 54),
-  stroke(`M${x + 8} ${y + 24}h46`, "hp-dim hp-dash"),
+const board = (x: number, y: number, slot: string, w = 62): Shape[] => [
+  box(x, y, w, 34),
+  label(x + w / 2, y + 15, slot, w - 8),
+  stroke(`M${x + 8} ${y + 24}h${w - 16}`, "hp-dim hp-dash"),
 ];
+/** A clock whose middle is at (x, y). */
+const clock = (x: number, y: number): Stroke =>
+  stroke(`M${x - 9} ${y}a9 9 0 1 0 18 0a9 9 0 1 0-18 0M${x} ${y - 6}v6l4 3`, "hp-dim");
+/** A house, the symbol of a fixed station, standing on (x, y). */
+const house = (x: number, y: number): Stroke => stroke(`M${x - 8} ${y}v-9l8-7 8 7v9z`, "hp-card");
 /** A piece of map with a road, framed. */
 const map = (x: number, y: number, w: number, h: number): Shape[] => [
   box(x, y, w, h, "map"),
@@ -133,6 +145,7 @@ const MAIL_TO = "anna@example.org";
 const SHORTCUT = "anna";
 const OBJECT = "REPEATER";
 const GROUP = "RP2M";
+const STATUS = "145.500MHz QRV";
 
 type Draw = (call: string) => Scene;
 
@@ -270,6 +283,28 @@ const DRAWN: Record<SceneName, Draw> = {
       word(202, 84, t("bulletins.kind_name.group"), 96, true),
     ],
   }),
+  "bulletins.sent_for": (call) => ({
+    height: 80,
+    shapes: [
+      pill(92, 6, "BLN1", 50),
+      ...named(2, 25, CALL_W, call),
+      stroke("M84 40H262"),
+      stroke("M100 32v16M112 32v16M136 32v16M184 32v16M232 32v16", "hp-flow"),
+      stroke("M262 26v28", "hp-flow"),
+      word(262, 70, t("bulletins.tip.hours", { n: 4 }), 68),
+    ],
+  }),
+  "bulletins.group": (call) => ({
+    height: 98,
+    shapes: [
+      pill(2, 4, "BLN3HAMS", 80),
+      ...named(2, 34, CALL_W, call),
+      stroke(arrow(84, 49, 184, 25)),
+      stroke(arrow(84, 49, 184, 73)),
+      ...board(188, 8, "BLN3HAMS", 86),
+      ...board(188, 56, "BLN3HAMS", 86),
+    ],
+  }),
   "objects.add": (call) => ({
     height: 92,
     shapes: [
@@ -310,6 +345,69 @@ const DRAWN: Record<SceneName, Draw> = {
       pill(64, 62, OBJECT, 80),
     ],
   }),
+  "mystation.station": (call) => ({
+    height: 92,
+    shapes: [
+      box(2, 8, 130, 76, "frame"),
+      label(67, 32, call, 120),
+      pin(45, 70),
+      house(89, 70),
+      stroke(arrow(136, 46, 168, 46)),
+      ...map(172, 8, 126, 76),
+      house(235, 50),
+      label(235, 72, call, 116),
+    ],
+  }),
+  "mystation.beacon": (call) => ({
+    height: 92,
+    shapes: [
+      ...named(2, 34, CALL_W, call),
+      clock(115, 28),
+      stroke(arrow(84, 49, 146, 49)),
+      ...map(150, 8, 148, 80),
+      pin(224, 50),
+      label(224, 72, call, 136),
+    ],
+  }),
+  "mystation.status": (call) => ({
+    height: 80,
+    shapes: [
+      pill(88, 6, STATUS, 120),
+      ...named(2, 40, CALL_W, call),
+      stroke(arrow(84, 55, 176, 55)),
+      box(178, 30, 120, 46),
+      label(238, 48, call, 112),
+      label(238, 66, STATUS, 112),
+    ],
+  }),
+  "repeating.digipeater": (call) => ({
+    height: 88,
+    shapes: [
+      mast(30, 56),
+      label(30, 72, CALLS.other, 52),
+      pill(60, 8, CALLS.fillIn, 70),
+      stroke(arrow(56, 45, 108, 45)),
+      ...named(110, 30, CALL_W, call),
+      stroke(arrow(192, 45, 244, 45)),
+      mast(270, 56),
+      label(270, 72, CALLS.server, 52),
+    ],
+  }),
+  "settings.path": (call) => ({
+    height: 90,
+    shapes: [
+      pill(2, 6, "WIDE2-2", 76),
+      ...named(2, 34, CALL_W, call),
+      stroke(arrow(84, 49, 112, 49)),
+      mast(126, 58),
+      label(126, 74, CALLS.digipeater, 50),
+      stroke(arrow(140, 49, 170, 49)),
+      mast(184, 58),
+      label(184, 74, CALLS.nearDigipeater, 50),
+      stroke(arrow(198, 49, 216, 49)),
+      ...named(218, 34, CALL_W, CALLS.other),
+    ],
+  }),
 };
 
 /** The width of a text as the 12 px fonts draw it, until it is measured: 7.3 px a character of the monospace
@@ -324,6 +422,9 @@ const IDS: Record<string, (rest: string) => string> = {
   nearby: (rest) => `nearby.explain.${rest}`,
   bulletins: (rest) => `bulletins.explain.${rest}`,
   objects: (rest) => `objects.explain.${rest}`,
+  mystation: (rest) => `beacon.explain.${rest}`,
+  repeating: (rest) => `digipeater.explain.${rest}`,
+  settings: (rest) => `settings.explain.${rest}`,
 };
 const idOf = (scene: SceneName, part: "title" | "line1" | "line2" | "picture"): MessageId => {
   const [tab = "", name = ""] = scene.split(".");
@@ -342,9 +443,16 @@ const HEADINGS: Record<SceneName, MessageId> = {
   "nearby.direct": "nearby.direct",
   "bulletins.board": "tab.bulletins",
   "bulletins.kind": "bulletins.kind",
+  "bulletins.sent_for": "bulletins.sent_for",
+  "bulletins.group": "bulletins.group",
   "objects.add": "objects.form.new",
   "objects.qru": "objects.qru",
   "objects.request": "objects.field.on_request",
+  "mystation.station": "settings.group.station",
+  "mystation.beacon": "settings.group.beacon",
+  "mystation.status": "settings.group.status",
+  "repeating.digipeater": "settings.group.digi",
+  "settings.path": "settings.path.label",
 };
 
 export interface SceneTexts {

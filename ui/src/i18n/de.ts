@@ -655,27 +655,28 @@ export const de: Catalogue = {
   "bulletins.text": "Text",
   "bulletins.tip.hours": { one: "{n} Stunde", other: "{n} Stunden" },
   "bulletins.tip.days": { one: "{n} Tag", other: "{n} Tage" },
-  "bulletins.tip.sent_for": "Wie lange das Bulletin wiederholt wird, gezählt ab seinem ersten Paket.",
-  "bulletins.tip.group1":
-    "Der Name ist Teil der Adresse, wie in BLN3HAMS, daher hört jede Station das Bulletin und zeigt es, es sei denn, ihr Betreiber hat andere Gruppen zum Anzeigen gewählt.",
-  "bulletins.tip.group2": "NeoAPRS zeigt die Bulletins jeder Gruppe, die es hört, unter Gruppennachrichten.",
-  "bulletins.tip.text1": "Bis zu {max} Zeichen, druckbar, keines von {forbidden}.",
-  "bulletins.tip.text_repeat":
-    "Es geht in einem Funkpaket hinaus, wiederholt für die Zeit, die unter Gesendet für gewählt ist.",
   "bulletins.explain.board.title": "Eine Nachricht an alle",
   "bulletins.explain.board.example": "Runde um 19:00",
-  "bulletins.explain.board.line1":
-    "Ein Bulletin ist eine Nachricht an alle. Es erscheint auf der Tafel jeder Station, die es hört.",
+  "bulletins.explain.board.line1": "Jede Station, die ein Bulletin hört, zeigt es auf ihrer Tafel.",
   "bulletins.explain.board.line2": "Nutze es, um Runden, Veranstaltungen und Warnungen anzukündigen.",
   "bulletins.explain.board.picture":
     "Deine Station {call} sendet das Bulletin BLN1, und es erscheint auf der Tafel jeder Station, die es hört.",
   "bulletins.explain.kind.title": "Bulletin, Ankündigung, Gruppe",
-  "bulletins.explain.kind.line1":
-    "Ein Bulletin ist für das, was jetzt zählt, eine Ankündigung für das, was tagelang gilt. Beide erreichen alle.",
-  "bulletins.explain.kind.line2":
-    "Ein Gruppenbulletin trägt den Namen einer Gruppe. Stationen zeigen es, außer ihr Betreiber hat andere Gruppen gewählt.",
+  "bulletins.explain.kind.line1": "Ein Bulletin ist für jetzt, eine Ankündigung bleibt tagelang.",
+  "bulletins.explain.kind.line2": "Ein Gruppenbulletin trägt den Namen einer Gruppe.",
   "bulletins.explain.kind.picture":
     "Deine Station {call} sendet BLN1 für ein Bulletin, BLNA für eine Ankündigung und BLN3HAMS für ein Bulletin der Gruppe HAMS.",
+  "bulletins.explain.sent_for.title": "Wie lange es gesendet wird",
+  "bulletins.explain.sent_for.line1":
+    "Deine Station sendet das Bulletin immer wieder, damit auch bekommt, wer später zuhört.",
+  "bulletins.explain.sent_for.line2": "Ist die hier gewählte Zeit um, hört es auf.",
+  "bulletins.explain.sent_for.picture":
+    "Deine Station {call} sendet BLN1 immer wieder, erst oft, dann seltener, bis die 4 Stunden um sind.",
+  "bulletins.explain.group.title": "Ein Bulletin für eine Gruppe",
+  "bulletins.explain.group.line1": "Der Name der Gruppe geht mit dem Bulletin mit, wie in BLN3HAMS.",
+  "bulletins.explain.group.line2": "Stationen zeigen es, außer ihr Betreiber hat andere Gruppen gewählt.",
+  "bulletins.explain.group.picture":
+    "Deine Station {call} sendet BLN3HAMS, und es erscheint auf der Tafel der Stationen, die der Gruppe HAMS folgen.",
   "bulletins.post": "Senden",
 
   // skeds
@@ -1033,10 +1034,6 @@ export const de: Catalogue = {
 
   "station.table.filter": "Filter",
   "station.table.filter_title": "Rufzeichen, Symbol, Kommentar, Pfad",
-  "station.table.about_label": "Über die Stationen",
-  "station.table.about1":
-    "Jede gehörte Station, mit Entfernung und Richtung von dir. Ein Klick zeigt sie auf der Karte.",
-  "station.table.about2": "Ein Häkchen hinter einem Rufzeichen heißt: direkt gehört, ohne Digipeater.",
   "station.table.filter_label": "Stationen filtern",
   "station.table.hide_timed_out": "abgelaufene ausblenden",
   "station.table.direct_only": "nur direkt",
@@ -1271,9 +1268,6 @@ export const de: Catalogue = {
   "packets.filter": "Filter",
   "packets.filter_title": "Rufzeichen, Text, Art",
   "packets.card_label": "Paketekarte",
-  "packets.about_label": "Über die Pakete",
-  "packets.about1": "Jedes gehörte (ein) oder von dir gesendete (aus) Paket, so wie es über den Äther ging.",
-  "packets.about2": "Ein Klick auf ein Paket zeigt, was NeoAPRS daraus gemacht hat.",
   "packets.filter_label": "Pakete filtern",
   "packets.col.time": "Zeit",
   "packets.col.dir": "Ri.",
@@ -1381,6 +1375,13 @@ export const de: Catalogue = {
     "Weitbereich ist für eine Station mit sehr guter Reichweite gedacht: eine hohe Antenne und weite Sicht.",
   "digipeater.wide.keep": "Weitbereich behalten",
   "digipeater.wide.back": "Zurück zu Lückenfüller",
+  "digipeater.explain.digipeater.title": "Der Digipeater",
+  "digipeater.explain.digipeater.line1":
+    "Ein Digipeater hört ein Paket und sendet es weiter, so erreicht es weiter entfernte Stationen.",
+  "digipeater.explain.digipeater.line2":
+    "Lückenfüller hilft Stationen in der Nähe, Weitbereich gibt auch die späteren Hops weiter.",
+  "digipeater.explain.digipeater.picture":
+    "Q1ABC sendet mit WIDE1-1; deine Station {call} hört es und sendet es weiter an das entferntere Q1CLB.",
   "digipeater.log.title": "Weitergeleitet und übergeben",
   "digipeater.log.card_label": "Karte Weitergeleitet und übergeben",
   "digipeater.log.empty": "Noch nichts weitergeleitet oder übergeben.",
@@ -1723,22 +1724,7 @@ export const de: Catalogue = {
   "settings.group.hf_radio": "Mercury-Funkgerät",
   "settings.group.lora_radio": "LoRa-Funkgerät",
   "settings.fm_enabled.name": "Packet-Funkgerät",
-  "settings.fm_enabled.tip_label": "Über das Packet-Funkgerät",
-  "settings.fm_enabled.tip1":
-    "Dein Packet-Funkgerät mit seinem TNC oder seiner Soundkarte: das lokale Netz, mit Digipeatern, Pfaden und einer Bake, die einem GPS folgt.",
-  "settings.fm_enabled.tip2":
-    "Nimm das Häkchen weg, um dieses Funkgerät auszuschalten; seine Einstellungen bleiben erhalten.",
-  "settings.hf_band.tip1": "Die übliche Frequenz für klassisches APRS auf Kurzwelle ist 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Mercury-Funkgerät",
-  "settings.hf_enabled.tip_label": "Über das Mercury-Funkgerät",
-  "settings.hf_enabled.tip1":
-    "Ein Funkgerät an einer Soundkarte mit dem Mercury-Modem in NeoAPRS: nur Stationen mit Mercury hören es.",
-  "settings.hf_enabled.tip2":
-    "Mehrere Funkgeräte können an sein: jede gehörte Station ist auf der Karte, und ihr Pfad zeigt, über welches Funkgerät Nachrichten gehen.",
-  "settings.lora_enabled.tip_label": "Über das LoRa-Funkgerät",
-  "settings.lora_enabled.tip1":
-    "Ein LoRa-APRS-Board: im Netzwerk, an USB oder über Bluetooth. Seine Frequenz wird am Board eingestellt.",
-  "settings.rx_enabled.tip1": "Es hört nur zu: Was es hört, kommt herein, gesendet wird darüber nie.",
   "settings.enable.only_radio_title": "Das einzige Funkgerät der Station, das an ist",
   "settings.group.web": "Webseite",
   "settings.group.notifications": "Benachrichtigungen",
@@ -1790,13 +1776,11 @@ export const de: Catalogue = {
   "settings.comment.label": "Kommentar",
   "settings.comment.tip1":
     "Ein kurzer Text, der mit jeder Bake gesendet und auf der Karte neben deinem Namen gezeigt wird. Bis zu {max} Zeichen.",
-  "settings.comment.tip2": "Beispiel: Heimstation, 2 m FM",
 
   "settings.station_status.name": "Statustext",
   "settings.station_status.label": "Text",
   "settings.station_status.tip1":
     "Beginne mit der Sprechfunk-Frequenz, auf der du mithörst, als 145.500MHz, damit Funkgeräte sie einstellen können.",
-  "settings.station_status.tip2": "Bis zu {max} Zeichen, z. B. 145.500MHz T088 QRV",
 
   "settings.power.label": "Leistung",
   "settings.power.tip1":
@@ -1973,11 +1957,6 @@ export const de: Catalogue = {
     "Ein größerer Radius ist ein größerer Download: 150 km sind eine Region, 300 km eine große Region.",
 
   "settings.digipeater.name": "Digipeater",
-  "settings.digipeater.tip_label": "Was der Digipeater tut",
-  "settings.digipeater.tip1":
-    "Lückenfüller, oder ein Häkchen, wiederholt Pakete, die WIDE1-1 oder dein Rufzeichen verlangen: für nahe Stationen ohne Digipeater.",
-  "settings.digipeater.tip2":
-    "Weitbereich wiederholt auch WIDE2-1 und die späteren Hops. Lass ihn deaktiviert, außer dein Standort ist schlecht abgedeckt.",
   "settings.digipeater.off": "Deaktiviert",
   "settings.digipeater.on": "Aktiviert",
   "settings.digipeater.fillin": "Lückenfüller",
@@ -2107,22 +2086,16 @@ export const de: Catalogue = {
   "settings.status_source.off": "aus",
   "settings.status_source.text": "ein eigener Text",
   "settings.status_source.rig": "die Frequenz meines Funkgeräts",
-  "settings.status_source.tip1":
-    "Eine Zeile, die andere Stationen nach deinem Rufzeichen sehen: keine, ein eigener Text oder die Frequenz deines Funkgeräts.",
   "settings.status_interval.name": "Statusintervall",
   "settings.status_interval.label": "Alle",
-  "settings.status_interval.tip1": "Die Zeit zwischen zwei Status.",
   "settings.status_template.name": "Statusvorlage",
   "settings.status_template.label": "Text",
   "settings.status_template.tip1":
     "{{freq}} wird zur Frequenz des Funkgeräts und {{mode}} zur Betriebsart. Bis zu {max} Zeichen nach dem Einsetzen.",
-  "settings.status_template.tip2": "Beispiel: QRV {{freq}} {{mode}} ergibt QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Bakenintervall",
   "settings.beacon_interval.label": "Bake",
   "settings.beacon_interval.off": "Aus",
-  "settings.beacon_interval.tip1":
-    "Wie oft deine Position gesendet wird: nicht öfter als alle {min} Min. Aus: keine automatische Bake; Bake jetzt sendet trotzdem.",
   "settings.beacon_interval.tip2": "30 Minuten passen für eine Station, die an ihrem Platz bleibt.",
   "settings.beacon_interval.tip_moving":
     "An: SmartBeaconing sendet die GPS-Position, öfter je schneller du fährst und bei jeder Kurve. Aus: keine automatische Bake.",
@@ -2132,10 +2105,11 @@ export const de: Catalogue = {
   "settings.path.direct": "Nur direkt (keine Digipeater)",
   "settings.path.custom": "Eigener…",
   "settings.path.custom_label": "Digipeater",
-  "settings.path.tip1":
-    "Deine Bake, dein Status und deine Objekte gehen auf diesem Funkgerät darüber, ebenso Rundfrage und Ortsinfo.",
-  "settings.path.tip2": "Standard ist WIDE2-2 auf Packet und WIDE1-1 auf Mercury, auf LoRa und auf Packet über KW.",
-  "settings.path.tip3": "Nur direkt, wenn alle, mit denen du sprichst, dich direkt hören.",
+  "settings.explain.path.title": "Der Pfad",
+  "settings.explain.path.line1": "Der Pfad sagt, wie oft Digipeater dein Paket weitergeben dürfen.",
+  "settings.explain.path.line2": "Jeder Hop reicht weiter, und Nur direkt nutzt keinen Digipeater.",
+  "settings.explain.path.picture":
+    "Deine Station {call} sendet mit dem Pfad WIDE2-2: ein Digipeater gibt es weiter, dann ein zweiter, und es erreicht Q1ABC.",
 
   "settings.confirm.label": "Bestätigen",
   "settings.confirm.yes": "Ja",
@@ -2212,7 +2186,6 @@ export const de: Catalogue = {
   "settings.part.level": "Pegel",
   "settings.pair.name": "Gateway",
   "settings.explain.close": "Schließen",
-  "settings.pair.explain.about": "Wie das Gateway funktioniert",
   "settings.pair.explain.heading": "Das Gateway",
   "settings.pair.explain.picture":
     "Eine Station auf {first} sendet mit {call} im Pfad: deine Station {call} sendet das Paket einmal auf {second} weiter, mit {call} als benutzt markiert.",
@@ -2344,13 +2317,10 @@ export const de: Catalogue = {
   "settings.position.serial": "Ein GPS an einem seriellen Port",
   "settings.position.tip1":
     "Fest: Die Station bleibt am Ort unten. Ein GPS: Position, Kurs und Geschwindigkeit kommen vom Empfänger.",
-  "settings.position.tip2":
-    "gpsd ist der GPS-Dienst von Linux. Ohne frischen Fix wird nichts gesendet, nie die Heimatposition.",
   "settings.gps_host.label": "gpsd-Adresse",
   "settings.gps_host.tip1": "Wo gpsd lauscht, als Host:Port; unverändert lassen, wenn gpsd auf diesem Computer läuft.",
   "settings.gps_device.label": "GPS-Port",
   "settings.gps_device.tip1": "Der Anschluss des GPS-Empfängers: /dev/ttyUSB1 unter Linux, COM4 unter Windows.",
-  "settings.gps_device.tip2": "Halte ihn getrennt vom Port des Funkgeräts: Ein Gerät kann nicht beides sein.",
   "settings.gps_baud.label": "GPS-Geschwindigkeit",
   "settings.gps_baud.tip1":
     "Die Geschwindigkeit des Empfängers: bei den meisten 4800 oder 9600. Eine falsche zeigt sich als kein Fix.",
@@ -2439,10 +2409,22 @@ export const de: Catalogue = {
   "beacon.send_status_now": "Status jetzt senden",
   "beacon.rig_on": "Frequenz vom Funkgerät",
   "beacon.rig_off": "Keine Frequenz von einem Funkgerät",
-  "beacon.about_label": "Über den Reiter Meine Station",
-  "beacon.about1":
-    "Die Bake ist deine Position, die immer wieder gesendet wird, damit andere Stationen dich auf der Karte sehen.",
-  "beacon.about2": "Hier stellst du ein, wer du bist, wo, und was die Bake sagt.",
+  "beacon.explain.station.title": "Deine Station",
+  "beacon.explain.station.line1": "Deine Station ist dein Rufzeichen, dein Standort und das Symbol, das andere sehen.",
+  "beacon.explain.station.line2": "Stationen, die deine Bake hören, zeigen dich so auf ihrer Karte.",
+  "beacon.explain.station.picture":
+    "Deine Station {call} mit Standort und Symbol, wie sie auf der Karte anderer Stationen erscheint.",
+  "beacon.explain.beacon.title": "Die Bake",
+  "beacon.explain.beacon.line1": "Die Bake sendet ab und zu deine Position.",
+  "beacon.explain.beacon.line2": "Stationen, die sie hören, zeigen dich auf ihrer Karte.",
+  "beacon.explain.beacon.picture":
+    "Deine Station {call} sendet ab und zu ihre Position und erscheint auf der Karte der Stationen, die sie hören.",
+  "beacon.explain.status.title": "Der Status",
+  "beacon.explain.status.line1": "Der Status ist eine kurze Textzeile, die deine Station ab und zu sendet.",
+  "beacon.explain.status.line2":
+    "Andere Stationen zeigen ihn bei deinem Rufzeichen, oft die Frequenz, auf der du hörst.",
+  "beacon.explain.status.picture":
+    "Deine Station {call} sendet 145.500MHz QRV, und andere Stationen zeigen es bei deinem Rufzeichen.",
 
   "gps.label": "GPS",
   "gps.state.off": "aus",
@@ -2511,13 +2493,6 @@ export const de: Catalogue = {
   "help.copy": "Kopieren",
   "help.copied": "Kopiert",
   "help.me": "Diese Station",
-  "help.picture.bulletingroup":
-    "Deine Station sendet ein Gruppenbulletin, BLN3HAMS, und es erscheint auf der Tafel der Stationen, die der Gruppe HAMS folgen.",
-  "help.picture.beacon":
-    "Deine Station sendet ihre Position in gewissen Abständen und erscheint auf der Karte der anderen.",
-  "help.picture.path":
-    "Dein Paket geht mit WIDE1-1,WIDE2-1 hinaus: Zuerst wiederholt es ein Lückenfüller-Digipeater in der Nähe, dann ein Weitbereich-Digipeater.",
-  "help.picture.status": "Dein Status, QRV 145.500, steht auf der Karte der anderen unter deiner Station.",
   "help.picture.ssid":
     "Ein Rufzeichen, YOURCALL, für drei Stationen: das einfache ein Haus, -9 ein Auto, -10 ein iGate.",
   "help.picture.symbol": "Du wählst das Auto unter den Symbolen, und die anderen sehen ein Auto auf ihrer Karte.",
@@ -2528,23 +2503,16 @@ export const de: Catalogue = {
   "help.picture.radius":
     "Eine Karte mit der Station in der Mitte: Die Detailkarte reicht bis zum Kreis um sie, die Weltkarte für den Rest.",
   "help.picture.position": "Ein GPS gibt deinem Auto seine Position, und die Baken folgen ihm unterwegs.",
-  "help.picture.digipeater":
-    "Ein Auto sendet mit WIDE1-1 im Pfad; deine Station wiederholt es mit deinem Rufzeichen dort, und der Weitbereich-Digipeater sendet es weiter.",
   "help.picture.logs": "Eine Protokolldatei, die als Anhang in einer E-Mail verschickt wird.",
   "help.picture.beaconoff": "Deine Station sendet eine Bake, wartet immer gleich lange und sendet dann die nächste.",
   "help.picture.internet":
     "APRS-IS schickt die Stationen im Radius deiner Karte, und sie erscheinen auf deiner Karte mit einem gepunkteten Ring.",
-  "help.picture.channels":
-    "Eine per Funk gehörte Station trägt die Art des Funkgeräts, Packet; eine aus dem Internet trägt APRS-IS und einen gepunkteten Ring.",
   "help.picture.mercury":
     "Dein Mercury-Signal steigt auf und kommt weit entfernt herunter, bei einer Station, die auch Mercury hat.",
   "help.picture.scope":
     "Eine ferne Station sendet: Der Wasserfall zeigt ihren Frame im markierten Band, und der Empfangspegel liegt im guten Bereich.",
-  "help.picture.tworadios":
-    "Dein Packet-Funkgerät erreicht ein Auto in der Nähe; dein Mercury-Funkgerät eine ferne Station mit einem Signal, das auf- und wieder absteigt.",
   "help.picture.gated":
     "Ein iGate bringt ein Paket aus dem Internet, APRS-IS, auf Sendung, und dein Funkgerät hört es.",
-  "help.picture.dummy": "Erfundene Stationen im gestrichelten Rahmen hören deine Station und antworten ihr.",
   "help.picture.notifications":
     "Eine Nachricht einer Station kommt an, und dieses Gerät spielt einen Ton und zeigt eine Benachrichtigung.",
   "help.picture.encrypt":

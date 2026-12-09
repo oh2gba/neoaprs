@@ -2,14 +2,13 @@
 // The My station tab: station, position source, beacon and status settings, applied as they
 // change. While several radios are on, each of the beacon and status choices is followed by its
 // Send on list (SendOnRow.vue, useSendOn). A radio's menu in the top bar sends the beacon or the
-// status now. The tab's (i) is beside the title of the first group.
+// status now. Each group, Station, Beacon and Status, has its (i) beside its title.
 import BeaconStatus from "@/components/BeaconStatus.vue";
 import SendOnRow from "@/components/SendOnRow.vue";
 import StatusReportRow from "@/components/StatusReportRow.vue";
-import InfoTip from "@/components/InfoTip.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import type { Picked } from "@/composables/usePositionPick";
 import SettingsForm from "@/components/SettingsForm.vue";
-import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { useSendOn } from "@/composables/useSendOn";
@@ -17,6 +16,7 @@ import { beaconOff } from "@/lib/beaconoff";
 import { beaconRadios, statusRadios } from "@/lib/beaconstatus";
 import { statusSource } from "@/lib/status";
 import { statusRadioLines } from "@/lib/statusreport";
+import type { SceneName } from "@/lib/scenes";
 import { computed } from "vue";
 
 withDefaults(defineProps<{ picking?: boolean; picked?: Picked | null }>(), {
@@ -24,6 +24,13 @@ withDefaults(defineProps<{ picking?: boolean; picked?: Picked | null }>(), {
   picked: null,
 });
 const emit = defineEmits<{ pickPosition: [] }>();
+/** The (i) of each group's title. */
+const SCENES: Record<string, SceneName> = {
+  station: "mystation.station",
+  beacon: "mystation.beacon",
+  status: "mystation.status",
+};
+const scenesOf = (group: string): SceneName[] => (SCENES[group] ? [SCENES[group]] : []);
 
 const { status, now, config, gps, receiveOnly } = useDaemonContext();
 const radios = useRadios();
@@ -64,11 +71,8 @@ const statusSendOn = useSendOn("status", radios);
 <template>
   <div class="beaconpane">
     <SettingsForm scope="beacon" :picking="picking" :picked="picked" @pick-position="emit('pickPosition')">
-      <template #legend>
-        <InfoTip :label="t('beacon.about_label')" picture="beacon">
-          <span class="info-line">{{ t("beacon.about1") }}</span>
-          <span class="info-line">{{ t("beacon.about2") }}</span>
-        </InfoTip>
+      <template #legend="{ group }">
+        <TabInfo v-for="scene in scenesOf(group)" :key="scene" :scene="scene" />
       </template>
       <template #after="{ fieldKey, draft }">
         <template v-if="fieldKey === 'beacon/interval_min'">

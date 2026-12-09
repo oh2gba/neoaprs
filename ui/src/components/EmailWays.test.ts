@@ -154,7 +154,8 @@ describe("the people who may mail the station", () => {
     expect(wrapper.find(".peoplebox > .peoplebox-info .info-toggle").attributes("aria-label")).toBe(
       "About Who may email you",
     );
-    expect(fold(wrapper).find("details").exists() || fold(wrapper).element.hasAttribute("open")).toBe(false);
+    expect(fold(wrapper).find("details").element.hasAttribute("open")).toBe(false);
+    expect(fold(wrapper).find(".mail-people-body").isVisible()).toBe(false);
     expect(
       fold(wrapper)
         .findAll(".person")

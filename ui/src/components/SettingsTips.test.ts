@@ -30,11 +30,6 @@ describe("the (i) of the Settings tab", () => {
     ["set-web-key", "About the access key", /type it once on each.*New key logs every other device out/s],
     ["set-web-code-label", "About the code", /^Point the camera of a phone on the same network at it\.$/],
     [
-      "set-radio-1-type",
-      "Which radio type to pick",
-      /Packet reaches classic APRS stations; Mercury only Mercury stations; LoRa only LoRa stations.*Mobilinkd.*KISS TNC/s,
-    ], // (the one (i) of the one list)
-    [
       "set-radio-1-port",
       "About the port",
       /Find automatically looks for it.*\/dev\/ttyUSB0.*COM3.*Refresh reads the list again/s,
@@ -60,10 +55,10 @@ describe("the (i) of the Settings tab", () => {
     expect(tipOf(make(), "set-update-now")).toBeNull();
   });
 
-  it("keeps every text to two short lines (the Path's to three) and puts none under a field", () => {
+  it("keeps every text to two short lines and puts none under a field", () => {
     for (const [key, info] of Object.entries(FIELDS)) {
       if (!info.tip) continue;
-      expect(info.tip.length, key).toBeLessThanOrEqual(key === "beacon/path" ? 3 : 2);
+      expect(info.tip.length, key).toBeLessThanOrEqual(2);
       expect(Math.max(...info.tip.map((line) => line.length)), key).toBeLessThanOrEqual(125);
     }
     const wrapper = make(NETWORK);
@@ -102,22 +97,15 @@ describe("the (i) of the Settings tab", () => {
 describe("the pictures in the notes of the Settings fields", () => {
   const withPicture: [string, string][] = [
     ["beacon/interval_min", "beaconoff"],
-    ["beacon/path", "path"],
-    ["status/source", "status"],
     ["station/call", "ssid"],
     ["web/network", "network"],
     ["web/key", "accesskey"],
     ["map/radius_km", "radius"],
-    ["digi/enabled", "digipeater"],
     ["igate/enabled", "internet"],
     ["igate/show_gated", "gated"],
-    ["tnc/profile", "dummy"],
-    ["hf/profile", "dummy"],
     ["gps/source", "position"],
     ["mercury/sound_card", "mercury"],
     ["mercury/keying", "mercury"],
-    ["fm/enabled", "tworadios"],
-    ["hf/enabled", "tworadios"],
     ["messages/alert", "notifications"],
   ];
 

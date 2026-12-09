@@ -136,17 +136,10 @@ watch(
 );
 const refused = (part: Part): string => (refusal.value?.part === part ? refusal.value.text : "");
 
-/**
- * The Enable of the radio, with the (i) of its kind; a listen-only type and a type for HF have
- * their own first line.
- */
+/** The Enable of the radio. */
 const enableInfo = computed<FieldInfo>(() => {
   const own = FIELDS[`${props.radio.kind}/enabled`] ?? { label: t("settings.enable.label"), kind: "bool" };
-  const type = typeOf(props.radio);
-  const first =
-    type?.can.transmit === false ? "settings.rx_enabled.tip1" : type?.band === "hf" ? "settings.hf_band.tip1" : null;
-  const kind = first === null ? own : { ...own, tip: [t(first), t("settings.fm_enabled.tip2")] };
-  return props.only ? { ...kind, title: t("settings.enable.only_radio_title") } : kind;
+  return props.only ? { ...own, title: t("settings.enable.only_radio_title") } : own;
 });
 function tick(text: string): void {
   change("enabled", { enabled: text === "true" });
@@ -284,6 +277,7 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
   >
     <SettingsField
       :id="ids(radioElementId(radio, 'enabled'))"
+      class="radioenable"
       :info="enableInfo"
       :model-value="String(enabled)"
       fallback=""

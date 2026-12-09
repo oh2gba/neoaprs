@@ -655,26 +655,28 @@ export const fr: Catalogue = {
   "bulletins.text": "Texte",
   "bulletins.tip.hours": { one: "{n} heure", other: "{n} heures" },
   "bulletins.tip.days": { one: "{n} jour", other: "{n} jours" },
-  "bulletins.tip.sent_for": "Durée de répétition du bulletin, comptée depuis son premier paquet.",
-  "bulletins.tip.group1":
-    "Le nom fait partie de l'adresse, comme dans BLN3HAMS, donc chaque station entend le bulletin et l'affiche, sauf si son opérateur a choisi d'autres groupes à afficher.",
-  "bulletins.tip.group2": "NeoAPRS affiche les bulletins de chaque groupe qu'il entend, sous Messages de groupe.",
-  "bulletins.tip.text1": "Jusqu'à {max} caractères, imprimables, aucun de {forbidden}.",
-  "bulletins.tip.text_repeat": "Il part dans un seul paquet radio, répété pendant la durée choisie sous Émis pendant.",
   "bulletins.explain.board.title": "Un message pour tout le monde",
   "bulletins.explain.board.example": "Réseau à 19:00",
-  "bulletins.explain.board.line1":
-    "Un bulletin est un message pour tout le monde. Il s'affiche sur le tableau de chaque station qui l'entend.",
+  "bulletins.explain.board.line1": "Chaque station qui entend un bulletin l'affiche sur son tableau.",
   "bulletins.explain.board.line2": "Servez-vous-en pour les horaires du réseau, les événements et les alertes.",
   "bulletins.explain.board.picture":
     "Votre station {call} envoie le bulletin BLN1, et il s'affiche sur le tableau de chaque station qui l'entend.",
   "bulletins.explain.kind.title": "Bulletin, annonce, groupe",
-  "bulletins.explain.kind.line1":
-    "Un bulletin pour ce qui compte maintenant, une annonce pour ce qui reste vrai pendant des jours. Les deux touchent tout le monde.",
-  "bulletins.explain.kind.line2":
-    "Un bulletin de groupe porte le nom d'un groupe. Les stations l'affichent, sauf si leur opérateur a choisi d'autres groupes.",
+  "bulletins.explain.kind.line1": "Un bulletin vaut pour maintenant, une annonce reste des jours.",
+  "bulletins.explain.kind.line2": "Un bulletin de groupe porte le nom d'un groupe.",
   "bulletins.explain.kind.picture":
     "Votre station {call} envoie BLN1 pour un bulletin, BLNA pour une annonce et BLN3HAMS pour un bulletin du groupe HAMS.",
+  "bulletins.explain.sent_for.title": "Combien de temps il est émis",
+  "bulletins.explain.sent_for.line1":
+    "Votre station émet le bulletin encore et encore, pour que ceux qui écoutent plus tard le reçoivent aussi.",
+  "bulletins.explain.sent_for.line2": "Une fois la durée choisie ici écoulée, il s'arrête.",
+  "bulletins.explain.sent_for.picture":
+    "Votre station {call} émet BLN1 encore et encore, souvent au début puis moins souvent, jusqu'à la fin des 4 heures.",
+  "bulletins.explain.group.title": "Un bulletin pour un groupe",
+  "bulletins.explain.group.line1": "Le nom du groupe accompagne le bulletin, comme dans BLN3HAMS.",
+  "bulletins.explain.group.line2": "Les stations l'affichent, sauf si leur opérateur a choisi d'autres groupes.",
+  "bulletins.explain.group.picture":
+    "Votre station {call} envoie BLN3HAMS, et il s'affiche sur le tableau des stations qui suivent le groupe HAMS.",
   "bulletins.post": "Publier",
 
   // skeds
@@ -1032,11 +1034,6 @@ export const fr: Catalogue = {
 
   "station.table.filter": "Filtre",
   "station.table.filter_title": "Indicatif, symbole, commentaire, chemin",
-  "station.table.about_label": "À propos des stations",
-  "station.table.about1":
-    "Chaque station entendue, avec sa distance et sa direction depuis vous. Cliquez sur l'une pour la voir sur la carte.",
-  "station.table.about2":
-    "Une coche après un indicatif signifie que la station a été entendue en direct, sans digipeater.",
   "station.table.filter_label": "Filtrer les stations",
   "station.table.hide_timed_out": "masquer les expirées",
   "station.table.direct_only": "en direct seulement",
@@ -1197,10 +1194,7 @@ export const fr: Catalogue = {
   // packets
   "packets.filter": "Filtre",
   "packets.filter_title": "Indicatif, texte, type",
-  "packets.about_label": "À propos des paquets",
   "packets.card_label": "Carte des paquets",
-  "packets.about1": "Chaque paquet entendu (reçu) ou envoyé par vous (émis), tel qu'il est passé sur l'air.",
-  "packets.about2": "Cliquez sur un paquet pour voir ce que NeoAPRS en a fait.",
   "packets.filter_label": "Filtrer les paquets",
   "packets.col.time": "Heure",
   "packets.col.dir": "Sens",
@@ -1308,6 +1302,12 @@ export const fr: Catalogue = {
     "Large est fait pour une station de très bonne portée : une antenne haute et une vue dégagée.",
   "digipeater.wide.keep": "Garder Large",
   "digipeater.wide.back": "Revenir à Proximité",
+  "digipeater.explain.digipeater.title": "Le digipeater",
+  "digipeater.explain.digipeater.line1":
+    "Un digipeater entend un paquet et le réémet, pour qu'il atteigne des stations plus lointaines.",
+  "digipeater.explain.digipeater.line2": "Proximité aide les stations proches, Large relaie aussi les sauts suivants.",
+  "digipeater.explain.digipeater.picture":
+    "Q1ABC émet avec WIDE1-1 ; votre station {call} l'entend et le réémet vers Q1CLB, plus loin.",
   "digipeater.log.title": "Relayés et passés",
   "digipeater.log.card_label": "Carte des relayés et passés",
   "digipeater.log.empty": "Rien relayé ni passé pour l'instant.",
@@ -1645,22 +1645,7 @@ export const fr: Catalogue = {
   "settings.group.hf_radio": "Radio Mercury",
   "settings.group.lora_radio": "Radio LoRa",
   "settings.fm_enabled.name": "Radio packet",
-  "settings.fm_enabled.tip_label": "À propos de la radio packet",
-  "settings.fm_enabled.tip1":
-    "Votre radio packet avec son TNC ou sa carte son : le réseau local, avec digipeaters, chemins et une balise qui suit un GPS.",
-  "settings.fm_enabled.tip2": "Décochez-la pour garder cette radio désactivée ; ses réglages sont conservés.",
-  "settings.hf_band.tip1": "La fréquence habituelle de l'APRS classique en HF est 10,1476 MHz USB.",
   "settings.hf_enabled.name": "Radio Mercury",
-  "settings.hf_enabled.tip_label": "À propos de la radio Mercury",
-  "settings.hf_enabled.tip1":
-    "Une radio sur carte son avec le modem Mercury intégré à NeoAPRS : seules les stations avec Mercury l'entendent.",
-  "settings.hf_enabled.tip2":
-    "Plusieurs radios peuvent être activées : toute station entendue est sur la carte, et son Chemin dit sur quelle radio partent les messages.",
-  "settings.lora_enabled.tip_label": "À propos de la radio LoRa",
-  "settings.lora_enabled.tip1":
-    "Une carte LoRa APRS : sur votre réseau, en USB ou en Bluetooth. Sa fréquence se règle sur la carte.",
-  "settings.rx_enabled.tip1":
-    "Elle ne fait qu'écouter : ce qu'elle entend arrive, et rien n'est jamais envoyé par elle.",
   "settings.enable.only_radio_title": "La seule radio activée de la station",
   "settings.group.web": "Page web",
   "settings.group.notifications": "Notifications",
@@ -1712,13 +1697,11 @@ export const fr: Catalogue = {
   "settings.comment.label": "Commentaire",
   "settings.comment.tip1":
     "Un court texte envoyé avec chaque balise et affiché près de votre nom sur la carte. Jusqu'à {max} caractères.",
-  "settings.comment.tip2": "Exemple : Station fixe, 2 m FM",
 
   "settings.station_status.name": "Texte de statut",
   "settings.station_status.label": "Texte",
   "settings.station_status.tip1":
     "Commencez par la fréquence vocale d'écoute, sous la forme 145.500MHz, pour que les radios puissent s'y régler.",
-  "settings.station_status.tip2": "Jusqu'à {max} caractères, p. ex. 145.500MHz T088 QRV",
 
   "settings.power.label": "Puissance",
   "settings.power.tip1":
@@ -1893,11 +1876,6 @@ export const fr: Catalogue = {
     "Un rayon plus grand, c'est un téléchargement plus gros : 150 km, une région ; 300 km, une grande région.",
 
   "settings.digipeater.name": "Digipeater",
-  "settings.digipeater.tip_label": "Ce que fait le digipeater",
-  "settings.digipeater.tip1":
-    "Proximité, ou une coche, répète un paquet demandant WIDE1-1 ou votre indicatif, pour les stations sans digipeater à portée.",
-  "settings.digipeater.tip2":
-    "Large répète aussi WIDE2-1 et les sauts suivants. Laissez-le désactivé sauf si votre endroit est mal couvert.",
   "settings.digipeater.off": "Désactivé",
   "settings.digipeater.on": "Activé",
   "settings.digipeater.fillin": "Proximité",
@@ -2027,22 +2005,16 @@ export const fr: Catalogue = {
   "settings.status_source.off": "aucun",
   "settings.status_source.text": "un texte de mon choix",
   "settings.status_source.rig": "la fréquence de ma radio",
-  "settings.status_source.tip1":
-    "Une ligne que les autres stations voient après votre indicatif : aucune, un texte à vous, ou la fréquence de votre radio.",
   "settings.status_interval.name": "Intervalle du statut",
   "settings.status_interval.label": "Toutes les",
-  "settings.status_interval.tip1": "Le délai entre deux statuts.",
   "settings.status_template.name": "Modèle de statut",
   "settings.status_template.label": "Texte",
   "settings.status_template.tip1":
     "{{freq}} devient la fréquence de la radio et {{mode}} son mode. Jusqu'à {max} caractères une fois rempli.",
-  "settings.status_template.tip2": "Exemple : QRV {{freq}} {{mode}} donne QRV 14.074 MHz USB",
 
   "settings.beacon_interval.name": "Intervalle de la balise",
   "settings.beacon_interval.label": "Balise",
   "settings.beacon_interval.off": "Désactivée",
-  "settings.beacon_interval.tip1":
-    "Chaque combien part votre position (au moins {min} min). Désactivé : pas de balise automatique ; Balise maintenant envoie quand même.",
   "settings.beacon_interval.tip2": "30 minutes conviennent à une station qui reste en place.",
   "settings.beacon_interval.tip_moving":
     "Activé : SmartBeaconing envoie la position GPS, plus souvent quand vous allez vite et à chaque virage. Désactivé : pas de balise automatique.",
@@ -2052,10 +2024,11 @@ export const fr: Catalogue = {
   "settings.path.direct": "Direct seulement (sans digipeater)",
   "settings.path.custom": "Personnalisé…",
   "settings.path.custom_label": "Digipeaters",
-  "settings.path.tip1":
-    "Votre balise, votre statut et vos objets l'empruntent sur cette radio, tout comme Demander alentour et Infos locales.",
-  "settings.path.tip2": "Par défaut : WIDE2-2 sur Packet, et WIDE1-1 sur Mercury, sur LoRa et sur Packet en HF.",
-  "settings.path.tip3": "Direct seulement si tous vos interlocuteurs vous entendent directement.",
+  "settings.explain.path.title": "Le chemin",
+  "settings.explain.path.line1": "Le chemin dit combien de fois les digipeaters peuvent relayer votre paquet.",
+  "settings.explain.path.line2": "Chaque saut va plus loin, et Direct seulement n'utilise aucun digipeater.",
+  "settings.explain.path.picture":
+    "Votre station {call} émet avec le chemin WIDE2-2 : un digipeater le relaie, puis un second, et il atteint Q1ABC.",
 
   "settings.confirm.label": "Confirmer",
   "settings.confirm.yes": "Oui",
@@ -2132,7 +2105,6 @@ export const fr: Catalogue = {
   "settings.part.level": "Niveau",
   "settings.pair.name": "Passerelle",
   "settings.explain.close": "Fermer",
-  "settings.pair.explain.about": "Comment fonctionne la passerelle",
   "settings.pair.explain.heading": "La passerelle",
   "settings.pair.explain.picture":
     "Une station sur {first} émet avec {call} dans son chemin : votre station {call} envoie le paquet une fois sur {second}, avec {call} marqué comme utilisé.",
@@ -2223,14 +2195,11 @@ export const fr: Catalogue = {
   "settings.position.serial": "Un GPS sur un port série",
   "settings.position.tip1":
     "Fixe : la station reste à l'emplacement ci-dessous. Un GPS : position, cap et vitesse viennent du récepteur.",
-  "settings.position.tip2":
-    "gpsd est le service GPS de Linux. Sans position récente, rien n'est envoyé, jamais la position de chez vous.",
   "settings.gps_host.label": "Adresse de gpsd",
   "settings.gps_host.tip1":
     "Où gpsd écoute, sous la forme hôte:port ; laissez tel quel si gpsd tourne sur cet ordinateur.",
   "settings.gps_device.label": "Port du GPS",
   "settings.gps_device.tip1": "Le port du récepteur GPS : /dev/ttyUSB1 sous Linux, COM4 sous Windows.",
-  "settings.gps_device.tip2": "Gardez-le distinct du port de la radio : un même appareil ne peut pas être les deux.",
   "settings.gps_baud.label": "Vitesse du GPS",
   "settings.gps_baud.tip1":
     "La vitesse du récepteur : 4800 ou 9600 pour la plupart. Une mauvaise vitesse se voit comme une absence de position.",
@@ -2319,10 +2288,23 @@ export const fr: Catalogue = {
   "beacon.send_status_now": "Envoyer le statut maintenant",
   "beacon.rig_on": "Fréquence de la radio",
   "beacon.rig_off": "Aucune radio ne donne de fréquence",
-  "beacon.about_label": "À propos de l'onglet Ma station",
-  "beacon.about1":
-    "La balise est votre position, envoyée de temps en temps pour que les autres stations vous voient sur la carte.",
-  "beacon.about2": "Ici, vous réglez qui vous êtes, où, et ce que dit la balise.",
+  "beacon.explain.station.title": "Votre station",
+  "beacon.explain.station.line1":
+    "Votre station, c'est votre indicatif, votre position et le symbole que les autres voient.",
+  "beacon.explain.station.line2": "Les stations qui entendent votre balise vous affichent ainsi sur leur carte.",
+  "beacon.explain.station.picture":
+    "Votre station {call}, avec sa position et son symbole, telle qu'elle s'affiche sur la carte des autres stations.",
+  "beacon.explain.beacon.title": "La balise",
+  "beacon.explain.beacon.line1": "La balise envoie votre position de temps en temps.",
+  "beacon.explain.beacon.line2": "Les stations qui l'entendent vous affichent sur leur carte.",
+  "beacon.explain.beacon.picture":
+    "Votre station {call} envoie sa position de temps en temps et s'affiche sur la carte des stations qui l'entendent.",
+  "beacon.explain.status.title": "Le statut",
+  "beacon.explain.status.line1": "Le statut est une courte ligne de texte que votre station envoie de temps en temps.",
+  "beacon.explain.status.line2":
+    "Les autres stations l'affichent avec votre indicatif, souvent la fréquence que vous écoutez.",
+  "beacon.explain.status.picture":
+    "Votre station {call} envoie 145.500MHz QRV, et les autres stations l'affichent avec votre indicatif.",
 
   "gps.label": "GPS",
   "gps.state.off": "désactivé",
@@ -2391,13 +2373,6 @@ export const fr: Catalogue = {
   "help.copy": "Copier",
   "help.copied": "Copié",
   "help.me": "Cette station",
-  "help.picture.bulletingroup":
-    "Votre station émet un bulletin de groupe, BLN3HAMS, et il apparaît sur le tableau des stations qui suivent le groupe HAMS.",
-  "help.picture.beacon":
-    "Votre station envoie sa position à intervalles réguliers et apparaît sur la carte des autres.",
-  "help.picture.path":
-    "Votre paquet part avec le chemin WIDE1-1,WIDE2-1 : un digipeater de proximité le répète d'abord, puis un digipeater à grande couverture.",
-  "help.picture.status": "Votre statut, QRV 145.500, apparaît sous votre station sur la carte des autres.",
   "help.picture.ssid":
     "Un indicatif, YOURCALL, pour trois stations : l'indicatif seul est une maison, -9 une voiture, -10 un iGate.",
   "help.picture.symbol":
@@ -2409,22 +2384,14 @@ export const fr: Catalogue = {
   "help.picture.radius":
     "Une carte avec la station au centre : la carte détaillée va jusqu'au cercle autour d'elle, la carte du monde pour le reste.",
   "help.picture.position": "Un GPS donne sa position à votre voiture, et les balises la suivent en chemin.",
-  "help.picture.digipeater":
-    "Une voiture émet avec WIDE1-1 ; votre station répète le paquet avec votre indicatif à sa place, et le digipeater à grande couverture le relaie.",
   "help.picture.logs": "Un fichier de journal qui part en pièce jointe d'un e-mail.",
   "help.picture.beaconoff": "Votre station envoie une balise, attend toujours le même temps, puis envoie la suivante.",
   "help.picture.internet":
     "APRS-IS envoie les stations dans le rayon de votre carte, et elles y apparaissent avec un anneau en pointillés.",
-  "help.picture.channels":
-    "Une station entendue par radio porte l'étiquette du type de radio, Packet ; une venue d'internet porte APRS-IS et un anneau en pointillés.",
   "help.picture.mercury": "Votre signal Mercury monte et redescend très loin, chez une station qui a aussi Mercury.",
   "help.picture.scope":
     "Une station lointaine émet : la chute d'eau montre sa trame dans la bande marquée, et le niveau de réception reste dans sa bonne plage.",
-  "help.picture.tworadios":
-    "Votre radio packet atteint une voiture proche ; votre radio Mercury atteint une station lointaine par un signal qui monte et redescend.",
   "help.picture.gated": "Un iGate met sur l'air un paquet venu d'internet, APRS-IS, et votre radio l'entend.",
-  "help.picture.dummy":
-    "Des stations inventées, dans le cadre en pointillés, entendent votre station et lui répondent.",
   "help.picture.notifications":
     "Un message d'une station arrive, et cet appareil joue un son et montre une notification.",
   "help.picture.encrypt":

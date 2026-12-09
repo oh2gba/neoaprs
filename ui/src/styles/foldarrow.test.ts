@@ -32,8 +32,14 @@ describe("the arrow of a fold", () => {
         '.groupfold[aria-expanded="true"]::before',
         ".statushead::before",
         "details[open] > summary::before",
+        "details.upfold[open] > summary::before",
         "summary::before",
       ].sort(),
     );
+  });
+
+  it("points up while a fold that opens above its heading is open", () => {
+    expect(cssRule("details.upfold[open] > summary::before")).toMatch(/border-width:\s*0 5px 8px/);
+    expect(cssRule(".upfold > .disclosure-body")).toMatch(/display:\s*none/);
   });
 });

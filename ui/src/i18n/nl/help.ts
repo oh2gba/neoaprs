@@ -7,12 +7,6 @@ export const help: Record<keyof typeof source, Message> = {
   "help.copy": "Kopiëren",
   "help.copied": "Gekopieerd",
   "help.me": "Dit station",
-  "help.picture.bulletingroup":
-    "Je station verzendt een groepsbulletin, BLN3HAMS, en het verschijnt op het bord van de stations die de groep HAMS volgen.",
-  "help.picture.beacon": "Je station verzendt zijn positie om de zoveel tijd en verschijnt op de kaart van de anderen.",
-  "help.picture.path":
-    "Je pakket gaat uit met het pad WIDE1-1,WIDE2-1: eerst herhaalt een fill-in-digipeater in de buurt het, dan een wide-digipeater.",
-  "help.picture.status": "Je status, QRV 145.500, staat op de kaart van de anderen onder je station.",
   "help.picture.ssid":
     "Eén roepnaam, YOURCALL, voor drie stations: de kale roepnaam is een huis, -9 een auto, -10 een iGate.",
   "help.picture.symbol": "Je kiest de auto uit de symbolen, en de anderen zien een auto op hun kaart.",
@@ -23,22 +17,15 @@ export const help: Record<keyof typeof source, Message> = {
   "help.picture.radius":
     "Een kaart met het station in het midden: de detailkaart reikt tot de cirkel eromheen, de wereldkaart doet de rest.",
   "help.picture.position": "Een GPS geeft je auto zijn positie, en de bakens volgen hem onderweg.",
-  "help.picture.digipeater":
-    "Een auto zendt met WIDE1-1 in zijn pad; je station herhaalt het met jouw roepnaam op die plek, en de wide-digipeater neemt het over.",
   "help.picture.logs": "Een logbestand dat als bijlage met een e-mail meegaat.",
   "help.picture.beaconoff": "Je station verzendt een baken, wacht steeds even lang en verzendt dan het volgende.",
   "help.picture.internet":
     "APRS-IS stuurt de stations binnen de straal van je kaart, en ze verschijnen op je kaart met een gestippelde ring.",
-  "help.picture.channels":
-    "Een via de radio gehoord station krijgt het label van de soort radio, Packet; een van internet krijgt APRS-IS en een gestippelde ring.",
   "help.picture.mercury":
     "Je Mercury-signaal stijgt op en komt ver weg weer neer, bij een station dat ook Mercury heeft.",
   "help.picture.scope":
     "Een station ver weg zendt: de waterval toont zijn frame in de gemarkeerde band, en het ontvangstniveau staat in het goede gebied.",
-  "help.picture.tworadios":
-    "Je packetradio bereikt een auto in de buurt; je Mercury-radio een station ver weg via een signaal dat opstijgt en weer neerkomt.",
   "help.picture.gated": "Een iGate zet een pakket van internet, APRS-IS, in de lucht, en je radio hoort het.",
-  "help.picture.dummy": "Verzonnen stations, in het onderbroken kader, horen je station en geven het antwoord.",
   "help.picture.notifications":
     "Er komt een bericht van een station binnen, en dit apparaat speelt een geluid af en toont een melding.",
   "help.picture.encrypt":
