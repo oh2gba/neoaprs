@@ -3,8 +3,8 @@
 // for a new one. The daemon answers 204 for yes, 401 for not logged in (with whether a key is taken
 // now: not while network access is off, when this page must be opened from NeoAPRS itself), 403 for
 // a wrong key and 429 while this address is shut out; the session is a cookie the browser keeps, so nothing
-// here stores anything. `keyLink` writes the address with the key that the Settings, Web page
-// code holds (`#key=...`), and `takeKey` reads the key a phone brings in it: the fragment never
+// here stores anything. `reloadIfShutOut` brings a page whose socket was refused back to the gate.
+// `keyLink` writes the address with the key that the Settings, Web page code holds (`#key=...`), and `takeKey` reads the key a phone brings in it: the fragment never
 // reaches the daemon, and it is removed from the address bar and history at once.
 import { t } from "@/i18n";
 import { inApp } from "@/lib/shell";
@@ -66,6 +66,18 @@ export async function probe(fetcher: typeof fetch = fetch): Promise<Access> {
   } catch {
     return "open";
   }
+}
+
+/**
+ * After a socket closed before the daemon said anything: if this page is no longer let in, load it again, so
+ * that the key screen, the screen that says to open it from NeoAPRS, or in the window a fresh opening comes.
+ */
+export async function reloadIfShutOut(fetcher: typeof fetch = fetch, reload: () => void = goReload): Promise<void> {
+  if ((await probe(fetcher)) !== "open") reload();
+}
+
+function goReload(): void {
+  location.reload();
 }
 
 type Shell = { pywebview?: { api?: { reopen?: () => unknown } } };

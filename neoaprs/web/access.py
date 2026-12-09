@@ -288,6 +288,16 @@ class Access:
             return False
         return int(expires) > self._clock().timestamp() and _same(mac, _local_mac(self.secret, body))
 
+    def by_cookie(self, request: tornado.httputil.HTTPServerRequest) -> bool:
+        """Whether a local request is let in by the cookie a ticket gave (not by the Bearer header)."""
+        cookie = request.cookies.get(local_cookie(self.secret)) if self.secret else None
+        return (
+            self._app_token is None
+            and cookie is not None
+            and self.is_local(request)
+            and self._local_valid(cookie.value)
+        )
+
     def proven(self, request: tornado.httputil.HTTPServerRequest, port: int) -> bool:
         """Whether the request carries a proof for `port` (localsecret.proof) made within PROOF_SEC, not used before."""
         header = request.headers.get("Authorization", "")
@@ -432,7 +442,8 @@ class _Answer(Secured):
 
 
 class Login(_Answer):
-    """GET: 204 if let in, else 401 with `{"key": bool}`, whether a key is taken now.
+    """GET: 204 if let in, else 401 with `{"key": bool}`, whether a key is taken now. A page let in by this
+    computer's cookie gets it anew, so a page that is loaded now and then never sees it run out.
 
     POST `{"key": "..."}`: 204 and cookie, 403 wrong, 429 shut out."""
 
@@ -442,6 +453,8 @@ class Login(_Answer):
             self.set_header("Content-Type", "application/json")
             self.finish(json.dumps({"key": self.server.controller.config.web_network}))
             return
+        if self.server.access.by_cookie(self.request):
+            self.server.access.give_local(self)
         self.set_status(204)
 
     def post(self) -> None:

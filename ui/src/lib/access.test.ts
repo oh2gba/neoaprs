@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { keyLink, login, probe, renewKey, takeKey } from "@/lib/access";
+import { describe, expect, it, vi } from "vitest";
+import { keyLink, login, probe, reloadIfShutOut, renewKey, takeKey } from "@/lib/access";
 import { FakeFetch } from "@/test/fakefetch";
 
 describe("probe", () => {
@@ -20,6 +20,21 @@ describe("probe", () => {
     const daemon = new FakeFetch(204);
     await probe(daemon.fetch);
     expect(daemon.calls).toEqual([{ url: "http://127.0.0.1:7303/access", method: "GET", body: "", cache: "no-store" }]);
+  });
+});
+
+describe("reloadIfShutOut", () => {
+  it("loads the page again when it is locked or closed, and not when it is let in or the daemon is not there", async () => {
+    for (const [status, body, again] of [
+      [401, '{"key": true}', true],
+      [401, '{"key": false}', true],
+      [204, "", false],
+      [0, "", false],
+    ] as const) {
+      const reload = vi.fn();
+      await reloadIfShutOut(new FakeFetch(status, body).fetch, reload);
+      expect(reload).toHaveBeenCalledTimes(again ? 1 : 0);
+    }
   });
 });
 

@@ -358,6 +358,15 @@ describe("useDaemon", () => {
     reload.mockRestore();
   });
 
+  it("loads the page again when a socket was refused while no key is taken, so that the window opens it anew", async () => {
+    const reload = vi.spyOn(location, "reload").mockImplementation(() => undefined);
+    vi.stubGlobal("fetch", new FakeFetch(401, '{"key": false}').fetch);
+    const { socket } = setUp();
+    socket.hangUp();
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    reload.mockRestore();
+  });
+
   it("does not load the page again when the daemon is only not there", async () => {
     const reload = vi.spyOn(location, "reload").mockImplementation(() => undefined);
     const { socket } = setUp();

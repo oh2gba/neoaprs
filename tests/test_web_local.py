@@ -270,6 +270,37 @@ async def test_the_cookie_of_this_computer_runs_out_and_an_altered_one_is_refuse
     assert (await e.fetch("/access", headers={"Cookie": taken}, secret=False)).code == 401
 
 
+async def test_a_page_opened_from_neoaprs_stays_in_across_restarts_and_the_network_switch(tmp_path: Path) -> None:
+    e = await served(tmp_path, NETWORK)
+    taken = await opened(e)
+    for settings in ({"web/network": "false"}, NETWORK, {}):
+        await e.stop()
+        e = await served(tmp_path, settings)
+        assert (await e.fetch("/access", headers=taken, secret=False)).code == 204, settings
+        page = await e.ws(cookie=taken["Cookie"], secret=False)
+        assert (await page.expect("hello"))["local"] is True, settings
+
+
+async def test_the_page_of_this_computer_gets_its_cookie_anew_each_time_it_asks(tmp_path: Path) -> None:
+    clock = FixedClock()
+    e = await served(tmp_path, NETWORK, clock=clock)
+    taken = await opened(e)
+    clock.advance(LOCAL_DAYS * 86400 - 60)
+    await e.stop()
+    e = await served(tmp_path, NETWORK, clock=clock)
+    answer = await e.fetch("/access", headers=taken, secret=False)
+    assert answer.code == 204
+    renewed = {"Cookie": answer.headers["Set-Cookie"].split(";", 1)[0]}
+    assert renewed["Cookie"].startswith(f"{local_cookie(e.secret)}=") and renewed != taken
+    clock.advance(120)
+    assert (await e.fetch("/access", headers=taken, secret=False)).code == 401
+    assert (await e.fetch("/access", headers=renewed, secret=False)).code == 204
+    assert "Set-Cookie" not in (await e.fetch("/access", headers=bearer(e.secret), secret=False)).headers
+    login = await e.fetch("/access", method="POST", body=json.dumps({"key": KEY}), secret=False)
+    session = {"Cookie": login.headers["Set-Cookie"].split(";", 1)[0]}
+    assert "Set-Cookie" not in (await e.fetch("/access", headers=session, secret=False)).headers, "a key's session"
+
+
 async def test_a_new_secret_file_ends_every_cookie(tmp_path: Path) -> None:
     e = await served(tmp_path)
     taken = (await opened(e))["Cookie"]

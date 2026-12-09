@@ -1966,8 +1966,9 @@ may by then belong to another program, which could otherwise keep the secret or 
 The cookie is named after a hash of the secret, so two daemons on one computer keep their own.
 
 Known limits: a browser sends a loopback cookie to every port of the loopback, so the cookie is a token
-of its own, under the secret and good for 30 days, never the secret. The one-time address is on the
-browser's command line for a moment when the page is opened in a browser; it works once, for a minute.
+of its own, under the secret and good for 30 days from the page's last load, never the secret. The
+one-time address is on the browser's command line for a moment when the page is opened in a browser; it
+works once, for a minute.
 
 Settings in `LOCAL_ONLY` name a program or an address the daemon runs or fetches from. A page on another
 device (a phone, or a cookie read off the network) may operate the radio but not the computer; on a

@@ -39,7 +39,7 @@ import { useOwnTables } from "@/composables/useOwnTables";
 import { useScopeRows } from "@/composables/useScopeRows";
 import { useStationTables } from "@/composables/useStationTables";
 import { usePageErrorReport } from "@/composables/usePageErrorReport";
-import { probe } from "@/lib/access";
+import { reloadIfShutOut } from "@/lib/access";
 import { sentAfter } from "@/lib/igatesent";
 import { fillTable, Hub, type Connection, type Store } from "@/lib/hub";
 import {
@@ -305,8 +305,8 @@ export function useDaemon(url: () => string = socketUrl) {
     delBulletin: (key) => void board.bulletins.delete(key),
   };
   // A socket that closes before hearing anything may have been refused for want of a login: if
-  // the daemon says so, reload and show the key screen.
-  const refused = (): void => void probe().then((access) => access === "locked" && location.reload());
+  // the daemon says so, reload and let the access gate take it from there.
+  const refused = (): void => void reloadIfShutOut();
   const hub = new Hub(store, {
     url,
     onHello: (hello) => refuseMismatch(hello, mismatch, () => hub.close(), said.renews(hello)),
