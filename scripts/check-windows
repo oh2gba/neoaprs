@@ -2132,7 +2132,9 @@ def check_migrate(outputs: Mapping[str, str]) -> Checked:
 # settings a later release took away on purpose: 0.31 the main radio; 0.32 (migrations 40 and 41) the
 # status's rigctld (a radio's control now), the PSK Reporter dial (`dial` in Hz now) and the version page's dial;
 # 0.42.1 (migration 53) the https tick: other devices get https alone
-DROPPED = frozenset({"station/main_radio", "status/rigctld", "radio/N/psk_dial", "update/hf_dial", "web/https"})
+DROPPED = frozenset(
+    {"station/main_radio", "status/rigctld", "radio/N/psk_dial", "update/hf_dial", "web/https", "map/ships_key"}
+)
 # defaults changed on purpose: setting, default before (None: whatever it was, where each system had its own), default after
 CHANGED: Mapping[str, tuple[str | None, str]] = {
     "radio/N/digipeat": ("false", "off"),  # 0.31.1: a choice, not a tick
