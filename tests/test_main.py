@@ -26,7 +26,7 @@ from typing import IO
 
 import pytest
 
-from neoaprs import nodevices
+from neoaprs import nodevices, personal
 from neoaprs.cli import dbcmd
 from neoaprs import PROGRAM, VERSION
 from neoaprs import daemon as entry
@@ -184,8 +184,10 @@ def test_the_daemon_starts_makes_its_database_and_stops_cleanly_on_a_signal(
     out, err = ended(proc, data)
     assert proc.returncode == 0, (out, err)
     log = (data / "neoaprs.log").read_text(encoding="utf-8")
+    home = str(Path.home())
+    assert home not in log, "the log names the home folder as ~"
     assert (
-        f"{PROGRAM} {VERSION} starting, data in {data}" in log
+        f"{PROGRAM} {VERSION} starting, data in {personal.here().sub(str(data))}" in log
         and f"{PROGRAM} is closing" in log
         and log.rstrip().endswith(f"{PROGRAM} ended")
     )

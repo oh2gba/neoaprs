@@ -45,11 +45,18 @@ HANDSHAKE = {
 }
 BASEMAP = r"/(basemap\.pmtiles|basemap-world\.pmtiles)"
 OPENER = r"/open/([A-Za-z0-9_-]{16,64})"
+IMAGERY = r"/imagery/(\d{1,2})/(\d{1,5})/(\d{1,5})\.jpg"
 
 # A request for each route whose pattern has a group, which the pattern alone does not say: the
 # route as neoaprs/web/server.py writes it -> a path. A route without a group is asked for by its
 # own text.
-PATHS = {BASEMAP: "/basemap.pmtiles", r"/()": "/", r"/(.*)": "/index.html", OPENER: "/open/" + "x" * 32}
+PATHS = {
+    BASEMAP: "/basemap.pmtiles",
+    r"/()": "/",
+    r"/(.*)": "/index.html",
+    OPENER: "/open/" + "x" * 32,
+    IMAGERY: "/imagery/3/4/2.jpg",
+}
 
 # What a device that has not logged in is given all the same: the route -> (the methods, the answer,
 # why it is free). Every other route and method answers it 401.

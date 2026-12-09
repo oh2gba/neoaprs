@@ -4,7 +4,8 @@
 
 - **Map:** two more looks in the Layers box, Street and Aerial; and Fireworks, a short burst where a packet comes in.
 - **Log and support file:** your user name, home folder and computer name are no longer in them.
-- **Neo:** its (i) says plainly what goes with a line; your conversation has a key of its own; the server keeps support files 7 days, not 30.
+- **Neo:** its (i) says plainly what goes with a line; your conversation has a key of its own.
+- **NeoAPRS server:** support files are kept 7 days, not 30.
 - **Setup guide:** the tick Connect to the NeoAPRS server; nothing is asked of that server before the guide is finished.
 - **Manual:** a new page, What leaves your computer.
 - **Releases:** the old install script is no longer attached.

@@ -46,7 +46,7 @@ export const ATTRIBUTION = "© OpenStreetMap contributors, Protomaps";
 /** The credit EOX asks for the 2016 edition of its satellite pictures (CC BY 4.0). */
 export const IMAGERY_ATTRIBUTION = `EOxCloudless ${EOX_CLOUDLESS_URL} by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)`;
 /** Sentinel-2 has 10 m to the pixel: zoom 13. The engine draws a deeper zoom from these. */
-export const IMAGERY_MAX_ZOOM = 13;
+const IMAGERY_MAX_ZOOM = 13;
 
 /** The credits of what a style draws: its sources' own, the pictures' first, each once. */
 export function creditsOf(style: StyleSpecification): string[] {
@@ -63,7 +63,7 @@ export const FONT_MEDIUM = "NotoSans-Medium";
 /** The ids of the two sources of the style (the engine names them in its events). */
 export const BASE_SOURCE = "base";
 export const WORLD_SOURCE = "world";
-export const IMAGERY_SOURCE = "imagery";
+const IMAGERY_SOURCE = "imagery";
 const SOURCE = BASE_SOURCE;
 const WORLD_PREFIX = "world-";
 

@@ -678,7 +678,8 @@ def test_a_database_made_from_a_support_bundle_has_the_rows_the_bundle_tells_and
         ),
         encoding="utf-8",
     )
-    assert bundle_database(tmp_path / DB_NAME, bundle, FixedClock()) == ["messages/alert_command", "web/key"], (
+    left_out = ["messages/alert_command", "update/install_id", "web/key"]
+    assert bundle_database(tmp_path / DB_NAME, bundle, FixedClock()) == left_out, (
         "what the bundle only says is set is left out, and told"
     )
     db = sqlite3.connect(tmp_path / DB_NAME, isolation_level=None)
@@ -686,7 +687,7 @@ def test_a_database_made_from_a_support_bundle_has_the_rows_the_bundle_tells_and
         "as version 30 kept it: the migrations of the radios have it to run on"
     )
     assert {key: value for key, (value, _) in settings(db).items()} == {
-        key: value for key, value in rows.items() if key not in ("messages/alert_command", "web/key")
+        key: value for key, value in rows.items() if key not in left_out
     }, "every other row as it was stored, the wrong and the unknown ones too"
     assert db.execute("SELECT radio, count(*) FROM packet GROUP BY radio ORDER BY radio").fetchall() == [
         ("fm", 3),
@@ -696,9 +697,9 @@ def test_a_database_made_from_a_support_bundle_has_the_rows_the_bundle_tells_and
     run_31(db)
     assert radios(db) == [(1, "fm", "kenwood-tnc2", "", 1, 1, None), HF] and decided(db) == [(1, 1, 1)]
     after = stored_config(db)
-    assert {
-        key: value for key, value in after.to_data().items() if key not in ("messages/alert_command", "web/key")
-    } == {key: value for key, value in before.to_data().items() if key not in ("messages/alert_command", "web/key")}
+    assert {key: value for key, value in after.to_data().items() if key not in left_out} == {
+        key: value for key, value in before.to_data().items() if key not in left_out
+    }
     assert json.loads(settings(db)["messages/radio_by_station"][0]) == {"OH2GBA": 2} and state_row(
         db, "hf/beacon_last_sent_at"
     ) == ("2026-11-07T19:24:00Z", 1)
