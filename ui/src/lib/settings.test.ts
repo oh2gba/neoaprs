@@ -629,10 +629,10 @@ describe("the radios' own settings in the form", () => {
         bandTypeText,
       ),
     ).toEqual([
-      "Packet, KISS TNC (HF)",
-      "Packet, KISS TNC (VHF/UHF)",
-      "Packet, sound card, 1200 (VHF/UHF)",
-      "Packet, sound card, 300 (HF)",
+      "KISS TNC (HF)",
+      "KISS TNC (VHF/UHF)",
+      "Sound card, 1200 (VHF/UHF)",
+      "Sound card, 300 (HF)",
       "Mercury, sound card",
       "Dummy packet radio",
     ]);

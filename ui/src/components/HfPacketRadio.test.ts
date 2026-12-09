@@ -63,7 +63,7 @@ describe("classic APRS on HF in the Radio group", () => {
     await flushPromises();
     const shown = (legend: string, id: number) =>
       box(legend).find<HTMLSelectElement>(`#set-radio-${id}-type`).element.selectedOptions[0]?.textContent?.trim();
-    expect([shown("Attic", 3), shown("40 m", 5)]).toEqual(["Packet, KISS TNC (VHF/UHF)", "Packet, Direwolf (HF)"]);
+    expect([shown("Attic", 3), shown("40 m", 5)]).toEqual(["KISS TNC (VHF/UHF)", "Direwolf (HF)"]);
     expect(wrapper.find("#set-radio-3-on_hf").exists() || wrapper.find("#set-radio-5-on_hf").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("On HF");
   });
@@ -79,12 +79,12 @@ describe("classic APRS on HF in the Radio group", () => {
       "Without a radio",
     ]);
     expect(groups[1]?.findAll("option").map((option) => option.text())).toEqual([
-      "Packet, sound card, 300 (HF)",
-      "Packet, KISS TNC (HF)",
-      "Packet, TM-D710, TH-D72 (HF)",
-      "Packet, TH-D7, TM-D700, TNC-2 (HF)",
-      "Packet, Kantronics KPC-3+ (HF)",
-      "Packet, Direwolf (HF)",
+      "Sound card, 300 (HF)",
+      "KISS TNC (HF)",
+      "TM-D710, TH-D72 (HF)",
+      "TH-D7, TM-D700, TNC-2 (HF)",
+      "Kantronics KPC-3+ (HF)",
+      "Direwolf (HF)",
     ]);
   });
 
@@ -94,11 +94,11 @@ describe("classic APRS on HF in the Radio group", () => {
     await flushPromises();
     const select = box("Attic").find<HTMLSelectElement>("#set-radio-3-type");
     const option = (words: string) => select.findAll("option").find((found) => found.text() === words);
-    await select.setValue(option("Packet, KISS TNC (HF)")?.attributes("value"));
-    expect(select.element.selectedOptions[0]?.textContent?.trim()).toBe("Packet, KISS TNC (HF)");
-    await select.setValue(option("Packet, Kantronics KPC-3+ (VHF/UHF)")?.attributes("value"));
-    await select.setValue(option("Packet, sound card, 300 (HF)")?.attributes("value"));
-    await select.setValue(option("Packet, Direwolf (VHF/UHF)")?.attributes("value"));
+    await select.setValue(option("KISS TNC (HF)")?.attributes("value"));
+    expect(select.element.selectedOptions[0]?.textContent?.trim()).toBe("KISS TNC (HF)");
+    await select.setValue(option("Kantronics KPC-3+ (VHF/UHF)")?.attributes("value"));
+    await select.setValue(option("Sound card, 300 (HF)")?.attributes("value"));
+    await select.setValue(option("Direwolf (VHF/UHF)")?.attributes("value"));
     expect(changes()).toEqual([
       { cmd: "radio_change", radio: 3, on_hf: true },
       { cmd: "radio_change", radio: 3, type: "kantronics" },
@@ -109,7 +109,7 @@ describe("classic APRS on HF in the Radio group", () => {
     await hf.setValue(
       hf
         .findAll("option")
-        .find((found) => found.text() === "Packet, KISS TNC (VHF/UHF)")
+        .find((found) => found.text() === "KISS TNC (VHF/UHF)")
         ?.attributes("value"),
     );
     expect(changes().at(-1)).toEqual({ cmd: "radio_change", radio: 5, type: "kiss", on_hf: false });
@@ -123,7 +123,7 @@ describe("classic APRS on HF in the Radio group", () => {
     expect(hf.find("#set-radio-4-sound_card").exists() && hf.find("#set-radio-4-keying").exists()).toBe(true);
     expect(hf.find("#set-radio-4-baud").exists()).toBe(false);
     const type = hf.find<HTMLSelectElement>("#set-radio-4-type");
-    expect(type.element.selectedOptions[0]?.textContent?.trim()).toBe("Packet, sound card, 300 (HF)");
+    expect(type.element.selectedOptions[0]?.textContent?.trim()).toBe("Sound card, 300 (HF)");
   });
 
   it("has no (i) on the Enable of the 300 radio or of a KISS TNC", async () => {
