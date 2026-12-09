@@ -241,6 +241,7 @@ def build(out: Path, encryption: bool = False) -> None:
 
 
 @needs_vite
+@pytest.mark.slow("builds the whole page with vite")
 def test_the_page_is_what_the_source_builds(tmp_path: Path) -> None:
     fresh_dir = tmp_path / "fresh"
     build(fresh_dir)
@@ -253,6 +254,7 @@ def test_the_page_is_what_the_source_builds(tmp_path: Path) -> None:
 
 
 @needs_vite
+@pytest.mark.slow("builds the whole page with vite")
 async def test_a_page_built_with_the_switch_has_the_keys_and_the_padlock_and_the_daemon_serves_them(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
