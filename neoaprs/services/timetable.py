@@ -28,6 +28,14 @@ RETRY_SEC = 60.0
 RETRY_MAX_SEC = 3600.0
 
 
+def _has_timetable(spec: RadioSpec) -> bool:
+    """Whether the radio's type has a timetable at all."""
+    try:
+        return spec.rtype.field("timetable") is not None
+    except RadioTypeError:
+        return False
+
+
 def follows(spec: RadioSpec) -> bool:
     """Whether the radio follows a timetable that has rows."""
     try:
@@ -90,7 +98,9 @@ class Timetables:
         was = {spec.id: spec for spec in previous.radios}
         for spec in config.radios:
             old = was.get(spec.id)
-            if old is None or (spec.value("timetable_on") and not old.value("timetable_on")):
+            if old is None or not _has_timetable(spec) or not _has_timetable(old):
+                self.forget(spec.id)
+            elif spec.value("timetable_on") and not old.value("timetable_on"):
                 self.forget(spec.id)
             elif old.value("timetable") != spec.value("timetable"):
                 self._retry.pop(spec.id, None)

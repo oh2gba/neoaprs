@@ -270,6 +270,12 @@ async def test_a_radio_off_without_rows_or_without_a_running_control_is_never_se
     assert not follows(Config.from_data({}, radios=(RadioSpec(1, "fm", "kiss", "", True, 1),)).radios[0])
 
 
+def test_a_change_of_a_radio_without_a_timetable_is_taken_without_a_word() -> None:
+    lora = RadioSpec(3, "lora", "dummy-lora", "", True, 3)
+    world = World(lora, utc(2026, 12, 9, 10, 0))
+    world.change(name="Attic")
+
+
 async def test_a_new_control_after_the_radio_restarted_is_set_to_the_row_in_force() -> None:
     world = World(radio(), utc(2026, 12, 9, 10, 0))
     assert await world.at(10) == [7_041_000]
