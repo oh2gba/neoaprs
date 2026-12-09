@@ -35,7 +35,15 @@ printf '%s\\n' "=== curl" "$@" >> "$CURL_ARGS"
 for a in "$@"; do case "$a" in */claude.key) if [ -f "$a" ]; then cp "$a" "$CURL_ARGS.key"; fi ;; esac; done
 """
 PACK_SCRIPT = """import sys
-open(sys.argv[1], "w").write("THE PACK\\n")
+from pathlib import Path
+if sys.argv[1:] == ["--languages"]:
+    print("en\\nfi")
+    sys.exit(0)
+out = Path(sys.argv[1])
+out.write_text("THE PACK\\n")
+(out.parent / "lang").mkdir()
+for code in ("en", "fi"):
+    (out.parent / "lang" / f"{code}.txt").write_text(f"WORDS {code}\\n")
 """
 KEYED = {**login_entries(), KEY_ENTRY: "sk-made-up-key"}
 TRACKED = [
@@ -45,6 +53,7 @@ TRACKED = [
     "server/neo/.htaccess",
     "server/neo/support/send.php",
     "server/neo/private/.htaccess",
+    "server/neo/lang/fi.md",
     "site/index.html",
     "site/shots/a.png",
     "site/signals/a.wav",
@@ -148,6 +157,10 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
         f"{HOST}/private/keep/pack.txt"
     ], "the pack goes to the closed folder of the site"
     assert "-*chmod 600 /private/keep/pack.txt" in args
+    langs = [to for t, local, to in zip(args, args[1:], args[2:]) if t == "-T" and Path(local).parent.name == "lang"]
+    assert langs == [f"{HOST}/private/keep/lang/en.txt", f"{HOST}/private/keep/lang/fi.txt"], "beside the pack"
+    assert "-*chmod 600 /private/keep/lang/fi.txt" in args
+    assert not any(a.endswith("lang/fi.md") for a in args), "the guidance goes up inside the language files only"
     assert "no key of Neo" in done.stderr and not any(a.endswith("claude.key") for a in args)
     expected = {
         "server/version.php",
@@ -187,8 +200,11 @@ def test_the_list_shows_the_same_without_asking_the_network(repo: Path, tools: P
         "private/.htaccess",
         "support/send.php",
         "private/keep/pack.txt",
+        "private/keep/lang/en.txt",
+        "private/keep/lang/fi.txt",
         "private/keep/claude.key",
     } <= {line.strip() for line in listed.splitlines()}
+    assert "lang/fi.md" not in listed
     assert not any(word in listed for word in ("draft.html", "leaked.txt", "ignored.txt", "send.php.orig", "gone.html"))
     assert "skipped, not tracked by git" in done.stderr and "draft.html" in done.stderr
 
@@ -500,6 +516,8 @@ def test_what_the_endpoints_share_goes_up_before_the_endpoints_that_need_it() ->
         assert shared < listed.index(f"api/v1/{name}"), name
     assert listed.index("private/neo.php") < listed.index("api/v1/deckfeedback.php")
     assert "private/keep/.htaccess" in listed
+    assert "private/keep/lang/fi.txt" in listed and "private/keep/lang/pt-BR.txt" in listed
+    assert not any(line.startswith("lang/") for line in listed), "the guidance goes up inside the language files only"
 
 
 def test_the_key_of_neo_goes_to_the_closed_folder_from_a_file_that_is_gone_after(repo: Path, tools: Path) -> None:
@@ -544,15 +562,24 @@ def test_the_key_and_the_pack_go_first_in_a_session_of_their_own_and_mode_600(re
     first, second = sessions(args)
     assert [a for a in first if a.startswith("sftp://")] == [
         f"{HOST}/private/keep/pack.txt",
+        f"{HOST}/private/keep/lang/en.txt",
+        f"{HOST}/private/keep/lang/fi.txt",
         f"{HOST}/private/keep/claude.key",
     ]
     assert first[first.index("--create-file-mode") + 1] == "600"
     assert "--create-file-mode" not in second and not any(a.endswith(("pack.txt", "claude.key")) for a in second)
+    assert not any("/lang/" in a for a in second)
     assert f"{HOST}/private/.htaccess" in second
 
 
 @pytest.mark.parametrize(
-    "name", ["server/neo/private/keep/claude.key", "site/private/keep/pack.txt", "server/neo/private/keep/x"]
+    "name",
+    [
+        "server/neo/private/keep/claude.key",
+        "site/private/keep/pack.txt",
+        "server/neo/private/keep/x",
+        "server/neo/private/keep/lang/fi.txt",
+    ],
 )
 def test_a_tracked_file_in_the_keep_folder_stops_the_upload(repo: Path, tools: Path, name: str) -> None:
     (repo / name).parent.mkdir(parents=True, exist_ok=True)
@@ -560,7 +587,9 @@ def test_a_tracked_file_in_the_keep_folder_stops_the_upload(repo: Path, tools: P
     git(repo, "add", "--force", "--", name)
     for option in ("--site", "--list"):
         done, args = run(repo, tools, option)
-        assert done.returncode == 2 and "holds only Neo's key and pack" in done.stderr and args == [], option
+        assert done.returncode == 2 and "holds only Neo's key, pack and language files" in done.stderr and args == [], (
+            option
+        )
 
 
 def test_the_keep_folder_of_the_repository_holds_only_its_rule_and_git_ignores_the_rest() -> None:

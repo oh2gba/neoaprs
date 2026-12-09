@@ -1,15 +1,34 @@
 #!/usr/bin/env python3
 """Make Neo's pack: the manual and a digest of the code as one text file, which Neo's server sends to
-Claude with every question (server/neo/private/neo.php). server/deploy.sh --site makes it from the
-checkout it deploys and puts it in the site's closed folder private/keep/; run alone it writes to OUT.
+Claude with every question (server/neo/private/neo.php), and beside it lang/<code>.txt for each language
+of the page, which goes with a question in that language. server/deploy.sh --site makes them from the
+checkout it deploys and puts them in the site's closed folder private/keep/; run alone it writes to OUT
+and OUT's folder.
 
   scripts/neo-pack OUT
+  scripts/neo-pack --languages    # the language codes, one a line
 
 The manual is docs/manual in the order of its README, then docs/RADIOS.md; the digest is the first
-paragraph of the docstring of each module under neoaprs/, by its path. Only files git tracks are read.
-Refused when the pack would be over MAX_BYTES, so a grown manual is noticed before it costs."""
+paragraph of the docstring of each module under neoaprs/, by its path. A language's file is its
+guidance, server/neo/lang/<code>.md, then a table of the page's own words: English label = the label in
+that language, from the catalogues in ui/src/i18n/ and the tray menu's words in neoaprs/desktop/traywords.py.
+The languages are those of ui/src/i18n/locales.ts; English gets its guidance only.
+
+The table holds what a helper names: tabs, settings groups and rows, buttons, menu lines and states. An
+id (a word of the tray menu too) is in it when its English is a short label (2 to 28 characters with two letters in a row, one line, no
+{name} to fill in, not ending in . : ? or !) and the id is none of these: a long text (a part named tip,
+picture, line, explain, why, hint, aria or placeholder), an error, a symbol or a time, or a list of
+things one picks or reads rather than a control (object categories, ship kinds, the setup's symbols,
+Mic-E states, SSIDs, a packet's facts, columns, kinds and types, a station's fields and tables, map
+cards, satellites, kinds of statistics, the steps of a certificate or an update by hand). A label that
+reads the same in both languages is left out; an English label the page translates more ways lists
+them all.
+
+Only files git tracks are read. Refused when the pack would be over MAX_BYTES or a language's file
+over MAX_LANG_BYTES, so a grown manual or catalogue is noticed before it costs."""
 
 import ast
+import json
 import re
 import subprocess
 import sys
@@ -17,6 +36,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAX_BYTES = 800_000
+MAX_LANG_BYTES = 28_000
+SOURCE = "en"
+I18N = "ui/src/i18n"
+GUIDANCE = "server/neo/lang"
+TRAY = "neoaprs/desktop/traywords.py"
+
+_ENTRY = re.compile(r'^\s*"([a-z0-9_.]+)":\s*("(?:[^"\\\n]|\\.)*")', re.MULTILINE)
+_LONG_PART = re.compile(r"(?:^|_)(?:tip\d*|picture|line\d*|explain|why|hint|aria|placeholder)(?:$|_)")
+_NOT_NAMED = re.compile(
+    r"^(?:error|symbol|time|objects\.category|layers\.kind|setup\.symbol|station\.mice|settings\.ssid|station\.area"
+    r"|packets\.(?:fact|col|kind|type)|station\.(?:field|table)|layers\.(?:card|sat)|stats\.kind|help\.cert"
+    r"|help\.update\.(?:win|appimage|deb|container|macos|source))\."
+)
+TABLE_HEAD = (
+    "THE PAGE'S OWN WORDS IN THIS LANGUAGE\n"
+    "Each line: the English label = what the page shows in this language (more than one where the page says it"
+    " more ways). Name tabs, buttons, settings and states with these words, also where amateurs say it otherwise,"
+    " and never with the English one.\n\n"
+)
 
 
 def tracked(folder: str, pattern: str) -> list[Path]:
@@ -60,9 +98,91 @@ def pack() -> str:
     return "".join(parts)
 
 
+def languages() -> list[str]:
+    """The codes of the page's languages, in the order of LOCALES, from the tracked locales.ts."""
+    files = tracked(I18N, "locales.ts")
+    text = files[0].read_text(encoding="utf-8") if files else ""
+    return list(dict.fromkeys(re.findall(r'\bcode:\s*"([A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?)"', text)))
+
+
+def catalogue(code: str) -> dict[str, str]:
+    """The ids of a language and their texts, from its tracked catalogue files; a plural is left out."""
+    texts: dict[str, str] = {}
+    for path in tracked(I18N, "*.ts"):
+        mine = path.parent == ROOT / I18N / code or path == ROOT / I18N / f"{code}.ts"
+        if not mine or path.name.endswith(".test.ts"):
+            continue
+        for ident, quoted in _ENTRY.findall(path.read_text(encoding="utf-8")):
+            try:
+                texts[ident] = json.loads(quoted)
+            except ValueError:
+                continue
+    return texts
+
+
+def tray_words() -> dict[str, dict[str, str]]:
+    """The tray menu's words by language code, ids `tray.<name>`, from the tracked TRAY (read, never run)."""
+    files = tracked(str(Path(TRAY).parent), Path(TRAY).name)
+    if not files:
+        return {}
+    found: dict[str, dict[str, str]] = {}
+    for node in ast.walk(ast.parse(files[0].read_text(encoding="utf-8"))):
+        if not isinstance(node, ast.AnnAssign | ast.Assign) or node.value is None:
+            continue
+        names = [node.target] if isinstance(node, ast.AnnAssign) else node.targets
+        name = names[0].id if isinstance(names[0], ast.Name) else ""
+        if name == "ENGLISH":
+            found[SOURCE] = ast.literal_eval(node.value)
+        elif name == "WORDS" and isinstance(node.value, ast.Dict):
+            for key, value in zip(node.value.keys, node.value.values, strict=True):
+                if isinstance(key, ast.Constant) and isinstance(value, ast.Dict):
+                    found[str(key.value)] = ast.literal_eval(value)
+    return {code: {f"tray.{name}": text for name, text in words.items()} for code, words in found.items()}
+
+
+def is_label(ident: str, english: str) -> bool:
+    if _NOT_NAMED.match(ident) or any(_LONG_PART.search(part) for part in ident.split(".")[1:]):
+        return False
+    if not 2 <= len(english) <= 28 or "\n" in english or "{" in english:
+        return False
+    return re.search(r"[A-Za-z]{2}", english) is not None and not english.rstrip().endswith((".", ":", "?", "!"))
+
+
+def label_table(english: dict[str, str], other: dict[str, str]) -> str:
+    """English label = the language's label(s), one line each, in the catalogue's order."""
+    rows: dict[str, tuple[str, list[str]]] = {}
+    for ident, text in english.items():
+        said = other.get(ident)
+        if said is None or said == text or not is_label(ident, text):
+            continue
+        shown = rows.setdefault(text.lower(), (text, []))[1]
+        if said not in shown:
+            shown.append(said)
+    return "".join(f"{text} = {' / '.join(shown)}\n" for text, shown in rows.values())
+
+
+def language_files() -> dict[str, str]:
+    """Each language's file: its guidance, then (not for English) the table of the page's words."""
+    guidance = {path.stem: path for path in tracked(GUIDANCE, "*.md")}
+    tray = tray_words()
+    english = {**tray.get(SOURCE, {}), **catalogue(SOURCE)}
+    made = {}
+    for code in languages():
+        if code not in guidance:
+            raise ValueError(f"no guidance for the language {code} ({GUIDANCE}/{code}.md)")
+        text = guidance[code].read_text(encoding="utf-8").strip() + "\n"
+        if code != SOURCE:
+            text += "\n\n" + TABLE_HEAD + label_table(english, {**tray.get(code, {}), **catalogue(code)})
+        made[code] = text
+    return made
+
+
 def main(argv: list[str]) -> int:
     if argv in (["--help"], ["-h"]):
         print(__doc__)
+        return 0
+    if argv == ["--languages"]:
+        print("\n".join(languages()))
         return 0
     if len(argv) != 1 or argv[0].startswith("-"):
         print(__doc__, file=sys.stderr)
@@ -72,8 +192,23 @@ def main(argv: list[str]) -> int:
     if size > MAX_BYTES:
         print(f"neo-pack: the pack would be {size} bytes, over {MAX_BYTES}", file=sys.stderr)
         return 1
-    Path(argv[0]).write_text(text, encoding="utf-8")
-    print(f"neo-pack: {argv[0]}, {size} bytes")
+    try:
+        langs = language_files()
+    except ValueError as e:
+        print(f"neo-pack: {e}", file=sys.stderr)
+        return 1
+    for code, made in langs.items():
+        if len(made.encode("utf-8")) > MAX_LANG_BYTES:
+            print(
+                f"neo-pack: lang/{code}.txt would be {len(made.encode())} bytes, over {MAX_LANG_BYTES}", file=sys.stderr
+            )
+            return 1
+    out = Path(argv[0])
+    out.write_text(text, encoding="utf-8")
+    (out.parent / "lang").mkdir(exist_ok=True)
+    for code, made in langs.items():
+        (out.parent / "lang" / f"{code}.txt").write_text(made, encoding="utf-8")
+    print(f"neo-pack: {argv[0]}, {size} bytes; lang/ with {len(langs)} languages")
     return 0
 
 

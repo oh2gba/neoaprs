@@ -23,7 +23,8 @@
  * answers every line with the fixed `received`.
  *
  * One worker at a time (the lock worker.lock) answers the queue, one line a run: the Claude API with
- * the system text and the pack (the manual and a digest of the code, one text file made at release),
+ * the system text and the pack (the manual and a digest of the code, one text file made at release), the
+ * language file of the line's language (how its amateurs talk and the page's own words, made with the pack),
  * the newest MAX_HISTORY lines of the chat so far, the newest MAX_ASKED_LOGS bytes of the logs and the line.
  * Whatever keeps that from working (the switch, no key or pack, the pace of the key, the calls of the day or
  * the month used up, an error, no answer in CALL_SEC) gives the fixed `received` and its reason in the log;
@@ -33,8 +34,8 @@
  * so the next run is a request of its own, within the host's run time.
  *
  * Who may write: an installation whose id the update check (version.php) first saw at least
- * KNOWN_AFTER_SEC ago (private/ids/<hash>), and is not in private/ids/blocked.txt. The key and the pack
- * are in private/keep/ (neo_private), put there by server/deploy.sh. The tests define
+ * KNOWN_AFTER_SEC ago (private/ids/<hash>), and is not in private/ids/blocked.txt. The key, the pack and
+ * the language files (lang/<code>.txt) are in private/keep/ (neo_private), put there by server/deploy.sh. The tests define
  * neo_claude_call, neo_send_mail and neo_kick before this file runs, as stand-ins. */
 declare(strict_types=1);
 
@@ -83,12 +84,12 @@ How to answer:
   To anything else say briefly that you can only help with NeoAPRS.
 - Write in the language the request names, plainly and briefly, as one radio amateur to another. Plain
   text only: no headings, tables, numbered lists or Markdown marks; short paragraphs.
-- Talk as radio amateurs do, in the words they use in that language: rig, QTH, QRV, QRM, QSO, digi,
-  igate, 73 at a goodbye. Lightly, where an amateur would say it; never a row of Q-codes, and never
-  in place of the plain step to follow.
-- Name buttons and settings as the program shows them in the person's language. When you know a name
-  only in English, say where it is in the person's language and give the English name once in
-  brackets; never drop English words into the middle of a sentence in another language.
+- Talk as radio amateurs of that language do: their words, Q-codes, greeting and goodbye are in the
+  part on the language that follows the manual. Lightly, where an amateur would say it; never a row of
+  Q-codes, and never in place of the plain step to follow.
+- Name tabs, buttons, settings and menu lines with the page's own words in the person's language, from
+  that part. When a name is not there, say where it is in the person's language and give the English
+  name once in brackets; never drop English words into the middle of a sentence in another language.
 - A question is answered from the manual and the code digest below, and from the person's logs and
   radio traffic when they bear on it. When you do not know, say so and that the project will come back
   to them; never guess a setting or a menu that the manual does not have.
@@ -143,8 +144,11 @@ How to answer:
 Give back JSON: "kind" is "question" for a question (also feedback that is really a question) and
 "feedback" for feedback; "reply" is what the person reads.
 
-The manual and the digest of the code follow.
+The manual and the digest of the code follow, then the part on the person's language when there is one.
 TEXT;
+
+/** The page's languages; a request in one of them gets its language file (lang/<code>.txt of the keep). */
+const NEO_LANGS = ['en', 'de', 'es', 'fi', 'fr', 'it', 'ja', 'nl', 'pt-BR'];
 
 if (!function_exists('neo_send_mail')) {
     /** One plain mail to the project. Headers and subject are ours; what a person wrote is in the body only. */
@@ -510,16 +514,31 @@ function neo_said(array $line): string
     return $text === '' ? '' : neo_speaker($line) . ": $text";
 }
 
-/** The request's JSON: the system text and the pack (cached), then the line with what goes with it. */
-function neo_request_json(string $pack, string $text): string
+/**
+ * The language file of LANG (how its amateurs talk and the page's own words), from Neo's keep; '' for a
+ * language that is not one of the page's or whose file is not there.
+ */
+function neo_lang_text(mixed $lang): string
 {
+    if (!is_string($lang) || !in_array($lang, NEO_LANGS, true)) return '';
+    return trim((string) @file_get_contents(neo_private("lang/$lang.txt")));
+}
+
+/**
+ * The request's JSON: the system text and the pack (cached for every language), the language file when there
+ * is one (cached for its language), then the line with what goes with it.
+ */
+function neo_request_json(string $pack, string $text, string $langText = ''): string
+{
+    $system = [
+        ['type' => 'text', 'text' => NEO_SYSTEM],
+        ['type' => 'text', 'text' => $pack, 'cache_control' => ['type' => 'ephemeral']],
+    ];
+    if ($langText !== '') $system[] = ['type' => 'text', 'text' => $langText, 'cache_control' => ['type' => 'ephemeral']];
     return (string) json_encode([
         'model' => NEO_MODEL,
         'max_tokens' => 4000,
-        'system' => [
-            ['type' => 'text', 'text' => NEO_SYSTEM],
-            ['type' => 'text', 'text' => $pack, 'cache_control' => ['type' => 'ephemeral']],
-        ],
+        'system' => $system,
         'messages' => [['role' => 'user', 'content' => $text]],
         'output_config' => [
             'effort' => 'low',
@@ -559,7 +578,7 @@ function neo_ask(string $dir, array $item, int $started): array
     $logs = (string) @file_get_contents("$dir/logs/" . basename((string) ($item['logs'] ?? '')));
     $text = neo_request_text($item, neo_chat($item['hash']), $logs === '' ? '(none came)' : $logs);
     neo_count_call($dir, time());
-    $got = neo_claude_call($key, neo_request_json($pack, $text));
+    $got = neo_claude_call($key, neo_request_json($pack, $text, neo_lang_text($item['lang'] ?? null)));
     if ($got === null) return ['why' => 'no answer in ' . CALL_SEC . ' s'];
     [$status, $body] = $got;
     $answer = json_decode($body, true);
