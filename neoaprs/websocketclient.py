@@ -1,5 +1,5 @@
 """A small WebSocket client (RFC 6455) over asyncio streams: Mercury's UI interface on loopback, and
-AISStream over TLS with permessage-deflate (RFC 7692) for what the server sends.
+Open Waters AIS over TLS with permessage-deflate (RFC 7692) for what the server sends.
 
 Tornado has a client but may be imported by neoaprs/web/ only."""
 

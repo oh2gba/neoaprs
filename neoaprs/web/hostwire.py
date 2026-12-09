@@ -46,6 +46,10 @@ class Hello(_Message):
     version: str = Field(
         description="the version of the daemon, which the page shows (Settings → Update check); the page has no version of its own and does not compare this one"
     )
+    updated_from: str = Field(
+        default="",
+        description="the older version this installation ran before this one, noted at each start from 0.43.0 on; empty when there is none or it is not known. What's new shows the notes of every version after it",
+    )
     page: str = Field(
         description="the build of the page this daemon serves, the name of its main script (`index-<hash>.js` of assets/); the daemon serves the page it took when it started, so this is the build a browser gets from it. A page of another build loads itself again, once for each build, and shows a notice when that does not help; empty when the daemon has no built page"
     )

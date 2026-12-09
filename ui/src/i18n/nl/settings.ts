@@ -72,8 +72,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.symbol.overlay": "Letter of cijfer erop",
 
   "settings.comment.label": "Commentaar",
-  "settings.comment.tip1":
-    "Een korte tekst die met elk baken meegaat en op de kaart naast je naam staat. Maximaal {max} tekens.",
+  "settings.comment.tip1": "Gaat mee met je baken en staat op de kaart naast je roepnaam.",
 
   "settings.station_status.name": "Statustekst",
   "settings.station_status.label": "Tekst",
@@ -124,10 +123,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tcp_host.tip1": "De computer waarop je Direwolf of soundmodem draait: 127.0.0.1 is deze computer.",
   "settings.tcp_port.label": "Poort",
   "settings.tcp_port.tip1": "Direwolf luistert op 8001 en soundmodem op 8100, tenzij je dat hebt veranderd.",
-  "settings.on_hf.label": "Op HF",
-  "settings.on_hf.tip_label": "Over Op HF",
-  "settings.on_hf.tip1":
-    "Vink dit aan voor een TNC op een HF-radio: NeoAPRS zendt er dan minder vaak op, zoals bij Mercury.",
   "settings.board_host.tip1": "Het adres van het board op je netwerk, zoals de eigen webpagina ervan het toont.",
   "settings.board_port.tip1": "De KISS-poort van het board: 8001, tenzij je dat daar hebt veranderd.",
   "settings.board_host.label": "Adres",
@@ -177,6 +172,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_frequencies.what":
     "Frequenties die het project voorstelt voor APRS via Mercury. Stem de radio af op een ervan, bovenste zijband (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Tijdschema",
+  "settings.timetable.time": "Tijd",
+  "settings.timetable.add": "Tijd toevoegen",
+  "settings.timetable.remove": "{time} verwijderen",
+  "settings.timetable.day": "De frequenties over de dag",
   "settings.psk_report.tip_label": "Over PSK Reporter",
   "settings.psk_report.tip1":
     "De stations die deze radio hoort, worden gemeld aan pskreporter.info en staan daar op de kaart onder de mode NEOAPRS, gehoord door jouw station.",
@@ -402,11 +402,18 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "Alleen direct (geen digipeaters)",
   "settings.path.custom": "Eigen…",
   "settings.path.custom_label": "Digipeaters",
+  "settings.explain.timetable.title": "Het tijdschema",
+  "settings.explain.timetable.line1":
+    "Op elke tijd gaat de radio naar zijn frequentie en blijft daar tot de volgende tijd.",
+  "settings.explain.timetable.line2":
+    "Het wacht terwijl de radio zendt. Een frequentie gekozen in het menu van de radio zet het stil tot je Tijdschema weer aanvinkt.",
+  "settings.explain.timetable.picture":
+    "Een dagbalk: 's nachts 3.585 MHz, van 06:00 tot 18:00 7.041 MHz; nu volgt de radio het op 7.041 MHz.",
   "settings.explain.path.title": "Het pad",
   "settings.explain.path.line1": "Het pad zegt hoe vaak digipeaters je pakket mogen doorgeven.",
   "settings.explain.path.line2": "Elke hop reikt verder, en Alleen direct gebruikt geen digipeater.",
   "settings.explain.path.picture":
-    "Je station {call} zendt met het pad WIDE2-2: één digipeater geeft het door, dan een tweede, en het bereikt Q1ABC.",
+    "Je station {call} zendt met het pad WIDE1-1: een digipeater geeft het door, en het bereikt Q1ABC.",
 
   "settings.confirm.label": "Bevestigen",
   "settings.confirm.yes": "Ja",
@@ -569,8 +576,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.fixed": "Vast",
   "settings.position.gpsd": "Een GPS via gpsd",
   "settings.position.serial": "Een GPS op een seriële poort",
-  "settings.position.tip1":
-    "Vast: het station blijft op de locatie hieronder. Een GPS: positie, koers en snelheid komen van de ontvanger.",
+  "settings.position.tip1": "Vast: de plek hieronder. Een GPS: waar je nu bent.",
   "settings.gps_host.label": "gpsd-adres",
   "settings.gps_host.tip1":
     "Waar gpsd luistert, als host:poort; laat het zoals het is als gpsd op deze computer draait.",

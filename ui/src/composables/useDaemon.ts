@@ -200,11 +200,12 @@ function refuseMismatch(
 }
 
 /**
- * What the daemon's hello says: its version, how it was installed, and whether this page is on its
- * computer.
+ * What the daemon's hello says: its version, the version it was updated from ("" when not known), how
+ * it was installed, and whether this page is on its computer.
  */
 function useHello(selfUpdate: Ref<UpdateState | null>) {
   const version = ref("");
+  const updatedFrom = ref("");
   const install = shallowRef<InstallInfo | null>(null);
   const local = ref(false);
   // The window of an app that starts again as the new version keeps what it shows of the old daemon.
@@ -213,10 +214,11 @@ function useHello(selfUpdate: Ref<UpdateState | null>) {
   const hello = (message: HelloMessage): void => {
     if (renews(message)) return;
     version.value = message.version;
+    updatedFrom.value = message.updated_from ?? "";
     install.value = message.install;
     local.value = message.local;
   };
-  return { hello, renews, refs: { version, install, local } };
+  return { hello, renews, refs: { version, updatedFrom, install, local } };
 }
 
 /**

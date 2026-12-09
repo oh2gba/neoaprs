@@ -109,6 +109,7 @@ class Controller(Services):
         self.data_dir.mkdir(parents=True, exist_ok=True)
         await self.open_database()
         await self._load_settings()
+        await self.updatecheck.note_run()  # before a page can connect: its hello says what this was updated from
         for level, note in radioedits.start_notes(self.config, self.run):
             log.log(level, "%s", note)
         await wiring.seed_station_book(self)
@@ -136,6 +137,7 @@ class Controller(Services):
         self.start_tnc()  # last: the source starts after its consumers
         await self._start_web()
         await self.mapauto.start()
+        await self.timetables.start()
         for asks in (
             self.updatecheck,
             self.frequencies,
@@ -196,6 +198,7 @@ class Controller(Services):
             ("the map's layers", self.layers.stop),
             ("the map's satellites", self.satellites.stop),
             ("Find my radio", self.radiofinder.stop),
+            ("the timetables", self.timetables.stop),
             ("the Tnc", self._stop_radios),
             ("the dials", self.dials.stop),
             ("the update check", self.updatecheck.stop),
@@ -380,10 +383,12 @@ class Controller(Services):
             log.info("%s is restarted because its settings changed: %s", told, why)
 
     # ---- the radios the operator adds, changes and removes
-    async def add_radio(self, type: str, name: str = "", *, enabled: bool = True) -> RadioId | None:
-        """Add a radio of `type` after the others, store it and start it; return its id or None."""
+    async def add_radio(
+        self, type: str, name: str = "", *, enabled: bool = True, on_hf: bool = False
+    ) -> RadioId | None:
+        """Add a radio of `type` after the others (on HF if `on_hf`), store it and start it; return its id or None."""
         async with self.config_lock:
-            spec = radioedits.new_radio(self.config, type, name, enabled)
+            spec = radioedits.new_radio(self.config, type, name, enabled, on_hf=on_hf)
             if self.radios_unread:
                 log.warning(
                     "the radio is not added: the radios could not be read at the start, and none is added until the next start"
@@ -393,13 +398,16 @@ class Controller(Services):
                 self.config,
                 radioedits.put(self.config, replace(spec, id=max((s.id for s in self.config.radios), default=0) + 1)),
             )
-            id = await self.store.add_radio(spec.kind, spec.type, spec.name, spec.enabled, spec.position, kept=kept)
+            id = await self.store.add_radio(
+                spec.kind, spec.type, spec.name, spec.enabled, spec.position, settings=spec.settings, kept=kept
+            )
             if id is not None:
                 log.info(
-                    "radio %d is added: the type %s (%s)%s",
+                    "radio %d is added: the type %s (%s)%s%s",
                     id,
                     spec.type,
                     KIND_WORDS[spec.kind],
+                    " on HF" if spec.slowed else "",
                     f", named {spec.name}" if spec.name else "",
                 )
                 self._in_force(radioedits.put(radioedits.with_kept(self.config, kept), replace(spec, id=id)))
@@ -407,7 +415,7 @@ class Controller(Services):
             return id
 
     async def change_radio(self, id: RadioId, **columns: object) -> bool:
-        """Store and put in force a radio's name, type, tickbox or `position`."""
+        """Store and put in force a radio's name, type, tickbox, `position` or `on_hf`."""
         async with self.config_lock:
             return await self._save(radioedits.put(self.config, radioedits.changed_radio(self.config, id, columns)))
 

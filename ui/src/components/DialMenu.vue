@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The menu of a radio's mark in the top bar (lib/dial.ts), the same for every radio type: where the radio's
-// frequency is set here the suggested frequencies, the frequency the rig is on when it is none of them and
-// Other (a number in MHz, chosen on Enter); then Radio settings, Beacon now and Send status now, each of the
+// frequency is set here the suggested frequencies, the frequency the rig is on when it is none of them, Timetable
+// while the radio has one (ticked while it is followed; a frequency chosen takes the tick) and Other (a number in
+// MHz, chosen on Enter); then Radio settings, Beacon now and Send status now, each of the
 // last two sent at once on this radio only, closing the menu, off while it cannot send (a receive-only radio, its line down,
 // RX only). The line the rig is on is checked; a mode that warns is
 // said on it as the radio reports it. With several radios (the Radios mark) it first lists each radio with its
@@ -27,6 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: [];
   choose: [radio: RadioId, hz: number];
+  timetable: [radio: RadioId];
   settings: [radio: RadioId | null];
   send: [radio: RadioId, what: SendWhat];
 }>();
@@ -58,10 +60,13 @@ const dial = computed<RadioDial | null>(() => {
 });
 const other = ref("");
 const otherWrong = ref(false);
-const otherChosen = computed(() => dial.value !== null && dial.value.chosen === null && dial.value.hz !== null);
+const otherChosen = computed(
+  () => dial.value !== null && dial.value.chosen === null && dial.value.hz !== null && dial.value.timetable !== true,
+);
 /** The places of the items among the menu's controls, for the arrow keys. */
+const otherAt = computed(() => (dial.value?.lines.length ?? 0) + (dial.value?.timetable == null ? 0 : 1));
 const settingsAt = computed(() =>
-  dial.value === null ? radios.value.length : dial.value.tunes ? dial.value.lines.length + 1 : 0,
+  dial.value === null ? radios.value.length : dial.value.tunes ? otherAt.value + 1 : 0,
 );
 const SENDS: readonly SendWhat[] = ["beacon", "status"];
 /** Beacon now and Send status now are off: the radio cannot send now. */
@@ -72,6 +77,14 @@ function choose(hz: number): void {
   menu.done();
   props.trigger?.focus();
   emit("choose", dial.value.radio, hz);
+}
+/** Follows the radio's timetable again. */
+function follow(): void {
+  const shown = dial.value;
+  if (shown === null) return;
+  menu.done();
+  props.trigger?.focus();
+  if (shown.timetable !== true) emit("timetable", shown.radio);
 }
 function pick(radio: RadioId): void {
   picked.value = radio;
@@ -138,12 +151,26 @@ function press(what: SendWhat): void {
             >
           </button>
         </li>
+        <li v-if="dial.timetable !== null" role="none">
+          <button
+            :ref="(el) => (buttons[dial?.lines.length ?? 0] = el as HTMLElement)"
+            type="button"
+            role="menuitemradio"
+            class="ctxmenu-item"
+            :aria-checked="dial.timetable"
+            tabindex="-1"
+            data-item="timetable"
+            @click="follow"
+          >
+            <span class="ctxmenu-mark" aria-hidden="true">&#10003;</span>{{ t("dial.timetable") }}
+          </button>
+        </li>
         <li role="none" class="dialother" :class="{ checked: otherChosen }">
           <span class="ctxmenu-mark" aria-hidden="true">&#10003;</span>
           <label :for="`dial-other-${dial.radio}`">{{ t("dial.other") }}</label>
           <input
             :id="`dial-other-${dial.radio}`"
-            :ref="(el) => (buttons[dial?.lines.length ?? 0] = el as HTMLElement)"
+            :ref="(el) => (buttons[otherAt] = el as HTMLElement)"
             v-model="other"
             class="input mono"
             :class="{ invalid: otherWrong }"

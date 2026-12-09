@@ -50,11 +50,12 @@ A click or a tap on the mark opens its menu ([the radio's menu](page.md#the-radi
 
 1. **The suggested frequencies**, each with its band: **14.1070 (20 m)**. NeoAPRS reads them from the project page when it starts and again every 6 hours. A *Sound card, 300* radio has none here: the list is the Mercury net's.
 2. **The frequency the radio is on**, when it is none of the above. It follows the radio and is replaced, never added to.
-3. **Other**: type a number in MHz (`14.107` or `14,107`) and press Enter.
-4. **Radio settings**, which opens the radio's box.
-5. **Beacon now** and **Send status now**, which send on this radio alone ([beacon.md](beacon.md#beacon-now)).
+3. **Timetable**, while the radio has one ([below](#the-timetable)): checked while the radio follows it.
+4. **Other**: type a number in MHz (`14.107` or `14,107`) and press Enter.
+5. **Radio settings**, which opens the radio's box.
+6. **Beacon now** and **Send status now**, which send on this radio alone ([beacon.md](beacon.md#beacon-now)).
 
-The line the radio is on is checked, to the nearest 100 Hz. Choosing it again sends the frequency again, which puts the radio back on the exact value. The keyboard works as in every menu of the page: Enter, Space or Arrow Down opens it, the arrows move, Escape closes it.
+The line the radio is on is checked, to the nearest 100 Hz, unless the radio follows its timetable. Choosing it again sends the frequency again, which puts the radio back on the exact value. The keyboard works as in every menu of the page: Enter, Space or Arrow Down opens it, the arrows move, Escape closes it.
 
 A *Sound card, 1200* radio on VHF or UHF has no frequencies in its menu, only Radio settings, Beacon now and Send status now: its frequency is not something one changes during a session. Its control still keys the radio and gives the status its frequency.
 
@@ -65,6 +66,16 @@ The radio is the truth. NeoAPRS reads it every two seconds, and a turn of the di
 Unless you choose a **Mode** ([below](#the-mode)), NeoAPRS sends the frequency alone. It never changes the radio's filter or VFO, and it asks a Yaesu not to recall the mode stored for a band when the band changes.
 
 The last frequency the control read is kept across a restart: the mark shows it, greyed, until the radio answers again.
+
+## The timetable
+
+Low bands at night, high bands by day: a radio whose frequency you choose on its mark can change it by itself at set times. Open **Timetable** in the radio's box, under Terminal. Each row is a time and a frequency in MHz; **Add time** adds one at the next free hour on the frequency the radio is on, and the cross beside a row removes it. Up to 24 rows. A row holds from its time until the next row's time, around midnight, and the bar under the rows shows the day with a line at now.
+
+The times are on the page's clock, UTC or your own by the setting **Times in UTC**; NeoAPRS keeps them in UTC, so a timetable made in your own time stays put in UTC when the clocks change for summer.
+
+While the timetable is followed, the radio changes to a row's frequency when the row begins, right after NeoAPRS starts and when you change the timetable. It never changes while the radio sends: it waits until the frame has ended ([below](#a-frequency-change-and-the-frames)). A dial you turn by hand stays until the next row begins.
+
+Choosing a frequency in the radio's menu takes the tick from **Timetable**: the radio stays where you put it until you choose **Timetable** again, and then goes at once to the row in force. During one of your HF tests on the test board of [Sked](messages.md#sked) the test has its say: the timetable waits, a frequency chosen meanwhile keeps the timetable ticked, and when the test ends the timetable takes over again.
 
 ## A frequency change and the frames
 

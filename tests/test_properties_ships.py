@@ -1,5 +1,5 @@
 """Properties of the ship readers: an AIS message made into sentences decodes back to its values; the AIS
-decoder, AISStream's messages and Fintraffic's answers never raise on damaged input; what they return is
+decoder, Open Waters' messages and Fintraffic's answers never raise on damaged input; what they return is
 a place on the earth, a speed of 0 or more, a course and a heading under 360, never NaN.
 """
 
@@ -10,11 +10,11 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from neoaprs.aisdecode import AisDecoder, AisPosition, AisStatic
-from neoaprs.aisstream import Confirmed, Refused, read_message
 from neoaprs.clock import utc
 from neoaprs.digitraffic import read_locations, read_vessels
+from neoaprs.openwaters import Heard, Refused, Welcome, read_message
 from tests.support import aissentences as ais
-from tests.support.fakeaisstream import position, static
+from tests.support.fakeopenwaters import position, static
 from tests.support.mutation import json_bytes, mutated_json, mutated_text
 from tests.test_digitraffic import collection, feature
 
@@ -36,6 +36,8 @@ _NAME = st.text(alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-", max_size=20).m
 
 
 def in_domain(found: object) -> None:
+    if isinstance(found, Heard):
+        found = found.report
     if isinstance(found, AisPosition):
         assert -90 <= found.lat <= 90 and -180 <= found.lon <= 180
         assert isinstance(found.mmsi, int) and 0 <= found.mmsi < 2**30
@@ -46,7 +48,7 @@ def in_domain(found: object) -> None:
         assert found.ship_type is None or 1 <= found.ship_type <= 99
         assert isinstance(found.name, str) and isinstance(found.destination, str)
     else:
-        assert found is None or isinstance(found, Confirmed | Refused)
+        assert found is None or isinstance(found, Welcome | Refused)
 
 
 @given(_MMSI, _LAT, _LON, _SOG, _COG, _HEADING, st.sampled_from([1, 2, 3, 18, 19]))
@@ -86,29 +88,29 @@ def test_any_payload_with_a_right_checksum_decodes_within_the_domain(payload: st
 
 
 REAL_STREAM = [
-    position(230111000, 60.1, 24.9, "2026-11-27 12:00:00", sog=9.5, cog=80.2, heading=79),
-    position(230111000, 60.1, 24.9, "2026-11-27 12:00:00", kind="StandardClassBPositionReport"),
-    static(230111000, "SEA LARK", 36, "HELSINKI", "2026-11-27 12:00:00"),
-    {"MessageType": "SubscriptionConfirmation"},
-    {"error": "Api Key Is Not Valid"},
+    position(230111000, 60.1, 24.9, "2026-11-27T12:00:00Z", sog=9.5, cog=80.2, heading=79),
+    position(230111000, 60.1, 24.9, "2026-11-27T12:00:00Z", kind="StandardClassBPositionReport"),
+    static(230111000, "SEA LARK", 36, "HELSINKI", "2026-11-27T12:00:00Z"),
+    {"type": "welcome", "role": "anonymous", "limits": {"conns": 2, "rate": 20, "area": 100}},
+    {"type": "error", "error": "bbox not allowed for this key"},
 ]
 
 
 @given(st.sampled_from(REAL_STREAM).flatmap(mutated_json))
-def test_a_damaged_aisstream_message_never_raises(message: object) -> None:
+def test_a_damaged_open_waters_message_never_raises(message: object) -> None:
     """Any change to a real message of the stream gives a position, a ship's words, an answer or None, in its domain."""
     in_domain(read_message(json_bytes(message), AT))
 
 
 @given(st.binary(max_size=80))
-def test_aisstream_bytes_never_raise(body: bytes) -> None:
+def test_open_waters_bytes_never_raise(body: bytes) -> None:
     """Any bytes at all are read without raising."""
     in_domain(read_message(body, AT))
 
 
 def test_a_latitude_too_large_for_a_float_is_no_position() -> None:
     """An integer beyond a float's range for the place is no position, not an OverflowError."""
-    body = json.dumps(position(230111000, 60.1, 24.9, "2026-11-27 12:00:00")).replace("60.1", "1" + "0" * 400)
+    body = json.dumps(position(230111000, 60.1, 24.9, "2026-11-27T12:00:00Z")).replace("60.1", "1" + "0" * 400)
     assert read_message(body, AT) is None
 
 

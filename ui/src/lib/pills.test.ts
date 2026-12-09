@@ -445,6 +445,20 @@ describe("the order of the marks", () => {
   });
 });
 
+describe("the Update mark", () => {
+  it("is the first mark while a newer version is out and leads to the update window, not to a setting", () => {
+    const [mark] = headerPills({}, null, null, { version: "0.43.0", url: "", message: "" });
+    expect([mark?.id, mark && t(mark.text), mark?.tone, mark?.target, mark?.focus]).toEqual([
+      "update",
+      "Update",
+      "accent",
+      "update",
+      "",
+    ]);
+    expect(mark && t(mark.title, mark.titleValues)).toBe("Update to 0.43.0");
+  });
+});
+
 describe("the Map mark", () => {
   it("is there while the detailed map is being downloaded, with the percent of the step (none while the step cannot say), and opens Settings → Map; not for an estimate, nor when nothing runs", () => {
     const mark = (map: MapState | null) => headerPills({}, null, null, null, null, map).find((p) => p.id === "map");

@@ -71,7 +71,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.symbol.overlay": "重ねる文字または数字",
 
   "settings.comment.label": "コメント",
-  "settings.comment.tip1": "ビーコンごとに送られ、地図上で名前の横に表示される短い文です。最大{max}文字。",
+  "settings.comment.tip1": "ビーコンと一緒に送られ、地図であなたのコールサインの横に表示されます。",
 
   "settings.station_status.name": "ステータステキスト",
   "settings.station_status.label": "テキスト",
@@ -114,9 +114,6 @@ export const settings: Record<keyof typeof source, Message> = {
     "自分の Direwolf や soundmodem が動いているコンピューターです。127.0.0.1 はこのコンピューター自身です。",
   "settings.tcp_port.label": "ポート",
   "settings.tcp_port.tip1": "Direwolf は 8001、soundmodem は 8100 で待ち受けます(変更していなければ)。",
-  "settings.on_hf.label": "HFで使う",
-  "settings.on_hf.tip_label": "「HFで使う」について",
-  "settings.on_hf.tip1": "HF無線機につないだTNCならチェックします。NeoAPRSはMercuryと同じく送信の回数を減らします。",
   "settings.board_host.tip1": "ボードのネットワーク上のアドレスです。ボード自身のWebページに表示されます。",
   "settings.board_port.tip1": "ボードのKISSポートです。ボードで変更していなければ8001です。",
   "settings.board_host.label": "アドレス",
@@ -165,6 +162,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_frequencies.what":
     "プロジェクトがMercuryによるAPRSに勧める周波数です。無線機をそのどれかに、上側波帯 (USB) で合わせます。",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "タイムテーブル",
+  "settings.timetable.time": "時刻",
+  "settings.timetable.add": "時刻を追加",
+  "settings.timetable.remove": "{time} を削除",
+  "settings.timetable.day": "一日の周波数",
   "settings.psk_report.tip_label": "PSK Reporterについて",
   "settings.psk_report.tip1":
     "この無線機が受信した局はpskreporter.infoに報告され、そのマップにモードNEOAPRSで、あなたの局が受信した局として表示されます。",
@@ -379,11 +381,16 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "直接のみ(デジピーターなし)",
   "settings.path.custom": "カスタム…",
   "settings.path.custom_label": "デジピーター",
+  "settings.explain.timetable.title": "タイムテーブル",
+  "settings.explain.timetable.line1": "各時刻に無線機はその周波数に切り替わり、次の時刻までそのままです。",
+  "settings.explain.timetable.line2":
+    "無線機の送信中は待ちます。無線機のメニューで周波数を選ぶと、タイムテーブルに再びチェックを入れるまで止まります。",
+  "settings.explain.timetable.picture":
+    "一日のバー: 夜は 3.585 MHz、06:00 から 18:00 は 7.041 MHz。いま無線機はそれに従って 7.041 MHz にあります。",
   "settings.explain.path.title": "パス",
   "settings.explain.path.line1": "パスは、デジピーターが自局のパケットを何回中継してよいかを示します。",
   "settings.explain.path.line2": "ホップごとに遠くへ届き、「直接のみ」はデジピーターを使いません。",
-  "settings.explain.path.picture":
-    "自局 {call} がパス WIDE2-2 で送ると、デジピーターが中継し、さらにもう1台が中継して、Q1ABC に届きます。",
+  "settings.explain.path.picture": "自局 {call} がパス WIDE1-1 で送ると、デジピーターが中継して、Q1ABC に届きます。",
 
   "settings.confirm.label": "確認",
   "settings.confirm.yes": "はい",
@@ -543,7 +550,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.fixed": "固定",
   "settings.position.gpsd": "gpsd経由のGPS",
   "settings.position.serial": "シリアルポートのGPS",
-  "settings.position.tip1": "固定: 局は下の場所にとどまります。GPS: 位置・針路・速度は受信機から得ます。",
+  "settings.position.tip1": "固定：下の場所。GPS：今いる場所。",
   "settings.gps_host.label": "gpsdのアドレス",
   "settings.gps_host.tip1":
     "gpsd が待ち受ける場所(ホスト:ポート)です。gpsd がこのコンピューターで動いているなら、そのままにします。",

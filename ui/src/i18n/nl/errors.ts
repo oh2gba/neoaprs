@@ -149,7 +149,6 @@ export const errors: Record<keyof typeof source, Message> = {
   "error.setting.not_serial_port": "‘{value}’ is geen seriële poort",
   "error.setting.not_hostport": "‘{value}’ is geen host:poort",
   "error.setting.not_receiver": "‘{value}’ is niet het adres van een ontvanger",
-  "error.setting.not_key": "Dat is geen sleutel die de dienst uitgeeft",
   "error.setting.not_server": "‘{value}’ is geen host:poort",
   "error.setting.not_passcode": "de passcode van je roepnaam is een getal van 0 tot {max}",
   "error.setting.passcode_read_only":
@@ -163,6 +162,7 @@ export const errors: Record<keyof typeof source, Message> = {
     "de instellingen konden niet worden opgeslagen (de database nam ze niet aan); er is niets veranderd",
   "error.setting.not_symbol_code": "‘{value}’ is niet één afdrukbaar ASCII-teken",
   "error.setting.not_symbol_table": "‘{value}’ is niet / of \\ of een overlayteken A-Z, 0-9",
+  "error.setting.not_timetable": "‘{value}’ is geen tijdschema",
   "error.setting.not_web_address": "‘{value}’ is geen http- of https-adres",
   "error.setting.not_whole": "‘{value}’ is geen geheel getal",
   "error.setting.off_or_range": "{value} is niet 0 (uit) en ligt niet tussen {min} en {max}",

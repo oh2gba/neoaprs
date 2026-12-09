@@ -372,9 +372,7 @@ describe("a Sound card radio's box", () => {
         "dtr:/dev/ttyUSB0",
       ]);
       // no heading: the order alone
-      expect(
-        wrapper.find("#set-radio-3-keying").element.closest("fieldset")?.querySelectorAll("optgroup"),
-      ).toHaveLength(0);
+      expect(wrapper.find("#set-radio-3-keying").element.querySelectorAll("optgroup")).toHaveLength(0);
     },
   );
 

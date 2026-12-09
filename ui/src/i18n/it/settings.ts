@@ -71,8 +71,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.symbol.overlay": "Lettera o cifra sopra",
 
   "settings.comment.label": "Commento",
-  "settings.comment.tip1":
-    "Un breve testo inviato con ogni beacon e mostrato accanto al tuo nome sulla mappa. Fino a {max} caratteri.",
+  "settings.comment.tip1": "Parte con il tuo beacon e appare accanto al tuo nominativo sulla mappa.",
 
   "settings.station_status.name": "Testo di stato",
   "settings.station_status.label": "Testo",
@@ -120,10 +119,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.tcp_host.tip1": "Il computer dove gira il tuo Direwolf o soundmodem: 127.0.0.1 è questo computer.",
   "settings.tcp_port.label": "Porta",
   "settings.tcp_port.tip1": "Direwolf ascolta sulla 8001 e soundmodem sulla 8100, a meno che tu non li abbia cambiati.",
-  "settings.on_hf.label": "In HF",
-  "settings.on_hf.tip_label": "Informazioni su In HF",
-  "settings.on_hf.tip1":
-    "Spuntala per un TNC su una radio HF: NeoAPRS vi trasmette allora meno spesso, come con Mercury.",
   "settings.board_host.tip1": "L’indirizzo della scheda nella tua rete, come lo mostra la sua pagina web.",
   "settings.board_port.tip1": "La porta KISS della scheda: 8001, a meno che tu non l’abbia cambiata lì.",
   "settings.board_host.label": "Indirizzo",
@@ -173,6 +168,11 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.hf_frequencies.what":
     "Frequenze che il progetto suggerisce per APRS su Mercury. Sintonizza la radio su una di esse, banda laterale superiore (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Orario",
+  "settings.timetable.time": "Ora",
+  "settings.timetable.add": "Aggiungi ora",
+  "settings.timetable.remove": "Togli {time}",
+  "settings.timetable.day": "Le frequenze nel corso della giornata",
   "settings.psk_report.tip_label": "Informazioni su PSK Reporter",
   "settings.psk_report.tip1":
     "Le stazioni che questa radio sente sono segnalate a pskreporter.info e compaiono sulla sua mappa con il modo NEOAPRS, sentite dalla tua stazione.",
@@ -399,11 +399,18 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.path.direct": "Solo diretto (senza digipeater)",
   "settings.path.custom": "Personalizzato…",
   "settings.path.custom_label": "Digipeater",
+  "settings.explain.timetable.title": "L’orario",
+  "settings.explain.timetable.line1":
+    "A ogni ora la radio passa alla sua frequenza e ci resta fino all’ora successiva.",
+  "settings.explain.timetable.line2":
+    "Aspetta mentre la radio trasmette. Una frequenza scelta nel menu della radio lo ferma finché non spunti di nuovo Orario.",
+  "settings.explain.timetable.picture":
+    "Una barra del giorno: 3.585 MHz di notte e 7.041 MHz dalle 06:00 alle 18:00; ora la radio lo segue su 7.041 MHz.",
   "settings.explain.path.title": "Il percorso",
   "settings.explain.path.line1": "Il percorso dice quante volte i digipeater possono ritrasmettere il tuo pacchetto.",
   "settings.explain.path.line2": "Ogni salto arriva più lontano, e Solo diretto non usa alcun digipeater.",
   "settings.explain.path.picture":
-    "La tua stazione {call} trasmette con il percorso WIDE2-2: un digipeater lo ritrasmette, poi un secondo, e arriva a Q1ABC.",
+    "La tua stazione {call} trasmette con il percorso WIDE1-1: un digipeater lo ritrasmette e arriva a Q1ABC.",
 
   "settings.confirm.label": "Conferma",
   "settings.confirm.yes": "Sì",
@@ -567,8 +574,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.position.fixed": "Fissa",
   "settings.position.gpsd": "Un GPS tramite gpsd",
   "settings.position.serial": "Un GPS su una porta seriale",
-  "settings.position.tip1":
-    "Fissa: la stazione resta nel luogo qui sotto. Un GPS: posizione, rotta e velocità vengono dal ricevitore.",
+  "settings.position.tip1": "Fissa: il luogo qui sotto. Un GPS: dove sei adesso.",
   "settings.gps_host.label": "Indirizzo di gpsd",
   "settings.gps_host.tip1": "Dove ascolta gpsd, come host:porta; lascialo così se gpsd gira su questo computer.",
   "settings.gps_device.label": "Porta del GPS",

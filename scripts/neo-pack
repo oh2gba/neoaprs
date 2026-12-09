@@ -10,7 +10,7 @@ and OUT's folder.
 
 The manual is docs/manual in the order of its README, then docs/RADIOS.md; the digest is the first
 paragraph of the docstring of each module under neoaprs/, by its path. A language's file is its
-guidance, server/neo/lang/<code>.md, then a table of the page's own words: English label = the label in
+guidance, server/neo/lang/<code>.txt, then a table of the page's own words: English label = the label in
 that language, from the catalogues in ui/src/i18n/ and the tray menu's words in neoaprs/desktop/traywords.py.
 The languages are those of ui/src/i18n/locales.ts; English gets its guidance only.
 
@@ -163,13 +163,13 @@ def label_table(english: dict[str, str], other: dict[str, str]) -> str:
 
 def language_files() -> dict[str, str]:
     """Each language's file: its guidance, then (not for English) the table of the page's words."""
-    guidance = {path.stem: path for path in tracked(GUIDANCE, "*.md")}
+    guidance = {path.stem: path for path in tracked(GUIDANCE, "*.txt")}
     tray = tray_words()
     english = {**tray.get(SOURCE, {}), **catalogue(SOURCE)}
     made = {}
     for code in languages():
         if code not in guidance:
-            raise ValueError(f"no guidance for the language {code} ({GUIDANCE}/{code}.md)")
+            raise ValueError(f"no guidance for the language {code} ({GUIDANCE}/{code}.txt)")
         text = guidance[code].read_text(encoding="utf-8").strip() + "\n"
         if code != SOURCE:
             text += "\n\n" + TABLE_HEAD + label_table(english, {**tray.get(code, {}), **catalogue(code)})

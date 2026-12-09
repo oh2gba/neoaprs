@@ -148,7 +148,7 @@ def test_every_outside_link_of_the_page_is_collected() -> None:
     collected = linkcheck.collect()
     for url in linkcheck.links_in(module):
         assert "ui/src/lib/links.ts" in collected[url]
-    assert "https://aisstream.io/account" in collected
+    assert "https://openwaters.io/ais/" in collected
 
 
 def test_the_allow_list_gives_each_link_its_reason(tmp_path: Path) -> None:

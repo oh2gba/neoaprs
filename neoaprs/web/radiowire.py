@@ -27,6 +27,10 @@ class RadioAdd(_Command):
     cmd: Literal["radio_add"]
     type: str = Field(min_length=1, max_length=TYPE_ROOM)
     name: str = Field(default="", max_length=RADIO_NAME_ROOM, description="the name typed; left out or empty: none")
+    on_hf: bool = Field(
+        default=False,
+        description="a Packet type that runs on VHF/UHF or on HF (one with the field `on_hf`): true makes it a radio on HF, stored as its `on_hf`; refused with `failed` for any other type",
+    )
 
 
 class RadioAddedMsg(_Message):
@@ -45,7 +49,7 @@ class RadioRemove(_Command):
 
 
 class RadioChange(_Command):
-    """Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by
+    """Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`), whether it runs on HF (`on_hf`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by
     id). Stored, then in force; the radio is restarted when its type or its Enable changed what runs. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabled` (the last radio that is on is not switched off),
     `radio.name_form`, `radio.name_taken`, `radio.name_label`, `radio.type_kind`, `radio.unknown_type`, `setting.not_stored`."""
 
@@ -57,6 +61,10 @@ class RadioChange(_Command):
     )
     enabled: bool | None = Field(default=None, description="the new Enable; left out: unchanged")
     position: int | None = Field(default=None, ge=1, le=MAX_POSITION, description="the new place; left out: unchanged")
+    on_hf: bool | None = Field(
+        default=None,
+        description="whether the radio runs on HF, stored as its `on_hf`, for a type (the new one if given) that has the field; refused with `failed` for any other type when true; left out: unchanged",
+    )
 
 
 class RadioTune(_Command):
@@ -125,7 +133,7 @@ class StationRadio(_Command):
 class RadioDial(_Command):
     """Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio
     wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the
-    radio wins. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),
+    radio wins. A choice ends following the radio's timetable (`radio/<id>/timetable_on` becomes `false`), but while a test of ours on the board of Sked runs. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),
     `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits)."""
 
     cmd: Literal["radio_dial"]

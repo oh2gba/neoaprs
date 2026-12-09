@@ -458,7 +458,7 @@ describe("the header marks and no footer under the panel", () => {
     }
   });
 
-  it("has no version and no update button, on a phone as on a desktop: a newer version is the mark Update, the first of the header, which opens Settings → New version", async () => {
+  it("has no version and no update button, on a phone as on a desktop: a newer version is the mark Update, the first of the header, which opens the update window at once", async () => {
     for (const [width, height] of [
       [390, 844],
       [1440, 900],
@@ -472,12 +472,14 @@ describe("the header marks and no footer under the panel", () => {
       expect(mark?.textContent).toBe("Update");
       expect(mark?.getAttribute("title")).toBe("Update to 0.6.1");
       expect(wrapper.find(".headupdate").exists()).toBe(false);
+      const tabs = () => wrapper.findAll("[aria-selected='true']").map((tab) => tab.text());
+      const before = tabs();
       await wrapper.find(".appheader .pill-update").trigger("click");
       await flushPromises();
-      expect(wrapper.find("[aria-selected='true']").text()).toContain("Settings");
-      await vi.waitFor(() =>
-        expect(document.getElementById("set-update-now")?.closest("fieldset")?.classList.contains("attend")).toBe(true),
-      );
+      const window = wrapper.find(".updatedialog-backdrop [role='dialog']");
+      expect(window.find("#updatedialog-title").text()).toBe("NeoAPRS 0.6.1 is available");
+      expect(tabs()).toEqual(before);
+      expect(document.querySelector(".attend")).toBeNull();
       wrapper.unmount();
       FakeSocket.all = [];
     }

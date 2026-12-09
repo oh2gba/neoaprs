@@ -832,6 +832,7 @@ for it), or with an `error`: `radio.unknown_type`, `radio.name_form`, `radio.nam
 |---|---|---|---|
 | `type` | string |  | (max 32 chars, min 1 chars) |
 | `name` | string | optional | the name typed; left out or empty: none (default `""`; max 64 chars) |
+| `on_hf` | boolean | optional | a Packet type that runs on VHF/UHF or on HF (one with the field `on_hf`): true makes it a radio on HF, stored as its `on_hf`; refused with `failed` for any other type (default `false`) |
 
 ### `radio_remove`
 
@@ -844,7 +845,7 @@ its name. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabl
 
 ### `radio_change`
 
-Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by
+Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`), whether it runs on HF (`on_hf`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by
 id). Stored, then in force; the radio is restarted when its type or its Enable changed what runs. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabled` (the last radio that is on is not switched off),
 `radio.name_form`, `radio.name_taken`, `radio.name_label`, `radio.type_kind`, `radio.unknown_type`, `setting.not_stored`.
 
@@ -855,6 +856,7 @@ id). Stored, then in force; the radio is restarted when its type or its Enable c
 | `type` | string \| null | optional | the new type; left out: unchanged (default `null`; max 32 chars, min 1 chars) |
 | `enabled` | boolean \| null | optional | the new Enable; left out: unchanged (default `null`) |
 | `position` | integer \| null | optional | the new place; left out: unchanged (default `null`; >= 1, <= 2147483647) |
+| `on_hf` | boolean \| null | optional | whether the radio runs on HF, stored as its `on_hf`, for a type (the new one if given) that has the field; refused with `failed` for any other type when true; left out: unchanged (default `null`) |
 
 ### `radio_tune`
 
@@ -903,7 +905,7 @@ radio that is none (`radio.unknown`) and for one whose type has no receive level
 
 Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio
 wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the
-radio wins. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),
+radio wins. A choice ends following the radio's timetable (`radio/<id>/timetable_on` becomes `false`), but while a test of ours on the board of Sked runs. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`),
 `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits).
 
 | field | type | | description |
@@ -999,6 +1001,7 @@ The first message of a connection; `status` and the `state` of every topic follo
 |---|---|---|---|
 | `protocol` | integer |  | the version of these messages: a page built for another one loads itself again, and when that does not help it does not run (it shows a notice and keeps the socket closed) |
 | `version` | string |  | the version of the daemon, which the page shows (Settings → Update check); the page has no version of its own and does not compare this one |
+| `updated_from` | string | optional | the older version this installation ran before this one, noted at each start from 0.43.0 on; empty when there is none or it is not known. What's new shows the notes of every version after it (default `""`) |
 | `page` | string |  | the build of the page this daemon serves, the name of its main script (`index-<hash>.js` of assets/); the daemon serves the page it took when it started, so this is the build a browser gets from it. A page of another build loads itself again, once for each build, and shows a notice when that does not help; empty when the daemon has no built page |
 | `install` | InstallInfo |  | how this daemon was installed, for the steps of an update |
 | `local` | boolean |  | whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, messages/alert_command_on, messages/alert_popup, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Tests; a page of another device does not show them |
@@ -1314,9 +1317,10 @@ when the source in force changes (then with the new `source` and no things).
 |---|---|---|---|
 | `at` | time |  | the daemon's time when the table was sent; the age of each thing's `at` is told by it, not by the page's clock |
 | `layer` | "aircraft" \| "ships" |  |  |
-| `source` | "none" \| "adsbfi" \| "adsblol" \| "fintraffic" \| "aisstream" \| "radarcape" \| "receiver" |  | the source in force that the things are from |
+| `source` | "none" \| "adsbfi" \| "adsblol" \| "fintraffic" \| "openwaters" \| "radarcape" \| "receiver" |  | the source in force that the things are from |
 | `away` | boolean |  | true when the last question failed or was not in the expected form, the connection is down, or there is no position to ask for; `things` keeps the last things then |
 | `things` | LayerThing[] |  |  |
+| `credits` | ("aishub" \| "aisstream" \| "barentswatch" \| "digitraffic" \| "kystverket")[] |  | with `openwaters`, the sources it had the ships of `things` from whose credit is owed besides its own, each once; else empty |
 | `trails` | LayerTrail[] |  | only in the first table a page gets on `layer_look`, else empty: the way each thing of `things` went in the last 30 minutes while the source was asked (it is asked on for 2 minutes after the last page stopped looking), oldest first: the last minute whole, older points at most one a minute and only where the way bends by more than 50 m |
 
 ### `satellites`
@@ -2178,10 +2182,9 @@ One layer of traffic in the topic `map`: where its things come from now and what
 | field | type | | description |
 |---|---|---|---|
 | `layer` | "aircraft" \| "ships" |  |  |
-| `source` | "none" \| "adsbfi" \| "adsblol" \| "fintraffic" \| "aisstream" \| "radarcape" \| "receiver" |  | the source in force: the one chosen in Settings while it is offered, else `none` (nothing is asked, and the Layers box has no row) |
-| `offered` | ("none" \| "adsbfi" \| "adsblol" \| "fintraffic" \| "aisstream" \| "radarcape" \| "receiver")[] |  | the sources the Settings list holds, `none` first: `fintraffic` only where the map's circle reaches its waters; `aisstream` (with the operator's own key, `map/ships_key`) everywhere |
+| `source` | "none" \| "adsbfi" \| "adsblol" \| "fintraffic" \| "openwaters" \| "radarcape" \| "receiver" |  | the source in force: the one chosen in Settings while it is offered, else `none` (nothing is asked, and the Layers box has no row) |
+| `offered` | ("none" \| "adsbfi" \| "adsblol" \| "fintraffic" \| "openwaters" \| "radarcape" \| "receiver")[] |  | the sources the Settings list holds, `none` first: `fintraffic` only where the map's circle reaches its waters; `openwaters` everywhere |
 | `receiver` | LayerReceiver \| null |  | the own receiver's state while `source` is an own receiver (`radarcape` or `receiver`); else null |
-| `problem` | "" \| "key_refused" |  | why the service in force gives nothing, where the operator can mend it: `key_refused` AISStream did not take the key of `map/ships_key` (asked again after a longer wait, and at once when the key is saved; cleared by a connection that is taken); empty otherwise |
 
 ### MapProblem
 

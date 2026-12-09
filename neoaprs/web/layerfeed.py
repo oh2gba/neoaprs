@@ -54,6 +54,7 @@ def table_message(table: LayerTable, now: datetime) -> dict[str, Any]:
         "source": table.source,
         "away": table.away,
         "things": [thing_row(thing, table.layer) for thing in table.things],
+        "credits": list(table.credits),
         "trails": [
             {"id": trail.id, "points": [[round(lon, 5), round(lat, 5), iso(at)] for lon, lat, at in trail.points]}
             for trail in table.trails

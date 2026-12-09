@@ -309,15 +309,15 @@ printf -- '-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAfR+DhwBkBw5rsCB5AWhcrzA8E
 
 ## Updating
 
-NeoAPRS asks every six hours whether a newer version is out ([the update check](#the-update-check)). When one is, an **Update** mark appears at the top of the page, which opens Settings → Update check; the **Update** button there opens the steps.
+NeoAPRS asks every six hours whether a newer version is out ([the update check](#the-update-check)). When one is, an **Update** mark appears at the top of the page, which opens the update window at once; so does **Update** beside the version in Settings → Update check.
 
 A click opens a window in the middle of the page: **NeoAPRS <version> is available**, the version you have, what is new (the project's note, and the release notes of every version between yours and the new one, fetched from the project's changelog on GitHub; when they cannot be fetched, a button to the release page), and what to do for the way this copy was installed. Your settings, messages, packets and map stay in every case, and open pages load the new version by themselves.
 
 What the first start of the new version does with your data, and the way back, are in [start.md](start.md#after-an-update).
 
-**What's new, after the update.** The first time a browser opens the page after an update, a quiet line at the bottom says **Updated to NeoAPRS <version> · What's new**: the link opens the same window with the release notes of every version since the one that browser saw last, and the line does not come back once you open them or dismiss it.
+**What's new, after the update.** The first time a browser opens the page after an update, a quiet line at the bottom says **Updated to NeoAPRS <version> · What's new**: the link opens the same window with the release notes of every version since the one you had before (the older of the one NeoAPRS was updated from and the one that browser saw last), and the line does not come back once you open them or dismiss it.
 
-The window stands at the bottom left beside the work (a sheet at the bottom on a phone) and blocks nothing: the page stays as it is, and its cross or Esc closes it. **What's new** beside the version in Settings → Update check opens the notes of the version you run at any time.
+The window stands at the bottom left beside the work (a sheet at the bottom on a phone) and blocks nothing: the page stays as it is, and its cross or Esc closes it. Drag it by its title to put it elsewhere (not on a phone); it stays there. **What's new** beside the version in Settings → Update check opens the same notes at any time: those of every version since the one NeoAPRS was updated from, or those of the version you run when it does not know that one (an update from 0.42 or older).
 
 ### Update now (Windows installer, AppImage)
 

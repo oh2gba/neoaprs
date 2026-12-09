@@ -11,7 +11,7 @@ import { useFindRadio } from "@/composables/useFindRadio";
 import { useSettings } from "@/composables/useSettings";
 import { useSetupGuide } from "@/composables/useSetupGuide";
 import { SYMBOL_CHOICES } from "@/lib/setup";
-import { addTypeChoices, typeChoices } from "@/lib/settingsradio";
+import { addTypeChoices, boxTypeChoices, chosenType, typeChoices } from "@/lib/settingsradio";
 import { RADIO_TYPES } from "@/protocol/lists";
 import type {
   Command,
@@ -497,7 +497,7 @@ describe("SetupGuide: the radio, on a station of one radio", () => {
     expect(boxOf(wrapper, "Packet radio").find(".radiostatus .tncstatus").exists()).toBe(true);
     expect(wrapper.find<HTMLSelectElement>("#setup-radio-1-type").element.value).toBe("kenwood-tnc2");
     expect(wrapper.findAll("#setup-radio-1-type option").map((o) => o.attributes("value"))).toEqual(
-      typeChoices("fm").map((c) => c.value),
+      boxTypeChoices("fm").map((c) => c.value),
     );
     expect(wrapper.findAll("#setup-radio-1-port option").map((o) => o.text())).toEqual([
       "find automatically",
@@ -509,7 +509,7 @@ describe("SetupGuide: the radio, on a station of one radio", () => {
     expect(wrapper.find("#setup-radio-1-baud").attributes("placeholder")).toBe("9600");
     expect(wrapper.find("#setup-radio-1-find").text()).toBe("Find my radio");
     expect(wrapper.findAll("summary").map((s) => s.text())).toContain("Terminal");
-    expect(labels(wrapper)).toEqual(["Enable", "Radio type", "Path", "Port", "Speed", "On HF", "Add radio"]);
+    expect(labels(wrapper)).toEqual(["Enable", "Radio type", "Path", "Port", "Speed", "Add radio"]);
     // named only where the station has several radios
     expect(wrapper.find("#setup-radio-1-name").exists()).toBe(false);
     expect(wrapper.find("#setup-radio-add").exists()).toBe(true);
@@ -851,16 +851,18 @@ describe("SetupGuide: the radio, on a station with no radio (a fresh installatio
       ...addTypeChoices().map((choice) => choice.value),
     ]);
     expect(wrapper.findAll("#setup-radio-add optgroup").map((g) => g.attributes("label"))).toEqual([
-      "Packet (classic APRS)",
+      "Packet, VHF/UHF",
+      "Packet, HF",
       "Mercury (DATAC3)",
       "LoRa",
       "Without a radio",
     ]);
     expect(
       addTypeChoices()
-        .map((choice) => choice.value)
+        .map((choice) => chosenType(choice.value).type)
+        .filter((key, at, all) => all.indexOf(key) === at)
         .sort(),
-    ).toEqual(RADIO_TYPES.map((type) => type.key).sort()); // (every type, once)
+    ).toEqual(RADIO_TYPES.map((type) => type.key).sort()); // (every type, a TNC under both bands)
     expect(wrapper.find<HTMLButtonElement>("#setup-radio-add-button").element.disabled).toBe(true);
     expect(labels(wrapper)).toEqual(["Add radio"]);
     expect(finish().element.disabled).toBe(true);

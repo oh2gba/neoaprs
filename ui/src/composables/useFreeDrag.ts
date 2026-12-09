@@ -1,7 +1,8 @@
-// A card standing alone over the map (the statistics card). On a tablet and a desktop it is
-// dragged by its head with a mouse, finger or pen, or moved with Alt and the arrows (Shift: a big
-// step); it stays inside the map and its place is remembered under `key` in the pixels of its
-// parent. The station cards have their own (useCardDrag).
+// A card standing alone over the map (the statistics card), or a window over the page (the update
+// window). On a tablet and a desktop it is dragged by its head (`head`, a selector) with a mouse,
+// finger or pen, or moved with Alt and the arrows (Shift: a big step); it stays inside its parent
+// and its place is remembered under `key` in the parent's pixels. The station cards have their own
+// (useCardDrag).
 import { computed, onBeforeUnmount, ref, type Ref } from "vue";
 import { useResized } from "@/composables/useResized";
 import { clampPlace, DRAG_MIN, DRAGGING, keyStep, NOT_HEAD, type Place } from "@/lib/cardmove";
@@ -20,7 +21,12 @@ function readPlace(key: string): Place | null {
   return found ? { x: Number(found[1]), y: Number(found[2]) } : null;
 }
 
-export function useFreeDrag(card: Readonly<Ref<HTMLElement | null>>, key: string, enabled: () => boolean) {
+export function useFreeDrag(
+  card: Readonly<Ref<HTMLElement | null>>,
+  key: string,
+  enabled: () => boolean,
+  headOf = ".card-head",
+) {
   const place = ref<Place | null>(readPlace(key));
   let drag: Drag | null = null;
 
@@ -59,7 +65,7 @@ export function useFreeDrag(card: Readonly<Ref<HTMLElement | null>>, key: string
 
   function down(event: PointerEvent): void {
     const target = event.target instanceof Element ? event.target : null;
-    const head = target?.closest<HTMLElement>(".card-head");
+    const head = target?.closest<HTMLElement>(headOf);
     if (!enabled() || event.button > 0 || drag || !head || !card.value?.contains(head) || target?.closest(NOT_HEAD))
       return;
     const origin = current();

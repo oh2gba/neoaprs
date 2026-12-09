@@ -208,15 +208,13 @@ describe("a radio other than those of before, in its box", () => {
   it("sends its Enable, its type and its name by radio_change with its id, and its fields by set_config under its own keys", async () => {
     const { box, send } = make();
     const type = box("Mobile").find<HTMLSelectElement>("#set-radio-3-type");
+    const tncs = ["kiss", "kenwood-d710", "kenwood-tnc2", "kantronics", "kiss-tcp"];
     expect([...type.element.options].map((o) => o.value)).toEqual([
       "direwolf",
-      "direwolf-300",
-      "kiss",
-      "kenwood-d710",
-      "kenwood-tnc2",
-      "kantronics",
-      "kiss-tcp",
+      ...tncs,
       "tnc-text",
+      "direwolf-300",
+      ...tncs.map((key) => `${key}@hf`), // (a TNC on HF: Packet, HF)
       "dummy",
     ]);
     expect(type.element.value).toBe("kiss");
@@ -683,14 +681,19 @@ describe("Add radio", () => {
     const add = () => group().find<HTMLButtonElement>("#set-radio-add-button");
     expect([...select().element.options].map((o) => o.text)).toEqual([
       "Radio type",
-      "Sound card, 1200 (VHF/UHF)",
-      "Sound card, 300 (HF)",
+      "Sound card, 1200",
       "KISS TNC",
       "TM-D710, TH-D72",
       "TH-D7, TM-D700, TNC-2",
       "Kantronics KPC-3+",
       "Direwolf",
       "Yaesu FTM, receive only",
+      "Sound card, 300",
+      "KISS TNC",
+      "TM-D710, TH-D72",
+      "TH-D7, TM-D700, TNC-2",
+      "Kantronics KPC-3+",
+      "Direwolf",
       "Sound card",
       "Your own program",
       "Device on Wi-Fi",
@@ -704,7 +707,7 @@ describe("Add radio", () => {
       select()
         .findAll("optgroup")
         .map((g) => g.attributes("label")),
-    ).toEqual(["Packet (classic APRS)", "Mercury (DATAC3)", "LoRa", "Without a radio"]); // (the groups of the list: RadioAdd.test.ts)
+    ).toEqual(["Packet, VHF/UHF", "Packet, HF", "Mercury (DATAC3)", "LoRa", "Without a radio"]); // (the groups of the list: RadioAdd.test.ts)
     expect([add().text(), add().element.disabled]).toEqual(["Add", true]);
     for (const type of ["kiss", "kiss-tcp", "dummy-hf"]) await select().setValue(type);
     expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ cmd: "radio_add" }));

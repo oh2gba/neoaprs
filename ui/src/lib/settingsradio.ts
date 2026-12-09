@@ -44,7 +44,6 @@ const FIELD_WORDS: Readonly<Record<string, string>> = {
   baud: "serial/baud",
   tcp_host: "tcp/host",
   tcp_port: "tcp/port",
-  on_hf: "tnc/on_hf",
   digipeat: "digi/enabled",
   path: "beacon/path",
   sound_card: "mercury/sound_card",
@@ -75,17 +74,20 @@ const RIG_CONTROL = ["rig", "rig_port", "rig_speed", "rig_mode"];
 const ANTENNA = ["power_w", "antenna_height_m", "antenna_gain_db", "antenna_direction"];
 
 /** Radio fields not drawn as fields of Set-up: Send on ticks, the antenna, path (its own row), digipeater,
- * levels, PSK Reporter, the control and the dial. */
+ * levels, PSK Reporter, the control, the dial, the timetable (its own fold) and the band (chosen with the type). */
 const ELSEWHERE = [
   ...SEND_ON,
   ...ANTENNA,
   "path",
+  "on_hf",
   "digipeat",
   "tx_gain_db",
   "tx_card",
   "rx_card",
   "psk_report",
   "dial",
+  "timetable",
+  "timetable_on",
   ...RIG_CONTROL,
 ];
 
@@ -174,9 +176,8 @@ export const proposedFrom = (answer: PortsMessage, key: string, value: string): 
 export const proposing = (answer: PortsMessage, key: string, value: string): void =>
   void proposed.set(answer, { key, value });
 
-/** The heading of each kind's group in Add radio's list. */
-const GROUP_WORDS: Record<PageRadio["kind"], MessageId> = {
-  fm: "radio.add.group.fm",
+/** The heading of each kind's group in Add radio's list; Packet has one for each band (PACKET_GROUPS). */
+const GROUP_WORDS: Record<Exclude<PageRadio["kind"], "fm">, MessageId> = {
   hf: "radio.add.group.hf",
   lora: "radio.add.group.lora",
 };
@@ -186,11 +187,47 @@ const KIND_TYPE: Record<PageRadio["kind"], MessageId> = {
   hf: "radio.kind_type.hf",
   lora: "radio.kind_type.lora",
 };
-/** The band Add radio's list names after a type that is for one. */
-const BAND_WORDS: Record<Exclude<RadioType["band"], "">, MessageId> = {
+type Band = Exclude<RadioType["band"], "">;
+/** The words of a Packet radio's band, after its type's name in its box's Radio type. */
+const BAND_WORDS: Record<Band, MessageId> = {
   vhf_uhf: "radio.band.vhf_uhf",
   hf: "radio.band.hf",
 };
+/** The headings of Packet's types in the lists of types, one for each band. */
+const PACKET_GROUPS: Record<Band, MessageId> = {
+  vhf_uhf: "radio.add.group.fm_vhf_uhf",
+  hf: "radio.add.group.fm_hf",
+};
+
+/** What a choice of a TNC on HF adds to its type's key: the TNC types run on either band (`on_hf`). */
+const ON_HF_MARK = "@hf";
+
+/** Whether a radio of the type runs on VHF/UHF or on HF by its own `on_hf` (a TNC). */
+const takesBand = (type: RadioType): boolean => type.fields.some((field) => field.key === "on_hf");
+
+/** The bands a Packet type is listed under: its own, else both for a TNC, else VHF/UHF. */
+const bandsOf = (type: RadioType): Band[] =>
+  type.band !== "" ? [type.band] : takesBand(type) ? ["vhf_uhf", "hf"] : ["vhf_uhf"];
+
+/** The value of a type on a band in a list of types: the key, with ON_HF_MARK for a TNC on HF. */
+const bandValue = (type: RadioType, band: Band): string =>
+  band === "hf" && type.band === "" ? `${type.key}${ON_HF_MARK}` : type.key;
+
+/**
+ * A choice from a list of types: the type's key and, for a TNC, whether it is on HF (undefined for a type whose
+ * band is its own).
+ */
+export function chosenType(value: string): { type: string; onHf: boolean | undefined } {
+  const key = value.endsWith(ON_HF_MARK) ? value.slice(0, -ON_HF_MARK.length) : value;
+  const type = RADIO_TYPES.find((found) => found.key === key);
+  return { type: key, onHf: type !== undefined && takesBand(type) ? key !== value : undefined };
+}
+
+/** The value of a radio's type in a list of types: a TNC whose `on_hf` is true is on HF. */
+export function typeValue(type: string, onHf: boolean): string {
+  const found = RADIO_TYPES.find((each) => each.key === type);
+  return found !== undefined && found.kind === "fm" && !found.dummy ? bandValue(found, onHf ? "hf" : "vhf_uhf") : type;
+}
 
 /**
  * The text with a capital first letter, as a line of a list starts; a word whose second letter is
@@ -218,12 +255,22 @@ export function typeText(key: string): string {
   return type.dummy ? capitalFirst(own) : t(KIND_TYPE[type.kind], { type: own });
 }
 
-/** The name of a radio type as a line of Add radio's list says it under its kind's heading. */
-export function typeEntry(key: string): string {
+/**
+ * The name of a type in a list of types (`value` as typeValue makes it), clear alone: a Packet type with its band
+ * after it ("Packet, KISS TNC (HF)").
+ */
+export function bandTypeText(value: string): string {
+  const { type: key, onHf } = chosenType(value);
   const type = RADIO_TYPES.find((found) => found.key === key);
-  const own = ownName(type);
-  if (type === undefined || own === null) return key;
-  return capitalFirst(type.band === "" ? own : t("radio.listed_band", { type: own, band: t(BAND_WORDS[type.band]) }));
+  if (type === undefined || type.kind !== "fm" || type.dummy) return typeText(key);
+  const band = type.band !== "" ? type.band : onHf === true ? "hf" : "vhf_uhf";
+  return t("radio.listed_band", { type: typeText(key), band: t(BAND_WORDS[band]) });
+}
+
+/** The name of a radio type as a line of Add radio's list says it under its heading. */
+export function typeEntry(key: string): string {
+  const own = ownName(RADIO_TYPES.find((found) => found.key === key));
+  return own === null ? key : capitalFirst(own);
 }
 
 /**
@@ -238,9 +285,21 @@ export const typeChoices = (kind?: PageRadio["kind"], unavailable: readonly stri
     }),
   );
 
-/** The groups of Add radio's list: each kind's real types, then the Dummy types of every kind. */
-const ADD_GROUPS: readonly { word: MessageId; holds: (type: RadioType) => boolean }[] = [
-  ...(Object.keys(GROUP_WORDS) as PageRadio["kind"][]).map((kind) => ({
+/** A group of a list of types: its heading, the types it holds, and for Packet the band they are listed on. */
+interface TypeGroup {
+  word: MessageId;
+  holds: (type: RadioType) => boolean;
+  band?: Band;
+}
+
+/** The groups of a list of types: Packet on each band, Mercury, LoRa, then the Dummy types. */
+const TYPE_GROUPS: readonly TypeGroup[] = [
+  ...(["vhf_uhf", "hf"] as const).map((band) => ({
+    word: PACKET_GROUPS[band],
+    holds: (type: RadioType) => !type.dummy && type.kind === "fm" && bandsOf(type).includes(band),
+    band,
+  })),
+  ...(Object.keys(GROUP_WORDS) as Exclude<PageRadio["kind"], "fm">[]).map((kind) => ({
     word: GROUP_WORDS[kind],
     holds: (type: RadioType) => !type.dummy && type.kind === kind,
   })),
@@ -248,20 +307,38 @@ const ADD_GROUPS: readonly { word: MessageId; holds: (type: RadioType) => boolea
 ];
 
 /**
- * Add radio's list of every type, grouped under headings (ADD_GROUPS). Within a group, types that
- * can transmit come first. Types in `unavailable` and empty groups are left out.
+ * A list of types grouped under headings (TYPE_GROUPS), each line named by `name` from its value. Within a group,
+ * types that can transmit come first. Types in `unavailable` and empty groups are left out.
  */
-export const addTypeChoices = (unavailable: readonly string[] = []): Choice[] =>
-  ADD_GROUPS.flatMap(({ word, holds }) => {
-    const types = RADIO_TYPES.filter((type) => holds(type) && !unavailable.includes(type.key));
-    return [...types.filter((type) => type.can.transmit), ...types.filter((type) => !type.can.transmit)].map(
-      (type) => ({
-        value: type.key,
-        label: typeEntry(type.key),
-        group: t(word),
-      }),
-    );
+const groupedChoices = (
+  unavailable: readonly string[],
+  wanted: (type: RadioType) => boolean,
+  name: (value: string) => string,
+): Choice[] =>
+  TYPE_GROUPS.flatMap(({ word, holds, band }) => {
+    const types = RADIO_TYPES.filter((type) => wanted(type) && holds(type) && !unavailable.includes(type.key));
+    return [...types.filter((type) => type.can.transmit), ...types.filter((type) => !type.can.transmit)].map((type) => {
+      const value = band === undefined ? type.key : bandValue(type, band);
+      return { value, label: name(value), group: t(word) };
+    });
   });
+
+/** Add radio's list of every type, grouped under headings; a TNC is in both Packet groups. */
+export const addTypeChoices = (unavailable: readonly string[] = []): Choice[] =>
+  groupedChoices(
+    unavailable,
+    () => true,
+    (value) => typeEntry(chosenType(value).type),
+  );
+
+/**
+ * The types a radio's box offers in Radio type: those of its kind; Packet's grouped as in Add radio, each line
+ * clear alone with its band.
+ */
+export const boxTypeChoices = (kind: PageRadio["kind"], unavailable: readonly string[] = []): Choice[] =>
+  kind === "fm"
+    ? groupedChoices(unavailable, (type) => type.kind === "fm", bandTypeText)
+    : typeChoices(kind, unavailable);
 
 /** The legend text of a box by radio kind. */
 const BOX_WORDS: Record<PageRadio["kind"], MessageId> = {

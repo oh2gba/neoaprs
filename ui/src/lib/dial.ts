@@ -1,5 +1,5 @@
 // A radio's dial on the page: the frequency part of its mark in the top bar and the lines of the mark's menu
-// (DialMenu.vue), from the radio's control on its row (`rig`), and what the menu sends now. The rig is the truth: the page shows what the
+// (DialMenu.vue), from the radio's control on its row (`rig`) and its timetable, and what the menu sends now. The rig is the truth: the page shows what the
 // control reads, sends a choice (`radio_dial`) and never judges a frequency or names a mode it would want.
 import type { PageRadio, RadioId } from "@/lib/radios";
 import { numberOfDial } from "@/lib/dials";
@@ -60,8 +60,10 @@ export interface RadioDial {
   /** The mode is not one in which the radio sends what it is given (a warning only). */
   warns: boolean;
   lines: readonly DialLine[];
-  /** The frequency of the line that is chosen; null when none is. */
+  /** The frequency of the line that is chosen; null when none is, or while the timetable is followed. */
   chosen: number | null;
+  /** The radio follows its timetable (`radio/<id>/timetable_on`); null when the timetable has no rows. */
+  timetable: boolean | null;
   /** The radio can send now (a type that transmits, its line up, RX only off): Beacon now and Send status now are on. */
   sends: boolean;
 }
@@ -89,6 +91,10 @@ function linesOf(radio: PageRadio, frequencies: readonly FrequencyRow[], reading
   return lines;
 }
 
+/** Whether the radio follows its timetable; null for one without rows. */
+const timetableOf = (radio: PageRadio): boolean | null =>
+  (radio.settings["timetable"] ?? "") === "" ? null : radio.settings["timetable_on"] !== "false";
+
 const sendsNow = (radio: PageRadio, receiveOnly: boolean): boolean =>
   !receiveOnly && radio.row.can.transmit && radio.connected;
 
@@ -104,6 +110,7 @@ export function radioDial(
   const target = rig.pending_hz ?? rig.hz;
   const chosen =
     target === null ? null : (lines.find((line) => line.hz === toLine(target) || line.hz === target) ?? null);
+  const timetable = timetableOf(radio);
   return {
     radio: radio.id,
     name: radio.name,
@@ -114,7 +121,8 @@ export function radioDial(
     mode: rig.mode,
     warns: rig.mode_warns,
     lines,
-    chosen: chosen?.hz ?? null,
+    chosen: timetable === true ? null : (chosen?.hz ?? null),
+    timetable,
     sends: sendsNow(radio, receiveOnly),
   };
 }
@@ -138,6 +146,7 @@ export function radioMenu(
       warns: false,
       lines: [],
       chosen: null,
+      timetable: null,
       sends: sendsNow(radio, receiveOnly),
     }
   );

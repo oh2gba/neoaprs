@@ -45,7 +45,7 @@ description = "the key of a bulletin on the wire, which is the sender's call and
 regexes = ['''^[A-Z0-9]{3,7}(-[0-9]{1,2})?/BLN[0-9A-Z]{1,6}$''']
 
 [[allowlists]]
-description = "the made-up AISStream keys of the tests and their stand-in (tests/support/fakeaisstream.py, tests/test_layeraisstream.py, tests/test_configlayers.py, tests/test_migration_settings_reset.py, SettingsLayer.test.ts): forty hexadecimal characters that no account has"
+description = "the made-up AISStream keys of the tests (tests/test_migration_54.py, tests/test_layeropenwaters.py): forty hexadecimal characters that no account has"
 regexes = ['''^(0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c|ffffeeeeddddccccbbbbaaaa9999888877776666|0123456789abcdef0123456789abcdef01234567)$''']
 
 [[allowlists]]

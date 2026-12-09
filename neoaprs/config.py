@@ -256,6 +256,9 @@ STATE_KEYS = (
     NEW_BULLETIN_HOURS,
 )
 INSTALL_ID = "update/install_id"
+# the version that ran last, and the older one it was updated from (services/updatecheck.py `note_run`)
+RAN_VERSION = "update/ran_version"
+UPDATED_FROM = "update/updated_from"
 
 
 @accepting_flat

@@ -45,7 +45,7 @@ def type_of(key: str) -> RadioType:
 
 
 def in_force(rtype: RadioType, on_hf: bool) -> RadioType:
-    """Return the type as a radio of it is run: slowed (common.slowed) when ticked On HF."""
+    """Return the type as a radio of it is run: slowed (common.slowed) when on HF (`on_hf`)."""
     return slowed(rtype) if on_hf else rtype
 
 

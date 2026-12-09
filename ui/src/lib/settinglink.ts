@@ -2,11 +2,11 @@
 // every tab), the id of the control (its group is brought into view and flashed, lib/attention.ts)
 // and the hover title of the link.
 import { t } from "@/i18n";
-import type { PillTarget } from "@/lib/pills";
+import type { SettingTarget } from "@/lib/pills";
 import { RX_SWITCH_ID } from "@/lib/rxswitch";
 
 export interface SettingLink {
-  target: PillTarget | null;
+  target: SettingTarget | null;
   control: string;
   title: string;
 }

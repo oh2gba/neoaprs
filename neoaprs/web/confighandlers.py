@@ -13,7 +13,6 @@ from neoaprs.cli.redaction import shown_value
 from neoaprs import androidbt, pairsetting
 from neoaprs.coded import CodedError
 from neoaprs.config import BY_KEY, EMAIL_RADIO, Config, SettingError, radio_key_of
-from neoaprs.configlayers import MASK, MASKED_KEYS
 from neoaprs.configradios import flat_moved
 from neoaprs.emailrule import INTERNET
 from neoaprs.mercurycards import stable_alsa_id
@@ -267,8 +266,6 @@ def split_values(values: Mapping[str, str]) -> tuple[dict[str, str], dict[str, s
     own: dict[str, str] = {}
     pairs: dict[str, str] = {}
     for key, text in values.items():
-        if key in MASKED_KEYS and text == MASK:
-            continue  # the page sent back what it was shown: the key stays
         (own if radio_key_of(key) is not None else pairs if pairsetting.pair_key_of(key) is not None else flat)[key] = (
             text
         )
@@ -386,8 +383,6 @@ async def set_config(ctx: Ctx, cmd: SetConfig) -> None:
             "setting.not_stored",
         )
     _log_changes(before, after, own)
-    if "map/ships_key" in flat:
-        ctx.ctl.layers.key_saved()
     if cmd.id is not None:
         ctx.conn.send({"type": "saved", "id": cmd.id})
 

@@ -14,7 +14,8 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.wide.back": "フィルインに戻す",
   "digipeater.explain.digipeater.title": "デジピーター",
   "digipeater.explain.digipeater.line1": "デジピーターはパケットを受信して送り直し、より遠くの局に届けます。",
-  "digipeater.explain.digipeater.line2": "フィルインは近くの局を助け、ワイドはその先のホップも中継します。",
+  "digipeater.explain.digipeater.line2":
+    "パケットを送り直すのは一度だけで、そのパスがデジピーターを求めるときだけです。",
   "digipeater.explain.digipeater.picture":
     "Q1ABC が WIDE1-1 で送り、自局 {call} がそれを受信して、遠くの Q1CLB へ送り直します。",
   "digipeater.log.title": "中継と受け渡し",

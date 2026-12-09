@@ -446,13 +446,25 @@ describe("the credits of a service", () => {
     ]);
   });
 
-  it("name AISStream with its link, as they name Fintraffic", async () => {
-    await mounted([mapLayer("aircraft"), mapLayer("ships", { source: "aisstream" })]);
+  it("name Open Waters with its link, and with it the sources its ships on the map came from", async () => {
+    const { daemon } = await mounted([mapLayer("aircraft"), mapLayer("ships", { source: "openwaters" })]);
     await openCredits();
     await setTick("ships", true);
-    expect(credits().map((line) => line.textContent)).toEqual(["AISStream"]);
+    expect(credits().map((line) => line.textContent)).toEqual(["Open Waters AIS"]);
     const link = credits()[0]?.querySelector("a");
-    expect([link?.getAttribute("href"), link?.target]).toEqual(["https://aisstream.io/", "_blank"]);
+    expect([link?.getAttribute("href"), link?.target]).toEqual(["https://openwaters.io/ais/", "_blank"]);
+    await told(daemon, layerThings("ships", [ship()], { source: "openwaters", credits: ["aishub", "digitraffic"] }));
+    expect(credits().map((line) => line.textContent)).toEqual([
+      "Open Waters AIS",
+      "AISHub",
+      "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY",
+    ]);
+    expect(credits()[1]?.querySelector("a")?.getAttribute("href")).toBe("https://www.aishub.net/");
+    await told(daemon, layerThings("ships", [ship()], { source: "openwaters", credits: ["kystverket"] }));
+    expect(credits().map((line) => line.dataset.source)).toEqual(["openwaters", "kystverket"]);
+    expect(credits()[1]?.textContent).toBe(
+      "Contains data under the Norwegian licence for Open Government data (NLOD) distributed by the Norwegian Coastal Administration",
+    );
   });
 });
 

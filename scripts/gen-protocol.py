@@ -91,6 +91,7 @@ from neoaprs.configvalues import DIAL_MIN_MHZ  # noqa: E402
 from neoaprs.radiotype import HF_BEACON_MIN_MIN, KINDS, RadioType  # noqa: E402
 from neoaprs.radiotypes import DEFAULT_TYPE, type_of, types_of  # noqa: E402
 from neoaprs.versions import MAX_FREQUENCIES  # noqa: E402
+from neoaprs.timetable import MAX_ROWS as TIMETABLE_MAX  # noqa: E402
 from neoaprs.services import generalask  # noqa: E402
 from neoaprs.bulletin import board_slot  # noqa: E402
 from neoaprs.ownbulletin import (  # noqa: E402
@@ -358,7 +359,7 @@ def _radio_types() -> str:
     rows = [_radio_type(t) for kind in KINDS for t in types_of(kind)]
     return (
         "/** The types of radio, by kind in the order the page lists them, the Dummy last (neoaprs/radiotypes): the `key` a radio's `type` is, how it is reached (`transport`), whether it is a Dummy, which reaches no radio and makes its traffic up (`dummy`: Add radio lists these apart, for trying the program out), its catalogue id (`text`: the key's '-' as '_'), what its box offers (`can`), what we decided it may do (`allowed`), "
-        "its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa and Packet on HF WIDE1-1; empty: the default path, WIDE2-2), the band Add radio names after it (`band`: `vhf_uhf`, `hf`, or empty for none), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */\n"
+        "its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa and Packet on HF WIDE1-1; empty: the default path, WIDE2-2), the band of the heading Add radio lists it under (`band`: `vhf_uhf`, `hf`, or empty: a Packet type under both when it has the field `on_hf`, else under VHF/UHF), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */\n"
         f"export const RADIO_TYPES = {_literal(rows)} as const;\n"
     )
 
@@ -511,7 +512,12 @@ def limits() -> dict[str, Any]:
             "peakClipDbfs": mercuryscope.PEAK_CLIP_DBFS,
             "historySec": mercuryscope.HISTORY_SEC,
         },
-        "radio": {"nameMax": MAX_NAME, "frequenciesMax": MAX_FREQUENCIES, "dialMinMhz": DIAL_MIN_MHZ},
+        "radio": {
+            "nameMax": MAX_NAME,
+            "frequenciesMax": MAX_FREQUENCIES,
+            "dialMinMhz": DIAL_MIN_MHZ,
+            "timetableMax": TIMETABLE_MAX,
+        },
         "mercury": {
             "version": mercury.VERSION,
             "mode": mercury.MODE,

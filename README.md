@@ -45,7 +45,7 @@ Then run `neoaprs open`; a setup guide of four steps (call, position, symbol, ra
 
 Packet on VHF and UHF: any radio with a sound-card interface (Digirig, AIOC, SignaLink), with the APRS modem built in on Windows and Linux; Kenwood TH-D7, TM-D700, TM-D710, TH-D72, TH-D74 and TH-D75; Mobilinkd TNC3 and TNC4; NinoTNC, TNC-Pi, TNC-X, Kantronics KPC-3+, TNC-2 clones and any TNC in KISS mode; Bluetooth radios such as the BTech UV-PRO; PicoAPRS; your own Direwolf or UZ7HO soundmodem; a Yaesu FTM or a TNC without KISS, receive only.
 
-Packet on HF: an SSB radio with a sound-card interface and the 300 baud modem of the Direwolf that comes with NeoAPRS, or a TNC ticked On HF.
+Packet on HF: an SSB radio with a sound-card interface and the 300 baud modem of the Direwolf that comes with NeoAPRS, or a TNC added under Packet, HF.
 
 Mercury: an SSB radio with a USB sound card or an interface (a Digirig, a SignaLink, the radio's own USB audio) and the [Mercury](https://github.com/Rhizomatica/mercury) modem that comes with NeoAPRS, or a Mercury you run yourself. The suggested frequencies are on the [project page](https://neo.oh2gba.eu/#hf). Read more: [the article](https://neo.oh2gba.eu/aprs-below-the-noise.html), [the one-page summary](https://neo.oh2gba.eu/aprs-over-hf-one-page.html), [the technical note](https://neo.oh2gba.eu/aprs-over-hf-mercury.html) and [the first test on the air](https://neo.oh2gba.eu/first-test.html).
 

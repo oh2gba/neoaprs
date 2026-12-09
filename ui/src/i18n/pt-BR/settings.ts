@@ -72,8 +72,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.symbol.overlay": "Letra ou dígito sobre ele",
 
   "settings.comment.label": "Comentário",
-  "settings.comment.tip1":
-    "Um texto curto enviado em cada beacon e mostrado ao lado do seu nome no mapa. Até {max} caracteres.",
+  "settings.comment.tip1": "Vai com o seu beacon e aparece ao lado do seu indicativo no mapa.",
 
   "settings.station_status.name": "Texto de status",
   "settings.station_status.label": "Texto",
@@ -119,10 +118,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tcp_host.tip1": "O computador onde roda o seu Direwolf ou soundmodem: 127.0.0.1 é este computador.",
   "settings.tcp_port.label": "Porta",
   "settings.tcp_port.tip1": "O Direwolf escuta na 8001 e o soundmodem na 8100, a menos que você tenha mudado.",
-  "settings.on_hf.label": "Em HF",
-  "settings.on_hf.tip_label": "Sobre Em HF",
-  "settings.on_hf.tip1":
-    "Marque para um TNC num rádio de HF: o NeoAPRS então transmite por ele com menos frequência, como no Mercury.",
   "settings.board_host.tip1": "O endereço da placa na sua rede, como a página web dela o mostra.",
   "settings.board_port.tip1": "A porta KISS da placa: 8001, a menos que você a tenha mudado nela.",
   "settings.board_host.label": "Endereço",
@@ -172,6 +167,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_frequencies.what":
     "Frequências que o projeto sugere para APRS via Mercury. Sintonize o rádio em uma delas, banda lateral superior (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Horário",
+  "settings.timetable.time": "Hora",
+  "settings.timetable.add": "Adicionar hora",
+  "settings.timetable.remove": "Remover {time}",
+  "settings.timetable.day": "As frequências ao longo do dia",
   "settings.psk_report.tip_label": "Sobre o PSK Reporter",
   "settings.psk_report.tip1":
     "As estações que este rádio ouve são informadas ao pskreporter.info e aparecem no mapa dele no modo NEOAPRS, ouvidas pela sua estação.",
@@ -396,11 +396,18 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "Somente direto (sem digipeaters)",
   "settings.path.custom": "Personalizado…",
   "settings.path.custom_label": "Digipeaters",
+  "settings.explain.timetable.title": "O horário",
+  "settings.explain.timetable.line1":
+    "Em cada hora o rádio muda para a sua frequência e fica nela até a hora seguinte.",
+  "settings.explain.timetable.line2":
+    "Ele espera enquanto o rádio transmite. Uma frequência escolhida no menu do rádio o interrompe até você marcar Horário de novo.",
+  "settings.explain.timetable.picture":
+    "Uma barra do dia: 3.585 MHz à noite e 7.041 MHz das 06:00 às 18:00; agora o rádio o segue em 7.041 MHz.",
   "settings.explain.path.title": "O caminho",
   "settings.explain.path.line1": "O caminho diz quantas vezes os digipeaters podem retransmitir seu pacote.",
   "settings.explain.path.line2": "Cada salto vai mais longe, e Somente direto não usa nenhum digipeater.",
   "settings.explain.path.picture":
-    "Sua estação {call} transmite com o caminho WIDE2-2: um digipeater o retransmite, depois um segundo, e ele chega a Q1ABC.",
+    "Sua estação {call} transmite com o caminho WIDE1-1: um digipeater o retransmite, e ele chega a Q1ABC.",
 
   "settings.confirm.label": "Confirmar",
   "settings.confirm.yes": "Sim",
@@ -561,7 +568,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.fixed": "Fixa",
   "settings.position.gpsd": "Um GPS via gpsd",
   "settings.position.serial": "Um GPS em uma porta serial",
-  "settings.position.tip1": "Fixa: a estação fica no local abaixo. Um GPS: posição, rumo e velocidade vêm do receptor.",
+  "settings.position.tip1": "Fixa: o local abaixo. Um GPS: onde você está agora.",
   "settings.gps_host.label": "Endereço do gpsd",
   "settings.gps_host.tip1": "Onde o gpsd escuta, como host:porta; deixe como está se o gpsd roda neste computador.",
   "settings.gps_device.label": "Porta do GPS",

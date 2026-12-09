@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // The picture of a box heading's pop-up (TabInfo): the scene's shapes (lib/scenes.ts) in the help pictures' style
 // (styles/helppictures.css), 300 wide so that its words keep their size in the dialog of a phone. A pill takes its
-// width from its text as drawn; a text drawn wider than its room is squeezed to it.
+// width from its text as drawn; a text drawn wider than its room is squeezed to it. A shape with a motion carries its
+// class, which moves or lights it (styles/helppictures.css).
 import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { locale } from "@/i18n";
-import { FRAME_WIDTH, PILL_HEIGHT, guessWidth, sceneOf, type SceneName } from "@/lib/scenes";
+import { FRAME_WIDTH, PILL_HEIGHT, guessWidth, sceneOf, type Motion, type Pill, type SceneName } from "@/lib/scenes";
 
 const props = defineProps<{ scene: SceneName; call: string; label: string }>();
 const drawn = computed(() => sceneOf(props.scene, props.call));
@@ -31,8 +32,10 @@ const width = (at: number, text: string, font: "label" | "word"): number => meas
 /** The squeeze of a text wider than its room: its length set to the room. */
 const squeeze = (at: number, text: string, font: "label" | "word", max: number) =>
   width(at, text, font) > max ? { textLength: max, lengthAdjust: "spacingAndGlyphs" } : {};
-const pillWidth = (at: number, text: string, max: number): number =>
-  Math.ceil(Math.min(width(at, text, "label"), max) + 10);
+const fontOf = (pill: Pill): "label" | "word" => (pill.chip ? "word" : "label");
+const pillWidth = (at: number, pill: Pill): number =>
+  Math.ceil(Math.min(width(at, pill.text, fontOf(pill)), pill.max) + 10);
+const moving = (motion: Motion | undefined): string | undefined => motion && `hp-motion hp-motion-${motion}`;
 </script>
 
 <template>
@@ -47,29 +50,29 @@ const pillWidth = (at: number, text: string, max: number): number =>
     <template v-for="(shape, at) in drawn.shapes" :key="at">
       <rect
         v-if="shape.kind === 'box'"
-        :class="`hp-${shape.look}`"
+        :class="[`hp-${shape.look}`, moving(shape.motion)]"
         :x="shape.x"
         :y="shape.y"
         :width="shape.w"
         :height="shape.h"
-        :rx="shape.look === 'card' ? 6 : 8"
+        :rx="shape.look === 'card' || shape.look === 'glow' ? 6 : 8"
       />
       <path v-else-if="shape.kind === 'stroke'" :class="shape.look" :d="shape.d" />
       <template v-else-if="shape.kind === 'pill'">
         <rect
-          class="hp-solid"
+          :class="[shape.chip ? 'hp-chip' : 'hp-solid', moving(shape.motion)]"
           :x="shape.x"
           :y="shape.y"
-          :width="pillWidth(at, shape.text, shape.max)"
+          :width="pillWidth(at, shape)"
           :height="PILL_HEIGHT"
           rx="4"
         />
         <text
-          class="hp-label hp-label-start"
+          :class="[shape.chip ? 'hp-word hp-on-accent' : 'hp-label', 'hp-label-start', moving(shape.motion)]"
           :x="shape.x + 5"
           :y="shape.y + 13"
           :data-fit="at"
-          v-bind="squeeze(at, shape.text, 'label', shape.max)"
+          v-bind="squeeze(at, shape.text, fontOf(shape), shape.max)"
         >
           {{ shape.text }}
         </text>

@@ -15,7 +15,8 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.explain.digipeater.title": "Il digipeater",
   "digipeater.explain.digipeater.line1":
     "Un digipeater riceve un pacchetto e lo ritrasmette, così raggiunge stazioni più lontane.",
-  "digipeater.explain.digipeater.line2": "Riempimento aiuta le stazioni vicine, Ampio passa anche i salti successivi.",
+  "digipeater.explain.digipeater.line2":
+    "Ritrasmette un pacchetto una sola volta, e solo quando il suo percorso chiede un digipeater.",
   "digipeater.explain.digipeater.picture":
     "Q1ABC trasmette con WIDE1-1; la tua stazione {call} lo riceve e lo ritrasmette verso Q1CLB, più lontano.",
   "digipeater.log.title": "Ripetuti e passati",

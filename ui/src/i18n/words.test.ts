@@ -85,10 +85,16 @@ const OWN_PROGRAM = "radio.type.kiss_tcp";
 /** The Mercury kind's words: Mercury is in its heading, its types' names clear alone and its Dummy's, because the other station must run the same modem to be heard, and in no other kind's. */
 const MERCURY_WORDS = ["radio.add.group.hf", "radio.kind_type.hf", "radio.type.dummy_hf"];
 /** The words of the other kinds, which never say Mercury. */
-const OTHER_KIND_WORDS = ["radio.add.group.fm", "radio.add.group.lora", "radio.kind_type.fm", "radio.kind_type.lora"];
+const OTHER_KIND_WORDS = [
+  "radio.add.group.fm_vhf_uhf",
+  "radio.add.group.fm_hf",
+  "radio.add.group.lora",
+  "radio.kind_type.fm",
+  "radio.kind_type.lora",
+];
 /** The types named by the word of the Sound card field: Direwolf's two and Mercury's. */
 const SOUND_CARD_TYPES = ["radio.type.direwolf", "radio.type.direwolf_300", "radio.type.mercury"];
-/** What no type's own name says: a band or a mode (Add radio's list says the band after it, from `radio.band`), nor how the program reaches it. */
+/** What no type's own name says: a band or a mode (the headings of the lists of types say the band, and a box's Radio type after it, from `radio.band`), nor how the program reaches it. */
 const BAND_OR_LINK = /(?<![\p{L}\p{N}])(HF|KW|VHF|UHF|SSB|TCP)(?![\p{L}\p{N}])/u;
 /** The longest a type's name is, in characters: the list of Add radio is as wide as its widest line, on a phone too (the longest English line is the LoRa device on USB or Bluetooth, 26; the Finnish one 31). */
 const WIDEST_TYPE = 31;
@@ -182,7 +188,16 @@ for (const locale of LOCALES) {
     it("have one word for each kind of signal, the same in every language: the heading of its group in Add radio, the tag of a radio with no name, a type's name clear alone, and in its box and its Dummy", () => {
       expect([say("channel.fm"), say("channel.hf"), say("channel.lora")]).toEqual(["Packet", "Mercury", "LoRa"]);
       for (const [word, ids] of [
-        ["Packet", ["settings.group.fm_radio", "radio.type.dummy", "radio.add.group.fm", "radio.kind_type.fm"]],
+        [
+          "Packet",
+          [
+            "settings.group.fm_radio",
+            "radio.type.dummy",
+            "radio.add.group.fm_vhf_uhf",
+            "radio.add.group.fm_hf",
+            "radio.kind_type.fm",
+          ],
+        ],
         [
           "Mercury",
           [

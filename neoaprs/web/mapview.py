@@ -51,7 +51,6 @@ def layer_row(state: LayerState) -> dict[str, Any]:
         "source": state.source,
         "offered": list(state.offered),
         "receiver": receiver,
-        "problem": state.problem,
     }
 
 

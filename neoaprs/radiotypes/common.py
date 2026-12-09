@@ -37,6 +37,7 @@ from neoaprs.rigsetting import (
     rig_setting,
     speed_setting,
 )
+from neoaprs.timetable import timetable_setting
 from neoaprs.tnc2line import MAX_TEXT
 
 # the beacon goes out on this radio (Send on)
@@ -99,7 +100,11 @@ RIG_FIELDS = (RIG, RIG_PORT, RIG_SPEED)
 DIAL = Field("dial", "int", optional_int(1, MAX_DIAL_HZ), "", range=(1, MAX_DIAL_HZ), text="radio.field.dial")
 # the mode the control sets with each frequency chosen; empty: the radio's mode is left alone
 RIG_MODE = Field("rig_mode", "choice", rig_mode_setting, "", choices=("", *RIG_MODES), text="radio.field.rig_mode")
-DIAL_FIELDS = (DIAL, RIG_MODE)
+# the frequencies the control sets by the time of day (timetable.py); empty: none
+TIMETABLE = Field("timetable", "text", timetable_setting, "", text="radio.field.timetable")
+# the timetable is followed; a frequency chosen by hand makes it false
+TIMETABLE_ON = Field("timetable_on", "bool", boolean, "true", text="radio.field.timetable_on")
+DIAL_FIELDS = (DIAL, RIG_MODE, TIMETABLE, TIMETABLE_ON)
 
 # no path, digipeater, SmartBeaconing, gateway or shared channel of ours
 NOTHING_ALLOWED = Allowed(paths=False, digipeat=False, smart_beacon=False, gateway_heard=False, shared_channel=False)
@@ -127,7 +132,7 @@ LORA_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=True, gateway_hea
 # classic APRS on HF at 300 baud: paced as Mercury, frames as AX.25 has them (see the developer notes)
 SLOW_PACKET_LIMITS = Limits(None, HF_BEACON_MIN_MIN, HF_BEACON_JITTER_SEC, HF_RETRY_JITTER_SEC)
 SLOW_PACKET_ALLOWED = Allowed(paths=True, digipeat=True, smart_beacon=False, gateway_heard=True, shared_channel=False)
-# a KISS TNC on an HF radio: ticked, the radio is paced as SLOW_PACKET_LIMITS (radiotypes.in_force)
+# a KISS TNC on an HF radio, chosen with its type under Packet, HF: paced as SLOW_PACKET_LIMITS (radiotypes.in_force)
 ON_HF = Field("on_hf", "bool", boolean, "false", text="radio.field.on_hf")
 # the fill-in hop: the path of the LoRa networks, which their iGates repeat, of Packet on HF and of Mercury
 LORA_PATH = SLOW_PACKET_PATH = MERCURY_PATH = "WIDE1-1"

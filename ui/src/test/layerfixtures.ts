@@ -11,7 +11,6 @@ export function mapLayer(layer: MapLayer["layer"], extra: Partial<MapLayer> = {}
     source: "none",
     offered: [...(layer === "aircraft" ? AIRCRAFT_SOURCES : SHIP_SOURCES)],
     receiver: null,
-    problem: "",
     ...extra,
   };
 }
@@ -73,5 +72,15 @@ export function layerThings(
   things: LayerThing[],
   extra: Partial<LayerThingsMessage> = {},
 ): LayerThingsMessage {
-  return { type: "layer_things", at: AT, layer, source: "receiver", away: false, things, trails: [], ...extra };
+  return {
+    type: "layer_things",
+    at: AT,
+    layer,
+    source: "receiver",
+    away: false,
+    things,
+    credits: [],
+    trails: [],
+    ...extra,
+  };
 }

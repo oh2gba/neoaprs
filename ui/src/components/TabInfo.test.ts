@@ -1,6 +1,6 @@
 // The (i) of the box headings and of some fields: each opens its pop-up (a title, one picture with its description and
-// two lines) and gives the focus back on close; a press in a fold's summary does not fold it; the nineteen places use it
-// and not the small note; and every scene's words stay inside the picture and apart, in every language.
+// two lines) and gives the focus back on close; a press in a fold's summary does not fold it; every place uses it and
+// not the small note; every scene's words stay inside the picture and apart, in every language; Neo's package moves.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises, mount } from "@vue/test-utils";
@@ -66,6 +66,8 @@ const HEADINGS: Record<SceneName, string> = {
   "mystation.status": "Status",
   "repeating.digipeater": "Digipeater",
   "settings.path": "Path",
+  "settings.timetable": "Timetable",
+  "messages.neo": "Neo",
 };
 
 describe("the (i) of a box heading (TabInfo)", () => {
@@ -117,7 +119,7 @@ describe("the (i) of a box heading (TabInfo)", () => {
   });
 });
 
-describe("the nineteen places", () => {
+describe("the places", () => {
   const source = (file: string): string => readFileSync(resolve(__dirname, file), "utf8");
   /** Where each scene's (i) stands: the file and the piece of it that holds the heading or the field. */
   const PLACES: Record<SceneName, [file: string, holder: RegExp]> = {
@@ -141,6 +143,8 @@ describe("the nineteen places", () => {
     "mystation.status": ["BeaconPane.vue", /<template #legend[\s\S]*?<\/template>/],
     "repeating.digipeater": ["DigiRadios.vue", /<template #legend>[\s\S]*?<\/template>/],
     "settings.path": ["SettingsPath.vue", /<template #after>[\s\S]*?<\/template>/],
+    "settings.timetable": ["TimetableFold.vue", /<div class="timetable-day">[\s\S]*?<TabInfo [^>]*\/>/],
+    "messages.neo": ["NeoBox.vue", /<header class="convo-head">[\s\S]*?<\/header>/],
   };
 
   it.each(SCENES)("%s: its (i) is the pop-up, not the small note", (scene) => {
@@ -232,6 +236,57 @@ describe("the pictures of the scenes", () => {
     } finally {
       proto["getComputedTextLength"] = kept;
     }
+  });
+
+  it("send Neo's package in one loop: four orange chips out, one answer back, the owner's card lit at the server", async () => {
+    await info("messages.neo").find("button").trigger("click");
+    const svg = dialog()?.querySelector("svg.explainpic") as SVGSVGElement;
+    const chips = [...svg.querySelectorAll("rect.hp-chip")].map((rect) => {
+      const text = rect.nextElementSibling as SVGTextElement;
+      return [
+        text.textContent?.trim(),
+        rect.getAttribute("class"),
+        text.getAttribute("class")?.includes("hp-on-accent"),
+      ];
+    });
+    expect(chips).toEqual([
+      ["Manual", "hp-chip hp-motion hp-motion-added", true],
+      ["Source", "hp-chip hp-motion hp-motion-added", true],
+      ["Your line", "hp-chip hp-motion hp-motion-asked", true],
+      ["Log summary", "hp-chip hp-motion hp-motion-asked", true],
+      ["The answer", "hp-chip hp-motion hp-motion-answer", true],
+    ]);
+    expect(svg.querySelectorAll("rect.hp-glow.hp-motion-reads")).toHaveLength(1);
+    expect(svg.textContent).toContain("neo.oh2gba.eu");
+    expect(svg.textContent).toContain("OH2GBA reads along");
+  });
+
+  it("move Neo's package with one eased move from stop to stop, and keep it still when less motion is asked for", () => {
+    const css = readFileSync(resolve(__dirname, "../styles/helppictures.css"), "utf8");
+    expect(css).toMatch(/\.explainpic \.hp-motion \{[^}]*animation-timing-function: ease-in-out;[^}]*\}/);
+    for (const name of ["neo-asked", "neo-added", "neo-answer", "neo-reads"])
+      expect(css).toContain(`@keyframes ${name} {`);
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.explainpic \.hp-motion \{\s*animation: none;\s*\}\s*\}/,
+    );
+    // the stops: the server 110 to the right of your NeoAPRS, the AI 98 further; the answer comes back the same way
+    const at = (name: string): string[] =>
+      [
+        ...(new RegExp(`@keyframes ${name} \\{([\\s\\S]*?)\\n\\}`).exec(css)?.[1] ?? "").matchAll(
+          /translateX\(([-\d]+)/g,
+        ),
+      ].map((m) => m[1] ?? "");
+    expect(at("neo-asked")).toEqual(["0", "0", "110", "110", "208", "208"]);
+    expect(at("neo-added")).toEqual(["0", "0", "98", "98"]);
+    expect(at("neo-answer")).toEqual(["0", "0", "-98", "-98", "-208", "-208"]);
+  });
+
+  it("draw the path's picture with a path every radio kind starts from: one hop, one digipeater", async () => {
+    await info("settings.path").find("button").trigger("click");
+    const svg = dialog()?.querySelector("svg.explainpic") as SVGSVGElement;
+    expect(svg.querySelector("rect.hp-solid + text")?.textContent?.trim()).toBe("WIDE1-1");
+    expect(svg.textContent).not.toContain("WIDE2-2");
+    expect(svg.querySelectorAll("path.hp-dim")).toHaveLength(1);
   });
 
   it("are each said in short sentences, and their two lines are short, in every language", () => {

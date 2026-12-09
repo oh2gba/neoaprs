@@ -101,7 +101,6 @@ export const CONFIG_KEYS = [
   "map/aircraft_host",
   "map/ships",
   "map/ships_host",
-  "map/ships_key",
   "update/url",
   "update/server",
   "igate/enabled",
@@ -126,7 +125,7 @@ export const RADIO_STATION_KEYS = ["email/radio"] as const;
 export const AIRCRAFT_SOURCES = ["none", "adsbfi", "adsblol", "radarcape", "receiver"] as const;
 
 /** Where the map's ships may come from (SHIP_SOURCES of neoaprs/layerthing.py); `fintraffic` is offered only where the map's circle reaches its waters (`map.layers`). */
-export const SHIP_SOURCES = ["none", "fintraffic", "aisstream", "receiver"] as const;
+export const SHIP_SOURCES = ["none", "fintraffic", "openwaters", "receiver"] as const;
 
 /** The Packet types of the flat list of before, in the order Find my radio tries those it can ask (PROFILES of neoaprs/tncprofile.py; the page lists the types in the order of RADIO_TYPES): how each is reached (`serial` or `tcp`), its speed and whether the daemon can ask it if it is there. */
 export const TNC_PROFILES = [
@@ -145,7 +144,7 @@ export const HF_PROFILES = [
   {"key": "dummy-hf", "name": "Dummy Mercury radio", "transport": "dummy"},
 ] as const;
 
-/** The types of radio, by kind in the order the page lists them, the Dummy last (neoaprs/radiotypes): the `key` a radio's `type` is, how it is reached (`transport`), whether it is a Dummy, which reaches no radio and makes its traffic up (`dummy`: Add radio lists these apart, for trying the program out), its catalogue id (`text`: the key's '-' as '_'), what its box offers (`can`), what we decided it may do (`allowed`), its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa and Packet on HF WIDE1-1; empty: the default path, WIDE2-2), the band Add radio names after it (`band`: `vhf_uhf`, `hf`, or empty for none), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */
+/** The types of radio, by kind in the order the page lists them, the Dummy last (neoaprs/radiotypes): the `key` a radio's `type` is, how it is reached (`transport`), whether it is a Dummy, which reaches no radio and makes its traffic up (`dummy`: Add radio lists these apart, for trying the program out), its catalogue id (`text`: the key's '-' as '_'), what its box offers (`can`), what we decided it may do (`allowed`), its limits (`slow`: a frame holds the shared channel for seconds, HF and LoRa, so what the pairs pass onto it is limited), the path of our frames on a radio of it whose own path is empty (`recommended_path`: LoRa and Packet on HF WIDE1-1; empty: the default path, WIDE2-2), the band of the heading Add radio lists it under (`band`: `vhf_uhf`, `hf`, or empty: a Packet type under both when it has the field `on_hf`, else under VHF/UHF), and its own settings (`fields`, each `radio/<id>/<key>` of `config.radio_values`: its kind, its range or choices, its default as text, the fields sent together, its catalogue id). */
 export const RADIO_TYPES = [
   {
     "key": "direwolf",
@@ -424,6 +423,24 @@ export const RADIO_TYPES = [
         "default": "",
         "together": "",
         "text": "radio.field.rig_mode",
+      },
+      {
+        "key": "timetable",
+        "kind": "text",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.timetable",
+      },
+      {
+        "key": "timetable_on",
+        "kind": "bool",
+        "range": null,
+        "choices": [],
+        "default": "true",
+        "together": "",
+        "text": "radio.field.timetable_on",
       },
       {
         "key": "beacon",
@@ -1465,6 +1482,24 @@ export const RADIO_TYPES = [
         "text": "radio.field.rig_mode",
       },
       {
+        "key": "timetable",
+        "kind": "text",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.timetable",
+      },
+      {
+        "key": "timetable_on",
+        "kind": "bool",
+        "range": null,
+        "choices": [],
+        "default": "true",
+        "together": "",
+        "text": "radio.field.timetable_on",
+      },
+      {
         "key": "beacon",
         "kind": "bool",
         "range": null,
@@ -1641,6 +1676,24 @@ export const RADIO_TYPES = [
         "text": "radio.field.rig_mode",
       },
       {
+        "key": "timetable",
+        "kind": "text",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.timetable",
+      },
+      {
+        "key": "timetable_on",
+        "kind": "bool",
+        "range": null,
+        "choices": [],
+        "default": "true",
+        "together": "",
+        "text": "radio.field.timetable_on",
+      },
+      {
         "key": "beacon",
         "kind": "bool",
         "range": null,
@@ -1761,6 +1814,24 @@ export const RADIO_TYPES = [
         "default": "",
         "together": "",
         "text": "radio.field.rig_mode",
+      },
+      {
+        "key": "timetable",
+        "kind": "text",
+        "range": null,
+        "choices": [],
+        "default": "",
+        "together": "",
+        "text": "radio.field.timetable",
+      },
+      {
+        "key": "timetable_on",
+        "kind": "bool",
+        "range": null,
+        "choices": [],
+        "default": "true",
+        "together": "",
+        "text": "radio.field.timetable_on",
       },
       {
         "key": "beacon",
@@ -2518,7 +2589,7 @@ export const LIMITS = {
   skedPast: { keepDays: 30, maxTests: 20, maxRows: 100 },
   replay: { days: [2, 3, 7], glideMaxMin: 15 },
   scope: { loHz: 300, hiHz: 2700, signalLoHz: 1200, signalHiHz: 1800, rowBins: 307, rowFirstBin: 39, rowSpectra: 2, rowOffsetDb: -110.0, rowStepDb: 0.5, modemBins: 512, modemRate: 8000, levelMinDbfs: -90, levelMaxDbfs: 0, levelGoodDbfs: [-55, -25], peakClipDbfs: 0.0, historySec: 600 },
-  radio: { nameMax: 8, frequenciesMax: 5, dialMinMhz: 0.1 },
+  radio: { nameMax: 8, frequenciesMax: 5, dialMinMhz: 0.1, timetableMax: 24 },
   mercury: { version: "1.9.27", mode: "DATAC3", maxFrame: 123, frameSec: 3.8 },
   soundCard: { version: "1.8.1", levelMax: 200, levelLow: 5, levelHigh: 110, levelGood: [30, 70], txGainMinDb: -20, txGainMaxDb: 0 },
   layers: { aircraftReceiverAgeSec: 60, aircraftServiceAgeSec: 90, shipsAgeSec: 1800, aisPort: 10110 },

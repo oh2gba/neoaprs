@@ -16,7 +16,7 @@ from tornado.httpclient import HTTPClientError
 
 from neoaprs import VERSION
 from neoaprs.clock import iso
-from neoaprs.config import DEFAULTS, STATION_KEYS
+from neoaprs.config import DEFAULTS, RAN_VERSION, STATION_KEYS, UPDATED_FROM
 from neoaprs.web.views import CONFIG_KEYS
 from neoaprs.source import Source
 from tests.support.air import ack_info, message_info, on_air, reject_info, said
@@ -425,13 +425,15 @@ async def test_list_ports_ends_with_the_paired_bluetooth_devices(
 
 
 async def as_the_operator_left_it(e: Env) -> bool:
-    """The database holds the operator's settings as an Env writes them (OPERATOR) and nothing else,
-    and they are in force: the station's rows in the settings, today's flat keys of the FM radio as
+    """The database holds the operator's settings as an Env writes them (OPERATOR) and nothing else but the version
+    noted at the start, and they are in force: the station's rows in the settings, today's flat keys of the FM radio as
     radio 1's own (the start wrote the radio of a database that had none), and the settings in force
     those of ON_AIR, key by key, with the radios as they are stored."""
     radios = await e.ctl.store.radios()
     return (
-        await e.ctl.store.settings() == {key: text for key, text in OPERATOR.items() if key in STATION_KEYS}
+        await e.ctl.store.settings()
+        == {key: text for key, text in OPERATOR.items() if key in STATION_KEYS}
+        | {RAN_VERSION: VERSION, UPDATED_FROM: ""}
         and [(s.id, s.kind, s.type, s.enabled, dict(s.settings)) for s in radios]
         == [(1, "fm", "kenwood-tnc2", True, {"path": "WIDE1-1,WIDE2-1"})]
         and e.ctl.config.to_data() == ON_AIR.to_data()

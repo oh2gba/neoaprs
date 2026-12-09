@@ -153,7 +153,6 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
   "error.setting.not_serial_port": "“{value}” non è una porta seriale",
   "error.setting.not_hostport": "“{value}” non è host:porta",
   "error.setting.not_receiver": "“{value}” non è l’indirizzo di un ricevitore",
-  "error.setting.not_key": "Questa non è una chiave che il servizio dà",
   "error.setting.not_server": "“{value}” non è host:porta",
   "error.setting.not_passcode": "il codice del tuo nominativo è un numero da 0 a {max}",
   "error.setting.passcode_read_only":
@@ -167,6 +166,7 @@ export const errors: Readonly<Record<keyof typeof en, Message>> = {
     "non è stato possibile salvare le impostazioni (il database non le ha accettate); non è cambiato nulla",
   "error.setting.not_symbol_code": "“{value}” non è un carattere ASCII stampabile",
   "error.setting.not_symbol_table": "“{value}” non è / né \\ né un carattere di sovrapposizione A-Z, 0-9",
+  "error.setting.not_timetable": "“{value}” non è un orario",
   "error.setting.not_web_address": "“{value}” non è un indirizzo http o https",
   "error.setting.not_whole": "“{value}” non è un numero intero",
   "error.setting.off_or_range": "{value} non è 0 (disattivato) né compreso tra {min} e {max}",

@@ -72,7 +72,7 @@ def checkout_with_languages(tmp_path: Path, labels: dict[str, str] | None = None
         ),
     }
     for code in LANGS:
-        files[f"server/neo/lang/{code}.md"] = f"GUIDANCE OF {code}\n"
+        files[f"server/neo/lang/{code}.txt"] = f"GUIDANCE OF {code}\n"
         if code == "en":
             continue
         said = "".join(
@@ -130,7 +130,7 @@ def test_a_language_without_its_guidance_or_over_the_cap_is_refused_and_nothing_
     assert not out.exists() and not (tmp_path / "lang").exists()
 
     small = checkout_with_languages(tmp_path / "small")
-    subprocess.run(["git", "-C", str(small), "rm", "-q", "--cached", "--", "server/neo/lang/ja.md"], check=True)
+    subprocess.run(["git", "-C", str(small), "rm", "-q", "--cached", "--", "server/neo/lang/ja.txt"], check=True)
     done = run_pack(small, out)
     assert done.returncode == 1 and "no guidance for the language ja" in done.stderr and not out.exists()
 
@@ -150,7 +150,7 @@ def test_the_language_files_of_this_checkout_stay_under_the_cap_and_name_what_th
     english = {**tray["en"], **pack.catalogue("en")}
     assert pack.languages() == list(LANGS)
     for code in LANGS[1:]:
-        guidance = (ROOT / "server" / "neo" / "lang" / f"{code}.md").read_text(encoding="utf-8")
+        guidance = (ROOT / "server" / "neo" / "lang" / f"{code}.txt").read_text(encoding="utf-8")
         assert len(guidance.splitlines()) <= 60, code
         table = pack.label_table(english, {**tray[code], **pack.catalogue(code)})
         size = len((guidance + pack.TABLE_HEAD + table).encode("utf-8"))

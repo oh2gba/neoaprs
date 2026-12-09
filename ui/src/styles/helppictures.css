@@ -104,3 +104,166 @@
 .explainpic .hp-ok {
   stroke-width: 2.5;
 }
+/* Neo's scene (lib/scenes.ts): what goes with a line as orange chips, which travel together in one loop of 14 s, one
+   eased move from box to box with a stop at each; the owner's card lights while the package passes the server. With
+   less motion asked for, every chip stands still where it first appears and the card stays dark. */
+.explainpic .hp-chip {
+  fill: var(--accent);
+  stroke: none;
+}
+.explainpic text.hp-on-accent {
+  fill: var(--accent-text);
+}
+.explainpic .hp-glow {
+  fill: var(--accent);
+  fill-opacity: 0.12;
+  stroke: var(--accent);
+  opacity: 0;
+}
+.explainpic .hp-motion {
+  animation-duration: 14s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-fill-mode: both;
+}
+.explainpic .hp-motion-asked {
+  animation-name: neo-asked;
+}
+.explainpic .hp-motion-added {
+  animation-name: neo-added;
+}
+.explainpic .hp-motion-answer {
+  animation-name: neo-answer;
+}
+.explainpic .hp-motion-reads {
+  animation-name: neo-reads;
+}
+/* your line and the log summary: at your NeoAPRS, to the server, on to the AI, where they become the answer */
+@keyframes neo-asked {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  4% {
+    opacity: 1;
+  }
+  8% {
+    transform: translateX(0);
+  }
+  22% {
+    transform: translateX(110px);
+  }
+  34% {
+    transform: translateX(110px);
+  }
+  48% {
+    transform: translateX(208px);
+  }
+  50% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(208px);
+  }
+}
+/* the manual and the source: put in at the server, on to the AI with the rest */
+@keyframes neo-added {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  24% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  34% {
+    transform: translateX(0);
+  }
+  48% {
+    transform: translateX(98px);
+  }
+  50% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(98px);
+  }
+}
+/* the answer: made at the AI, back through the server into your chat */
+@keyframes neo-answer {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  53% {
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  70% {
+    transform: translateX(-98px);
+  }
+  78% {
+    transform: translateX(-98px);
+  }
+  90% {
+    transform: translateX(-208px);
+  }
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-208px);
+  }
+}
+/* the owner's card while the package is at the server, on its way out and on its way back */
+@keyframes neo-reads {
+  0% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+  }
+  36% {
+    opacity: 0;
+  }
+  68% {
+    opacity: 0;
+  }
+  71% {
+    opacity: 1;
+  }
+  77% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explainpic .hp-motion {
+    animation: none;
+  }
+}

@@ -145,6 +145,7 @@ class Api:
                 "type": "hello",
                 "protocol": PROTOCOL,
                 "version": VERSION,
+                "updated_from": self.ctl.updatecheck.updated_from,
                 "page": self.page,
                 "install": asdict(self.ctl.install),
                 "local": local,

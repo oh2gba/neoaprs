@@ -16,7 +16,8 @@ export const digipeater: Record<keyof typeof source, Message> = {
   "digipeater.explain.digipeater.title": "De digipeater",
   "digipeater.explain.digipeater.line1":
     "Een digipeater hoort een pakket en zendt het opnieuw uit, zodat het stations verder weg bereikt.",
-  "digipeater.explain.digipeater.line2": "Fill-in helpt stations dichtbij, Wide geeft ook de latere hops door.",
+  "digipeater.explain.digipeater.line2":
+    "Hij zendt een pakket één keer door, en alleen als het pad om een digipeater vraagt.",
   "digipeater.explain.digipeater.picture":
     "Q1ABC zendt met WIDE1-1; je station {call} hoort het en zendt het door naar Q1CLB verderop.",
   "digipeater.log.title": "Herhaald en doorgegeven",

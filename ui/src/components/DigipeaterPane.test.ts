@@ -129,7 +129,7 @@ describe("the Digipeater group", () => {
     expect(shown.picture).toContain("WIDE1-1");
     expect(shown.lines).toEqual([
       "A digipeater hears a packet and sends it on, so it reaches stations further away.",
-      "Fill-in helps stations nearby; Wide also passes on the later hops.",
+      "It sends a packet on once, and only when the packet's path asks for a digipeater.",
     ]);
   });
 

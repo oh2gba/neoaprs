@@ -14,6 +14,7 @@ import type { RadioId } from "@/lib/radios";
 defineProps<{ pill: HeaderPill; form: number }>();
 const emit = defineEmits<{
   choose: [radio: RadioId, hz: number];
+  timetable: [radio: RadioId];
   settings: [radio: RadioId | null];
   send: [radio: RadioId, what: SendWhat];
 }>();
@@ -72,6 +73,7 @@ function press(event: PointerEvent): void {
       :label="pill.freq?.label ?? t(pill.label ?? pill.text, pill.textValues)"
       @close="open = false"
       @choose="(radio, hz) => emit('choose', radio, hz)"
+      @timetable="(radio) => emit('timetable', radio)"
       @settings="(radio) => emit('settings', radio)"
       @send="(radio, what) => emit('send', radio, what)"
     />

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import ax25, kiss, wiring
+from neoaprs import VERSION, ax25, kiss, wiring
 from neoaprs.claims import Claims
-from neoaprs.config import DEFAULTS
+from neoaprs.config import DEFAULTS, RAN_VERSION, UPDATED_FROM
 from neoaprs.dummyline import DUMMY_PATH
 from neoaprs.mercury import Keying
 from neoaprs.message import MessageRecord
@@ -385,7 +385,8 @@ async def test_a_port_given_for_this_run_is_used_alone_and_never_stored(tmp_path
     await e.start()
     assert e.tnc.path == e.link and e.tnc.port == e.link and not e.tnc.fallback_probe
     await idle_for(0.1)
-    assert await e.ctl.store.settings() == {} and e.ctl.config.serial_last_port == ""
+    stored = {RAN_VERSION: VERSION, UPDATED_FROM: ""}  # the version noted at the start, no port
+    assert await e.ctl.store.settings() == stored and e.ctl.config.serial_last_port == ""
     await e.stop()
 
 

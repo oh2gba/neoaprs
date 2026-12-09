@@ -72,6 +72,7 @@ def test_a_page_that_looks_is_sent_the_table_at_once_and_every_table_after_it() 
                     "destination_place": "",
                 }
             ],
+            "credits": [],
             "trails": [],
         }
     ]
@@ -119,8 +120,14 @@ def test_the_message_of_an_empty_table_has_its_source_and_no_things() -> None:
         "source": "none",
         "away": False,
         "things": [],
+        "credits": [],
         "trails": [],
     }
+
+
+def test_the_message_of_open_waters_names_whose_credit_its_ships_owe() -> None:
+    table = LayerTable("ships", "openwaters", False, (), credits=("aishub", "digitraffic"))
+    assert table_message(table, AT)["credits"] == ["aishub", "digitraffic"]
 
 
 # ---- on the wire
@@ -141,14 +148,12 @@ async def test_the_topic_map_says_both_layers_and_a_look_at_a_layer_without_a_so
             "source": "none",
             "offered": ["none", "adsbfi", "adsblol", "radarcape", "receiver"],
             "receiver": None,
-            "problem": "",
         },
         {
             "layer": "ships",
             "source": "none",
-            "offered": ["none", "fintraffic", "aisstream", "receiver"],
+            "offered": ["none", "fintraffic", "openwaters", "receiver"],
             "receiver": None,
-            "problem": "",
         },
     ], "the station of the tests is at Helsinki: Fintraffic is offered"
     await tab.send({"cmd": "layer_look", "layer": "aircraft", "on": True})

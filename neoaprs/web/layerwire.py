@@ -7,7 +7,8 @@ from pydantic import Field
 from .wirebase import Iso, _Command, _Message, _Model
 
 LayerName = Literal["aircraft", "ships"]
-SourceName = Literal["none", "adsbfi", "adsblol", "fintraffic", "aisstream", "radarcape", "receiver"]
+SourceName = Literal["none", "adsbfi", "adsblol", "fintraffic", "openwaters", "radarcape", "receiver"]
+UpstreamName = Literal["aishub", "aisstream", "barentswatch", "digitraffic", "kystverket"]
 
 
 class LayerReceiver(_Model):
@@ -32,13 +33,10 @@ class MapLayer(_Model):
         description="the source in force: the one chosen in Settings while it is offered, else `none` (nothing is asked, and the Layers box has no row)"
     )
     offered: list[SourceName] = Field(
-        description="the sources the Settings list holds, `none` first: `fintraffic` only where the map's circle reaches its waters; `aisstream` (with the operator's own key, `map/ships_key`) everywhere"
+        description="the sources the Settings list holds, `none` first: `fintraffic` only where the map's circle reaches its waters; `openwaters` everywhere"
     )
     receiver: LayerReceiver | None = Field(
         description="the own receiver's state while `source` is an own receiver (`radarcape` or `receiver`); else null"
-    )
-    problem: Literal["", "key_refused"] = Field(
-        description="why the service in force gives nothing, where the operator can mend it: `key_refused` AISStream did not take the key of `map/ships_key` (asked again after a longer wait, and at once when the key is saved; cleared by a connection that is taken); empty otherwise"
     )
 
 
@@ -119,6 +117,9 @@ class LayerThingsMsg(_Message):
         description="true when the last question failed or was not in the expected form, the connection is down, or there is no position to ask for; `things` keeps the last things then"
     )
     things: list[LayerThing]
+    credits: list[UpstreamName] = Field(
+        description="with `openwaters`, the sources it had the ships of `things` from whose credit is owed besides its own, each once; else empty"
+    )
     trails: list[LayerTrail] = Field(
         description="only in the first table a page gets on `layer_look`, else empty: the way each thing of `things` went in the last 30 minutes while the source was asked (it is asked on for 2 minutes after the last page stopped looking), oldest first: the last minute whole, older points at most one a minute and only where the way bends by more than 50 m"
     )

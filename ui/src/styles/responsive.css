@@ -465,10 +465,7 @@ button,
   padding-bottom: calc(14px + env(safe-area-inset-bottom));
 }
 .size-phone .updatedialog-beside {
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: auto;
+  padding: 0;
 }
 .size-phone .updatedialog-beside > .updatedialog {
   width: 100%;

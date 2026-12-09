@@ -272,7 +272,6 @@ export const de: Catalogue = {
   "error.setting.not_serial_port": "„{value}“ ist keine serielle Schnittstelle",
   "error.setting.not_hostport": "„{value}“ ist nicht Host:Port",
   "error.setting.not_receiver": "„{value}“ ist nicht die Adresse eines Empfängers",
-  "error.setting.not_key": "Das ist kein Schlüssel, wie ihn der Dienst ausgibt",
   "error.setting.not_server": "„{value}“ ist nicht Host:Port",
   "error.setting.not_passcode": "der Passcode deines Rufzeichens ist eine Zahl von 0 bis {max}",
   "error.setting.passcode_read_only":
@@ -286,6 +285,7 @@ export const de: Catalogue = {
     "die Einstellungen konnten nicht gespeichert werden (die Datenbank nahm sie nicht an); nichts wurde geändert",
   "error.setting.not_symbol_code": "„{value}“ ist nicht ein druckbares ASCII-Zeichen",
   "error.setting.not_symbol_table": "„{value}“ ist weder / noch \\ noch ein Overlay-Zeichen A-Z, 0-9",
+  "error.setting.not_timetable": "„{value}“ ist kein Zeitplan",
   "error.setting.not_web_address": "„{value}“ ist keine http- oder https-Adresse",
   "error.setting.not_whole": "„{value}“ ist keine ganze Zahl",
   "error.setting.off_or_range": "{value} ist weder 0 (aus) noch zwischen {min} und {max}",
@@ -409,9 +409,22 @@ export const de: Catalogue = {
   "messages.back": "Zurück",
   "messages.neo_title": "Neo",
   "messages.neo_what": "Fragen und Feedback, der Entwickler liest mit",
-  "messages.neo_about_label": "Über Neo",
-  "messages.neo_about1": "Neos Antworten schreibt ein KI-Assistent; der Entwickler liest mit.",
-  "messages.neo_about2": "Mit jeder Zeile gehen deine Logs, Einstellungen und deine Position mit.",
+  "messages.explain.neo.title": "Wer hier antwortet",
+  "messages.explain.neo.line1":
+    "Deine Zeile geht mit einem Auszug deiner Logs und Einstellungen an neo.oh2gba.eu. Dort kommen Handbuch und Quellcode dazu, und eine KI antwortet.",
+  "messages.explain.neo.line2":
+    "OH2GBA liest jede Zeile. Antwortet er selbst, steht sein Rufzeichen an der Zeile und Neo schweigt.",
+  "messages.explain.neo.picture":
+    "Deine Zeile und ein Log-Auszug gehen an neo.oh2gba.eu, dort kommen Handbuch und Quellcode dazu; die Antwort einer KI kommt in deinen Chat zurück.",
+  "messages.explain.neo.neoaprs": "Dein NeoAPRS",
+  "messages.explain.neo.ai": "KI",
+  "messages.explain.neo.your_line": "Deine Zeile",
+  "messages.explain.neo.logs": "Log-Auszug",
+  "messages.explain.neo.manual": "Handbuch",
+  "messages.explain.neo.source": "Quellcode",
+  "messages.explain.neo.answer": "Die Antwort",
+  "messages.explain.neo.reader1": "OH2GBA liest mit",
+  "messages.explain.neo.reader2": "und antwortet mit Rufzeichen",
   "messages.neo_first": "Lass hier deine Fragen und dein Feedback da. Zum Beispiel:",
   "messages.neo_example.radio": "Wie füge ich ein zweites Funkgerät hinzu?",
   "messages.neo_example.hears": "Mein Packet-Funkgerät hört nichts. Was soll ich prüfen?",
@@ -1379,7 +1392,7 @@ export const de: Catalogue = {
   "digipeater.explain.digipeater.line1":
     "Ein Digipeater hört ein Paket und sendet es weiter, so erreicht es weiter entfernte Stationen.",
   "digipeater.explain.digipeater.line2":
-    "Lückenfüller hilft Stationen in der Nähe, Weitbereich gibt auch die späteren Hops weiter.",
+    "Er sendet ein Paket nur einmal weiter, und nur wenn sein Pfad nach einem Digipeater fragt.",
   "digipeater.explain.digipeater.picture":
     "Q1ABC sendet mit WIDE1-1; deine Station {call} hört es und sendet es weiter an das entferntere Q1CLB.",
   "digipeater.log.title": "Weitergeleitet und übergeben",
@@ -1654,7 +1667,8 @@ export const de: Catalogue = {
   "radio.add": "Funkgerät hinzufügen",
   "radio.add_button": "Hinzufügen",
   "radio.add.without_radio": "Ohne Funkgerät",
-  "radio.add.group.fm": "Packet (klassisches APRS)",
+  "radio.add.group.fm_vhf_uhf": "Packet, VHF/UHF",
+  "radio.add.group.fm_hf": "Packet, KW",
   "radio.add.group.hf": "Mercury (DATAC3)",
   "radio.add.group.lora": "LoRa",
   "radio.kind_type.fm": "Packet, {type}",
@@ -1681,6 +1695,7 @@ export const de: Catalogue = {
   "radio.rig_silent": "still",
   "radio.retuning": "Frequenz wird gewechselt…",
   "dial.other": "Andere",
+  "dial.timetable": "Zeitplan",
   "dial.radio_settings": "Rig-Einstellungen",
   "dial.unit": "MHz",
   "radio.heard_on": "Über Funkgerät {name} gehört",
@@ -1774,8 +1789,7 @@ export const de: Catalogue = {
   "settings.symbol.overlay": "Buchstabe oder Ziffer darauf",
 
   "settings.comment.label": "Kommentar",
-  "settings.comment.tip1":
-    "Ein kurzer Text, der mit jeder Bake gesendet und auf der Karte neben deinem Namen gezeigt wird. Bis zu {max} Zeichen.",
+  "settings.comment.tip1": "Geht mit deiner Bake mit und steht auf der Karte neben deinem Rufzeichen.",
 
   "settings.station_status.name": "Statustext",
   "settings.station_status.label": "Text",
@@ -1824,10 +1838,6 @@ export const de: Catalogue = {
   "settings.tcp_host.tip1": "Der Computer, auf dem dein Direwolf oder soundmodem läuft: 127.0.0.1 ist dieser Computer.",
   "settings.tcp_port.label": "Port",
   "settings.tcp_port.tip1": "Direwolf lauscht auf 8001 und soundmodem auf 8100, wenn du es nicht geändert hast.",
-  "settings.on_hf.label": "Auf KW",
-  "settings.on_hf.tip_label": "Über „Auf KW“",
-  "settings.on_hf.tip1":
-    "Ankreuzen für einen TNC an einem KW-Funkgerät: NeoAPRS sendet darauf dann seltener, wie bei Mercury.",
   "settings.board_host.tip1": "Die Adresse des Boards in deinem Netzwerk, wie seine eigene Webseite sie zeigt.",
   "settings.board_port.tip1": "Der KISS-Port des Boards: 8001, wenn du ihn dort nicht geändert hast.",
   "settings.board_host.label": "Adresse",
@@ -1877,6 +1887,11 @@ export const de: Catalogue = {
   "settings.hf_frequencies.what":
     "Frequenzen, die das Projekt für APRS über Mercury vorschlägt. Stell das Funkgerät auf eine davon ein, oberes Seitenband (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Zeitplan",
+  "settings.timetable.time": "Zeit",
+  "settings.timetable.add": "Zeit hinzufügen",
+  "settings.timetable.remove": "{time} entfernen",
+  "settings.timetable.day": "Die Frequenzen über den Tag",
   "settings.psk_report.tip_label": "Über PSK Reporter",
   "settings.psk_report.tip1":
     "Was dieses Funkgerät hört, geht an pskreporter.info und steht dort auf der Karte unter NEOAPRS, gehört von deiner Station.",
@@ -2105,11 +2120,18 @@ export const de: Catalogue = {
   "settings.path.direct": "Nur direkt (keine Digipeater)",
   "settings.path.custom": "Eigener…",
   "settings.path.custom_label": "Digipeater",
+  "settings.explain.timetable.title": "Der Zeitplan",
+  "settings.explain.timetable.line1":
+    "Zu jeder Zeit wechselt das Funkgerät auf ihre Frequenz und bleibt dort bis zur nächsten Zeit.",
+  "settings.explain.timetable.line2":
+    "Er wartet, während das Funkgerät sendet. Eine im Menü des Funkgeräts gewählte Frequenz hält ihn an, bis Zeitplan wieder angehakt ist.",
+  "settings.explain.timetable.picture":
+    "Ein Tagesbalken: nachts 3.585 MHz, von 06:00 bis 18:00 7.041 MHz; jetzt folgt ihm das Funkgerät auf 7.041 MHz.",
   "settings.explain.path.title": "Der Pfad",
   "settings.explain.path.line1": "Der Pfad sagt, wie oft Digipeater dein Paket weitergeben dürfen.",
   "settings.explain.path.line2": "Jeder Hop reicht weiter, und Nur direkt nutzt keinen Digipeater.",
   "settings.explain.path.picture":
-    "Deine Station {call} sendet mit dem Pfad WIDE2-2: ein Digipeater gibt es weiter, dann ein zweiter, und es erreicht Q1ABC.",
+    "Deine Station {call} sendet mit dem Pfad WIDE1-1: ein Digipeater gibt es weiter, und es erreicht Q1ABC.",
 
   "settings.confirm.label": "Bestätigen",
   "settings.confirm.yes": "Ja",
@@ -2261,11 +2283,6 @@ export const de: Catalogue = {
   "layers.receiver.ships_tip_label": "Über die Adresse des Empfängers",
   "layers.receiver.ships_tip1": "Der Name des Computers, der die Schiffsmeldungen deines Empfängers sendet.",
   "layers.receiver.ships_tip2": "Leer lassen, wenn der Empfänger auf diesem Computer läuft.",
-  "layers.aisstream.key": "Schlüssel",
-  "layers.aisstream.get_key": "Schlüssel holen",
-  "layers.aisstream.key_tip_label": "Über den Schlüssel",
-  "layers.aisstream.key_tip": "Der Schlüssel ist dein eigener, AISStream gibt ihn kostenlos.",
-  "layers.aisstream.refused": "AISStream hat diesen Schlüssel nicht angenommen.",
   "layers.receiver.state.looking": "suche",
   "layers.receiver.state.receiving": "empfange",
   "layers.receiver.state.no_answer": "keine Antwort",
@@ -2315,8 +2332,7 @@ export const de: Catalogue = {
   "settings.position.fixed": "Fest",
   "settings.position.gpsd": "Ein GPS über gpsd",
   "settings.position.serial": "Ein GPS an einem seriellen Port",
-  "settings.position.tip1":
-    "Fest: Die Station bleibt am Ort unten. Ein GPS: Position, Kurs und Geschwindigkeit kommen vom Empfänger.",
+  "settings.position.tip1": "Fest: der Ort unten. Ein GPS: wo du gerade bist.",
   "settings.gps_host.label": "gpsd-Adresse",
   "settings.gps_host.tip1": "Wo gpsd lauscht, als Host:Port; unverändert lassen, wenn gpsd auf diesem Computer läuft.",
   "settings.gps_device.label": "GPS-Port",

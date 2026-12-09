@@ -379,10 +379,10 @@ def test_the_manual_and_the_readme_say_of_the_sound_card_type_what_the_program_o
     from neoaprs.direwolf import TX_GAIN_MAX_DB, TX_GAIN_MIN_DB
     from neoaprs.radiotypes import type_of, unavailable_types
 
-    # as Add radio's list says them: a capital first, the band after
+    # as Add radio's list says them under the headings of their bands: a capital first
     names = [catalogue_text("radio", f"radio.type.{key}").capitalize() for key in ("direwolf", "direwolf_300")]
     sound = section(operator_docs()["radio.md"], "### Sound card")
-    assert all(f"*{name} (" in sound for name in names) and f"from {TX_GAIN_MIN_DB} to {TX_GAIN_MAX_DB} dB" in sound, (
+    assert all(f"*{name}*" in sound for name in names) and f"from {TX_GAIN_MIN_DB} to {TX_GAIN_MAX_DB} dB" in sound, (
         "the types by the page's names, and the transmit level's range"
     )
     assert type_of("direwolf").systems == {"linux", "win32"} and unavailable_types("darwin") == (

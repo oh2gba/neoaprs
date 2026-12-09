@@ -146,14 +146,21 @@ describe("NeoBox", () => {
     expect(narrow.get(".convo-title").attributes("id")).toBe("neo-name");
   });
 
-  it("says in its (i) who writes the answers and what goes with a line", async () => {
+  it("says in its (i), with the travelling picture, who answers and what goes with a line", async () => {
     const wrapper = box();
-    const tip = wrapper.find(".convo-head .infotip button");
+    expect(wrapper.findAll(".convo-head .infotip")).toHaveLength(1);
+    const tip = wrapper.find(".convo-head .explaininfo button");
     expect(tip.attributes("aria-label")).toBe("About Neo");
     expect(tip.attributes("title")).toBeUndefined();
     await tip.trigger("click");
-    expect(document.body.textContent).toContain("written by an AI assistant");
-    expect(document.body.textContent).toContain("Your logs, settings and position go with each line.");
+    const shown = document.querySelector("[role='dialog']") as HTMLElement;
+    expect(shown.querySelector("h2, h3")?.textContent).toBe("Who answers here");
+    expect(shown.querySelector("svg.explainpic")?.getAttribute("data-scene")).toBe("messages.neo");
+    expect([...shown.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
+      "Your line goes to neo.oh2gba.eu with a summary of your logs and settings. There the manual and the source are added, and an AI answers.",
+      "OH2GBA reads every line. When he answers himself, his call is on the line and Neo keeps quiet.",
+    ]);
+    wrapper.unmount();
   });
 
   it("shows nothing of a server that cannot be reached: the line stays Sent", async () => {

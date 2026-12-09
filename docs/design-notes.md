@@ -868,7 +868,7 @@ The numbers of the kinds (radiotypes/common.py makes the `Limits` and `Allowed` 
   (the KISS frame limit is 256; 250 leaves room for three escapes). On the air a packet is the
   text after a 3-byte header in a 255-byte buffer, so 252 bytes of text.
 
-- Classic APRS on HF (the type `direwolf-300`, and a KISS type ticked On HF, which `radiotypes.in_force`
+- Classic APRS on HF (the type `direwolf-300`, and a KISS type with `on_hf`, which `radiotypes.in_force`
   gives these limits): AX.25 at 300 baud, about 2.5 s for a frame of 80 bytes on a channel every station
   within the skip shares, so Mercury's floor of 30 minutes, its random pause of 300 s and its retry pause,
   and the pairs' slow-channel limits (`crossrule.slow_channel`); no frame limit but AX.25's. Paths stay,
@@ -1340,37 +1340,34 @@ with the shared key and kept with the plaintext (`open`, ciphertext as `wire`), 
 it does not open (`shut`). Both are acked. An overheard sealed message is `shut` and an overheard
 key announcement `key`.
 
-## neoaprs/services/layeraisstream.py
+## neoaprs/services/layeropenwaters.py
 
-AISStream (`wss://stream.aisstream.io/v0/stream`) takes one JSON subscription within 3 seconds of
-the upgrade: the key, the bounding boxes (latitude first) and the message types; another one
-replaces it, at most one a second or the server closes the connection. Browsers may not connect,
-so the daemon does, and only while a page looks at Ships. The box is the one round the map's
-circle, rounded outward to a tenth of a degree so that a GPS that moves a little sends nothing
-new; a circle over the antimeridian is two boxes. Positions (`PositionReport` and the two class B
-reports) and static data (`ShipStaticData`, `StaticDataReport`) go through `ShipTable`, the
-Radius cut and the 300 nearest, as Fintraffic's do; the static data comes every few minutes, so a
-ship has its name only after a while. The handshake has taken over 20 seconds, so its time limit
-is 45. Measured on 27 Nov 2026: the server answers a key it does not know by closing the
-connection without a word (no error message, no close reason), and a valid one with
-`SubscriptionConfirmation`; so two connections in a row closed before a confirmation make the key
-refused (one may be a hiccup of the server), and a refused key is not tried again until it
-changes. A connection with nothing for 90 seconds, not even the answer to the pings sent every
-30, is closed and made again. permessage-deflate is offered and read (the client never compresses
-what it sends); the service announces limits for uncompressed connections. Three connections per
-account and per address are allowed: one installation holds one.
-
-The key is a setting whose name holds `key`, so it is a secret everywhere secrets are kept from
-view (the log, the support file, `neoaprs db`); the page is sent `MASK` in its place
-(`MASKED_KEYS` of `neoaprs/configlayers.py`), and a `set_config` that sends the mask back leaves
-the key as it is. `tests/test_no_real_key.py` holds the tracked files to not containing the
-project station's own key, by its SHA-256 alone.
+Open Waters AIS (`wss://ais.openwaters.io/v1/stream`) is the ships service everywhere because it
+needs no account and no key, so the operator ticks Ships and they come. Browsers
+may not connect, so the daemon does, and only while a page looks at Ships: one stream per
+installation, where an address may hold two. Every request names the program, its version and the
+project's address in its User-Agent, as the service asks. The first frame of a connection is a
+welcome with the limits; the subscription (`{"type": "subscribe", "bbox": [[minLat, minLon, maxLat,
+maxLon]]}`) waits for it, so that the box fits the area it allows (100 square degrees without an
+account): a 300 km circle fits up to the Arctic, and further north the box is made for a smaller
+circle. Another subscription replaces the last, at most one a second. The box is the one round the
+map's circle, rounded outward to a tenth of a degree so that a GPS that moves a little sends nothing
+new; a circle over the antimeridian is two boxes. The events carry go-ais's decoded message: positions
+(`PositionReport` and the two class B reports) and static data (`ShipStaticData`,
+`StaticDataReport`) go through `ShipTable`, the Radius cut and the 300 nearest, as Fintraffic's do.
+Every event says where the service had it (`source`); the credit the service asks for is its own
+plus that of the upstream sources of the ships shown (`credits` of `layer_things`). An `error` frame
+or a close with a reason is a limit: the log has the words, the page only the dash in the count,
+and the next connection waits a minute, doubled up to an hour; a plain loss waits seconds, doubled up
+to five minutes. A connection with nothing for 90 seconds, not even the answer to the pings sent
+every 30, is closed and made again. The excess over 20 messages a second is thinned by the service
+and needs nothing here.
 
 ## neoaprs/services/layers.py
 
 A layer is asked on for `LOOK_GRACE_SEC` (2 minutes) after its last page stopped looking: a page
 stops looking whenever its tab is hidden, and a reload is a stop and a start, so without the grace
-every glance at another tab would be a gap in the trails and a new connection to AISStream. While
+every glance at another tab would be a gap in the trails and a new connection to Open Waters. While
 the source is asked the daemon keeps the way each thing went (`TrailBook` of
 `neoaprs/layerthing.py`: the last 30 minutes, 400 points a thing, the newest 300 things, memory
 only) and sends it in the first table a page gets, so a page that comes back, a reload or a second

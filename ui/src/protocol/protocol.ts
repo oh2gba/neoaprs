@@ -702,6 +702,8 @@ export interface HelloMessage {
   protocol: number;
   /** the version of the daemon, which the page shows (Settings → Update check); the page has no version of its own and does not compare this one */
   version: string;
+  /** the older version this installation ran before this one, noted at each start from 0.43.0 on; empty when there is none or it is not known. What's new shows the notes of every version after it */
+  updated_from?: string;
   /** the build of the page this daemon serves, the name of its main script (`index-<hash>.js` of assets/); the daemon serves the page it took when it started, so this is the build a browser gets from it. A page of another build loads itself again, once for each build, and shows a notice when that does not help; empty when the daemon has no built page */
   page: string;
   /** how this daemon was installed, for the steps of an update */
@@ -862,10 +864,12 @@ export interface LayerThingsMessage {
   at: string;
   layer: "aircraft" | "ships";
   /** the source in force that the things are from */
-  source: "none" | "adsbfi" | "adsblol" | "fintraffic" | "aisstream" | "radarcape" | "receiver";
+  source: "none" | "adsbfi" | "adsblol" | "fintraffic" | "openwaters" | "radarcape" | "receiver";
   /** true when the last question failed or was not in the expected form, the connection is down, or there is no position to ask for; `things` keeps the last things then */
   away: boolean;
   things: LayerThing[];
+  /** with `openwaters`, the sources it had the ships of `things` from whose credit is owed besides its own, each once; else empty */
+  credits: ("aishub" | "aisstream" | "barentswatch" | "digitraffic" | "kystverket")[];
   /** only in the first table a page gets on `layer_look`, else empty: the way each thing of `things` went in the last 30 minutes while the source was asked (it is asked on for 2 minutes after the last page stopped looking), oldest first: the last minute whole, older points at most one a minute and only where the way bends by more than 50 m */
   trails: LayerTrail[];
 }
@@ -928,13 +932,11 @@ export interface MapFileInfo {
 export interface MapLayer {
   layer: "aircraft" | "ships";
   /** the source in force: the one chosen in Settings while it is offered, else `none` (nothing is asked, and the Layers box has no row) */
-  source: "none" | "adsbfi" | "adsblol" | "fintraffic" | "aisstream" | "radarcape" | "receiver";
-  /** the sources the Settings list holds, `none` first: `fintraffic` only where the map's circle reaches its waters; `aisstream` (with the operator's own key, `map/ships_key`) everywhere */
-  offered: ("none" | "adsbfi" | "adsblol" | "fintraffic" | "aisstream" | "radarcape" | "receiver")[];
+  source: "none" | "adsbfi" | "adsblol" | "fintraffic" | "openwaters" | "radarcape" | "receiver";
+  /** the sources the Settings list holds, `none` first: `fintraffic` only where the map's circle reaches its waters; `openwaters` everywhere */
+  offered: ("none" | "adsbfi" | "adsblol" | "fintraffic" | "openwaters" | "radarcape" | "receiver")[];
   /** the own receiver's state while `source` is an own receiver (`radarcape` or `receiver`); else null */
   receiver: LayerReceiver | null;
-  /** why the service in force gives nothing, where the operator can mend it: `key_refused` AISStream did not take the key of `map/ships_key` (asked again after a longer wait, and at once when the key is saved; cleared by a connection that is taken); empty otherwise */
-  problem: "" | "key_refused";
 }
 
 /** Why a map job failed, as a code the page says in its words, with the values of its sentence (the log has the details). */
@@ -1634,6 +1636,8 @@ export interface RadioAddCommand {
   type: string;
   /** the name typed; left out or empty: none */
   name?: string;
+  /** a Packet type that runs on VHF/UHF or on HF (one with the field `on_hf`): true makes it a radio on HF, stored as its `on_hf`; refused with `failed` for any other type */
+  on_hf?: boolean;
 }
 
 /** The answer to `radio_add`, to the page that asked: the id the new radio was given. */
@@ -1696,7 +1700,7 @@ export interface RadioCan {
   dial: boolean;
 }
 
-/** Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by id). Stored, then in force; the radio is restarted when its type or its Enable changed what runs. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabled` (the last radio that is on is not switched off), `radio.name_form`, `radio.name_taken`, `radio.name_label`, `radio.type_kind`, `radio.unknown_type`, `setting.not_stored`. */
+/** Changes what is given of the radio and nothing else: its `name` (empty: none), its `type` (one of its own kind), its Enable (`enabled`), whether it runs on HF (`on_hf`) or its place in the list (`position`, from 1; the others keep theirs, a tie goes by id). Stored, then in force; the radio is restarted when its type or its Enable changed what runs. Answered by the row, or an `error`: `radio.unknown`, `radio.last_enabled` (the last radio that is on is not switched off), `radio.name_form`, `radio.name_taken`, `radio.name_label`, `radio.type_kind`, `radio.unknown_type`, `setting.not_stored`. */
 export interface RadioChangeCommand {
   cmd: "radio_change";
   /** the new type; left out: unchanged */
@@ -1709,6 +1713,8 @@ export interface RadioChangeCommand {
   enabled?: boolean | null;
   /** the new place; left out: unchanged */
   position?: number | null;
+  /** whether the radio runs on HF, stored as its `on_hf`, for a type (the new one if given) that has the field; refused with `failed` for any other type when true; left out: unchanged */
+  on_hf?: boolean | null;
 }
 
 /** The operator's own values of the radio where its kind has them (`radio/<id>/beacon`, `radio/<id>/status`, `radio/<id>/ask`, `radio/<id>/local_info`, `radio/<id>/path`, `radio/<id>/digipeat`), as they are in force. */
@@ -1727,7 +1733,7 @@ export interface RadioChoices {
   digipeat: "off" | "fillin" | "wide" | null;
 }
 
-/** Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the radio wins. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits). */
+/** Chooses the frequency of a radio with a dial (`rig.dial` of its row): the radio's control sets it once the radio is idle (no frame on the air, handed to the modem or waiting, no Tune, no keying test), new frames for the radio wait meanwhile (`rig.held`), at most 30 s, after which the choice is dropped. The choice is the operator's last (`radio/<id>/dial`, which restarts nothing); the radio's next reading confirms it, and a dial turned on the radio wins. A choice ends following the radio's timetable (`radio/<id>/timetable_on` becomes `false`), but while a test of ours on the board of Sked runs. With `radio/<id>/rig_mode` set, that mode is set after the frequency each time, the radio's present frequency chosen again too, and a dial the mode moved is set once more; a mode the radio refuses is logged and the frequency stays chosen. Nothing is answered: the radio's row says it (`rig.pending_hz`, then `rig.hz`). Refused with an `error`: `radio.unknown`, `radio.off` (with its `name`), `dial.not_controlled` (no control runs for it, or its frequency is not chosen per session), `dial.busy` (a choice already waits). */
 export interface RadioDialCommand {
   cmd: "radio_dial";
   /** the radio's id, the `id` of its row in the topic `radios` */

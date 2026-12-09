@@ -2,7 +2,7 @@
 // The box of one radio in the Radio group (also in the setup guide), folding by its arrow.
 // It holds, in order: Enable, Name and Remove (when the station has several radios), and while the
 // radio is on its Radio type, its Path (a type that sends), the status line, the rows that open
-// (Spectrum, PSK Reporter, Terminal, each where the type has it) and last Set-up: the type's fields
+// (Spectrum, PSK Reporter, Terminal, Timetable, each where the type has it) and last Set-up: the type's fields
 // (the sound card and the keying first), Find, Tune, the levels and the suggested frequencies of a
 // Mercury radio without a control (with one they are on its mark's menu). Set-up opens by itself
 // while the radio is not connected or a field in it has a complaint, and when the page leads to a
@@ -25,6 +25,7 @@ import SettingsField from "@/components/SettingsField.vue";
 import SettingsPath from "@/components/SettingsPath.vue";
 import SettingsRadioFields from "@/components/SettingsRadioFields.vue";
 import SetupPart from "@/components/SetupPart.vue";
+import TimetableFold from "@/components/TimetableFold.vue";
 import TncTerminal from "@/components/TncTerminal.vue";
 import TwoWords from "@/components/TwoWords.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
@@ -45,7 +46,9 @@ import {
   boxTitle,
   fieldOfKey,
   radioElementId,
-  typeChoices,
+  boxTypeChoices,
+  chosenType,
+  typeValue,
   unnamed,
   type Asked,
 } from "@/lib/settingsradio";
@@ -78,9 +81,19 @@ const radios = useRadios();
 const ids = boxIds();
 
 /** What the operator changed and the daemon has not confirmed yet: the tick, the type, the name. */
-const pending = ref<{ enabled?: boolean; type?: PageRadio["type"]; name?: string }>({});
+interface Pending {
+  enabled?: boolean;
+  type?: PageRadio["type"];
+  /** with the type: a TNC's band */
+  onHf?: boolean;
+  name?: string;
+}
+const pending = ref<Pending>({});
 const enabled = computed(() => pending.value.enabled ?? props.radio.enabled);
 const type = computed(() => pending.value.type ?? props.radio.type);
+/** A TNC's band: on HF while its `on_hf` is true. */
+const onHfOf = (radio: PageRadio): boolean => radio.settings["on_hf"] === "true";
+const onHf = computed(() => pending.value.onHf ?? onHfOf(props.radio));
 const connected = computed(() => props.radio.row.state === "connected");
 const fields = computed(() => boxKeys({ ...props.radio, type: type.value }));
 const can = computed(() => props.radio.row.can);
@@ -90,6 +103,13 @@ const reports = computed(() => typeOf({ type: type.value })?.fields.some((f) => 
 const controlled = computed(
   () => props.radio.row.rig !== null || (props.settings.draft[`radio/${props.radio.id}/rig`] ?? "") !== "",
 );
+/** A radio whose frequency its control sets has a timetable. */
+const timetabled = computed(
+  () =>
+    controlled.value &&
+    can.value.dial &&
+    (typeOf({ type: type.value })?.fields.some((f) => f.key === "timetable") ?? false),
+);
 /** Find my radio is offered for a radio with a serial line. */
 const findable = computed(() => can.value.find);
 
@@ -97,15 +117,16 @@ const findable = computed(() => can.value.find);
 type Part = Asked["part"];
 const asked = askedOn(context);
 const refusal = ref<{ part: Part; text: string } | null>(null);
-function change(part: Part, values: Omit<RadioChangeCommand, "cmd" | "radio">): void {
+function change(part: Part, values: Omit<RadioChangeCommand, "cmd" | "radio">, shown: Pending = {}): void {
   refusal.value = null;
   asked.value = { radio: props.radio.id, part };
-  pending.value = { ...pending.value, [part]: values[part] };
+  pending.value = { ...pending.value, [part]: values[part], ...shown };
   // not sent: the box shows the daemon's value again once the change has been drawn
   if (!send({ cmd: "radio_change", radio: props.radio.id, ...values })) void nextTick(() => settle(part));
 }
 function settle(part: Part): void {
   const { [part]: _gone, ...rest } = pending.value;
+  if (part === "type") delete rest.onHf;
   pending.value = rest;
   if (asked.value?.radio === props.radio.id && asked.value.part === part) asked.value = null;
 }
@@ -121,7 +142,8 @@ watch(
   (radio) => {
     const asking = pending.value;
     if (asking.enabled !== undefined && radio.enabled === asking.enabled) settle("enabled");
-    if (asking.type !== undefined && radio.type === asking.type) settle("type");
+    if (asking.type !== undefined && radio.type === asking.type && (asking.onHf ?? onHfOf(radio)) === onHfOf(radio))
+      settle("type");
     if (asking.name !== undefined && radio.row.name === asking.name) settle("name");
   },
 );
@@ -152,16 +174,21 @@ const pathKey = computed(() =>
 /** What Default sends on the radio: its type's path, else the station's (WIDE2-2). */
 const recommended = computed(() => recommendedFor(props.radio, LIMITS.path.default));
 
-/** The Radio type of the radio: the types of its kind. */
+/** The Radio type of the radio: the types of its kind, a Packet radio's on each band. */
 const typeInfo = computed<FieldInfo>(() => ({
   ...(FIELDS[props.radio.kind === "hf" ? "hf/profile" : "tnc/profile"] ?? { label: t("settings.profile.label") }),
   kind: "choice",
-  choices: typeChoices(props.radio.kind, status.value?.unavailable_types),
+  choices: boxTypeChoices(props.radio.kind, status.value?.unavailable_types),
 }));
-function choose(key: string): void {
+/** The radio's line in Radio type: its type, a TNC's on its band. */
+const typeChoice = computed(() => typeValue(type.value, onHf.value));
+/** A type chosen in Radio type is sent with a TNC's band where that differs from the one stored. */
+function choose(value: string): void {
+  const { type: key, onHf: hf } = chosenType(value);
   const chosen = typeOf({ type: key })?.key;
-  if (chosen === undefined || chosen === props.radio.type) return;
-  change("type", { type: chosen });
+  if (chosen === undefined || value === typeValue(props.radio.type, onHfOf(props.radio))) return;
+  const [band, shown] = hf === undefined || hf === onHfOf(props.radio) ? [{}, {}] : [{ on_hf: hf }, { onHf: hf }];
+  change("type", { ...(chosen === props.radio.type ? {} : { type: chosen }), ...band }, { type: chosen, ...shown });
 }
 
 /**
@@ -321,7 +348,7 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
       <SettingsField
         :id="ids(radioElementId(radio, 'type'))"
         :info="typeInfo"
-        :model-value="type"
+        :model-value="typeChoice"
         fallback=""
         :error="refused('type')"
         :changed="false"
@@ -352,6 +379,7 @@ const foldId = computed(() => ids(`radio-${props.radio.id}`));
         :open="askedOf(`radio/${radio.id}/psk_report`) || askedOf(`radio/${radio.id}/dial`)"
       />
       <TncTerminal v-if="radio.row.can.terminal" :tnc="radio.row" />
+      <TimetableFold v-if="timetabled" :radio="radio" :settings="settings" :form="form" />
       <DisclosureBox
         v-if="setupHas"
         class="radiosetup"

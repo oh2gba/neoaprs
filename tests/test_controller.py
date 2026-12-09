@@ -13,9 +13,9 @@ import pytest
 
 from dataclasses import replace
 
-from neoaprs import controller as controller_module
+from neoaprs import VERSION, controller as controller_module
 from neoaprs.backupfolder import LITTER_AGE_SEC
-from neoaprs.config import DEFAULTS, Config
+from neoaprs.config import DEFAULTS, RAN_VERSION, UPDATED_FROM, Config
 from neoaprs.controller import Controller
 from neoaprs.message import MessageRecord
 from neoaprs.packet import Message, Packet
@@ -50,7 +50,7 @@ async def test_a_second_run_finds_what_the_first_kept(tmp_path: Path) -> None:
     await first.stop()
     second = Env(tmp_path, operator=False)
     await second.start()
-    assert await second.ctl.store.settings() == {"station/call": "OH2GBA"}
+    assert await second.ctl.store.settings() == {"station/call": "OH2GBA", RAN_VERSION: VERSION, UPDATED_FROM: ""}
     await second.stop()
 
 

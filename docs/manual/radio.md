@@ -27,7 +27,7 @@ The box of a radio that is on reads from the top as you use it:
 - **Radio type**;
 - **Path**, for a radio that sends ([below](#the-path));
 - the status line, which says how the radio is doing ([The radio status](#the-radio-status));
-- **Spectrum**, **PSK Reporter** and **Terminal**, each a closed row that opens by its arrow, where the type has it (Spectrum and PSK Reporter are a Mercury radio's);
+- **Spectrum**, **PSK Reporter**, **Terminal** and **Timetable**, each a closed row that opens by its arrow, where the type has it (Spectrum and PSK Reporter are a Mercury radio's, Timetable a radio whose frequency is chosen on its mark, [radio-control.md](radio-control.md#the-timetable));
 - last, **Set-up**: everything the type needs to reach the radio, such as the sound card or the port with **Find my radio**, Radio control and the mode, Keying with its **Test**, **Tune**, the levels and the suggested frequencies. Each type shows only what it has.
 
 Where Set-up holds more than one kind of thing, a thin line with a word parts it, from the top:
@@ -48,7 +48,7 @@ The box is called after its kind ("Packet radio", "Mercury radio", "LoRa radio",
 
 ### Adding a radio
 
-**Add radio** is a choice of the type and an **Add** button beside it. The list has every type there is, in four groups: **Packet (classic APRS)**, **Mercury (DATAC3)**, **LoRa**, and **Without a radio**, the [Dummy radios](#the-dummy-radios) for trying NeoAPRS out. In a group, what most stations have comes first and the types that only receive come last. Choosing a type adds nothing; **Add** adds the radio, and the page opens its box, brings it into view and puts the keyboard on its Enable. Fill in what its type asks for (a port, a sound card, an address) and watch its status line.
+**Add radio** is a choice of the type and an **Add** button beside it. The list has every type there is, in five groups: **Packet, VHF/UHF**, **Packet, HF**, **Mercury (DATAC3)**, **LoRa**, and **Without a radio**, the [Dummy radios](#the-dummy-radios) for trying NeoAPRS out. In a group, what most stations have comes first and the types that only receive come last. Choosing a type adds nothing; **Add** adds the radio, and the page opens its box, brings it into view and puts the keyboard on its Enable. Fill in what its type asks for (a port, a sound card, an address) and watch its status line.
 
 A new radio is on. To change a radio's kind, add a radio of the other kind and remove the old one.
 
@@ -117,14 +117,16 @@ A new installation has no radio. Each radio is added with its type: in **Add rad
 
 **For:** a radio with a KISS TNC inside (Kenwood TH-D74, TH-D75, the Mobilinkd TNC3 and TNC4, a NinoTNC, a TNC-Pi), or a TNC on a serial cable or over Bluetooth.
 
-**Choose:** the type of the TNC, under Packet:
+**Choose:** the type of the TNC, under **Packet, VHF/UHF**, or under **Packet, HF** for a TNC on an HF radio:
 
 - *KISS TNC* for a TNC that is in KISS when it is switched on;
 - *TM-D710, TH-D72* or *TH-D7, TM-D700, TNC-2* (the Kenwood radios of these names, the Kenwood TS-2000 too, and the TNC-2 and its clones), or *Kantronics KPC-3+*, for a TNC that NeoAPRS puts into KISS itself ([The TNC type](#the-tnc-type)).
 
 Then **Port** and, only when the TNC's manual says so, **Speed** (a NinoTNC needs 57600). On Linux the Port may stay *find automatically*. On Windows and macOS pick the port from the list, or press **Find my radio** ([below](#find-my-radio)).
 
-**On HF**: tick it when the TNC is on an HF radio (classic APRS at 300 baud). The radio is then held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is a tick that repeats as Fill-in at the slow pace, and it has no SmartBeaconing. Its frames go by `WIDE1-1` while its path is at Default. Every type above has it, and so has *Direwolf* below.
+**On HF** (a type chosen under **Packet, HF**, classic APRS at 300 baud): the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is a tick that repeats as Fill-in at the slow pace, and it has no SmartBeaconing. Its frames go by `WIDE1-1` while its path is at Default. Every type above is under both headings, and so is *Direwolf* below.
+
+The box's **Radio type** says the band after the type, *Packet, KISS TNC (HF)*; choosing the same type under the other heading there moves the radio to the other band.
 
 **When it works:** the status line says *connected* and "Last packet 2 min ago". A TNC in KISS says nothing until it hears a packet, so on a quiet channel the first packet may take a while.
 
@@ -140,7 +142,7 @@ Then **Port** and, only when the TNC's manual says so, **Speed** (a NinoTNC need
 
 **For:** a radio on a sound-card interface (a Digirig, an AIOC, a SignaLink, a USB sound card, the radio's own USB audio) with no TNC of its own: an FM radio for the APRS network on VHF or UHF, or an SSB radio for classic APRS on HF. On Windows and Linux NeoAPRS carries Direwolf and starts it for the radio: nothing else to install. The sound card is not a TNC: opening its serial port as one would key the transmitter.
 
-**Choose:** under Packet, *Sound card, 1200 (VHF/UHF)* for an FM radio, or *Sound card, 300 (HF)* for an SSB radio on HF, whose usual dial is 10.1476 MHz USB. Its Set-up has:
+**Choose:** *Sound card, 1200* under **Packet, VHF/UHF** for an FM radio, or *Sound card, 300* under **Packet, HF** for an SSB radio on HF, whose usual dial is 10.1476 MHz USB. Its Set-up has:
 
 - **Sound card**, the interface's card, proposed for you. When no card could be the radio's, the radio waits for one rather than play to the computer's speakers. One sound card is one radio's: a card a Mercury radio holds is refused, and the other way round.
 - On Linux with PipeWire or PulseAudio the sound is two choices, **Sound from the radio** and **Sound to the radio**. Each lists the sound cards and the desktop's own sound devices by the names its sound settings show, devices you made yourself too. A device of more than two channels is also offered one channel at a time (*Rubix44, channel 1*): choose the radio's, and nothing else on the device is mixed in. When a chosen device is gone the radio waits, as for a card that is not there, and never plays to the loudspeakers.
@@ -157,7 +159,7 @@ Each transmission is the same for every keying: from the moment the radio is key
 
 **When it starts.** On Linux a radio keyed by RTS or DTR is not keyed while its modem starts: NeoAPRS holds the keying line off first. When another program holds the sound card, the status line says *Sound card in use by another program* and the modem waits; it starts by itself once the card is free. A sound card that does not open is tried again without keying, so the radio is not keyed at every try.
 
-**On HF** (*Sound card, 300 (HF)*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is a tick that repeats as Fill-in at the slow pace, and it has no SmartBeaconing.
+**On HF** (*Sound card, 300*) Direwolf runs its 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded; the status line says *AFSK300*. A packet takes seconds on the channel there, so the radio is held as a Mercury radio is: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is a tick that repeats as Fill-in at the slow pace, and it has no SmartBeaconing.
 
 On HF the radio's frames go by `WIDE1-1` while its path is at Default. A radio with a Radio control has its frequency on its mark in the top bar, chosen there ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 

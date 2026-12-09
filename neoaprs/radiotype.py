@@ -17,7 +17,7 @@ LOCAL_KINDS: frozenset[Kind] = frozenset({"fm", "lora"})
 KIND_WORDS: Mapping[Kind, str] = {"fm": "Packet", "hf": "Mercury", "lora": "LoRa"}
 # what stands between a kind's word and a type's name in type_label
 _KIND_JOINS: Mapping[Kind, str] = {"fm": ", ", "hf": ", ", "lora": " "}
-# the band a type is for, which Add radio's list says after its name
+# the band a type is for, the heading Add radio lists it under (a TNC with the field on_hf is under both)
 Band = Literal["", "vhf_uhf", "hf"]
 
 # the numbers of the kinds (see the developer notes)

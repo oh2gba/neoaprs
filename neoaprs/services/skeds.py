@@ -156,6 +156,11 @@ class Skeds:
     def ours(self) -> frozenset[str]:
         return frozenset(self._ours)
 
+    def testing(self, now: datetime) -> bool:
+        """Whether a test of ours (a sked this installation posted or joined) runs at `now`."""
+        ours = set(self._ours)
+        return any(s.id in ours and s.start <= now < s.end for s in self._board.skeds)
+
     def rows(self) -> list[Sked]:
         """Return the skeds still to come by the daemon's clock, nearest first; none if off."""
         if not self.enabled:

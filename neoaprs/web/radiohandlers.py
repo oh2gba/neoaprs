@@ -154,7 +154,7 @@ async def radio_add(ctx: Ctx, cmd: RadioAdd) -> None:
     # The row follows in the next `radios` patch; the page waits for it.
     refuse_label(cmd.cmd, cmd.name, ctx.ctl.config.radios, None)
     with radio_refused(cmd.cmd):
-        id = await ctx.ctl.add_radio(cmd.type, cmd.name)
+        id = await ctx.ctl.add_radio(cmd.type, cmd.name, on_hf=cmd.on_hf)
     if id is None:
         _stored(cmd.cmd, False)
     ctx.conn.send({"type": "radio_added", "id": id})
@@ -171,7 +171,7 @@ async def radio_change(ctx: Ctx, cmd: RadioChange) -> None:
     # Only the fields the command gives are changed.
     columns = {
         column: value
-        for column in ("name", "type", "enabled", "position")
+        for column in ("name", "type", "enabled", "position", "on_hf")
         if (value := getattr(cmd, column)) is not None
     }
     refuse_label(cmd.cmd, cmd.name, ctx.ctl.config.radios, cmd.radio)

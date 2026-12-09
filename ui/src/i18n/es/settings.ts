@@ -72,8 +72,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.symbol.overlay": "Letra o dígito encima",
 
   "settings.comment.label": "Comentario",
-  "settings.comment.tip1":
-    "Un texto corto que se envía con cada baliza y se muestra junto a tu nombre en el mapa. Hasta {max} caracteres.",
+  "settings.comment.tip1": "Va con tu baliza y se ve junto a tu indicativo en el mapa.",
 
   "settings.station_status.name": "Texto de estado",
   "settings.station_status.label": "Texto",
@@ -120,10 +119,6 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.tcp_host.tip1": "El ordenador donde corre tu Direwolf o soundmodem: 127.0.0.1 es este ordenador.",
   "settings.tcp_port.label": "Puerto",
   "settings.tcp_port.tip1": "Direwolf escucha en el 8001 y soundmodem en el 8100, salvo que lo hayas cambiado.",
-  "settings.on_hf.label": "En HF",
-  "settings.on_hf.tip_label": "Sobre En HF",
-  "settings.on_hf.tip1":
-    "Márcala para un TNC en una radio de HF: NeoAPRS envía entonces por ella con menos frecuencia, como con Mercury.",
   "settings.board_host.tip1": "La dirección de la placa en tu red, como la muestra su propia página web.",
   "settings.board_port.tip1": "El puerto KISS de la placa: 8001 salvo que lo hayas cambiado allí.",
   "settings.board_host.label": "Dirección",
@@ -173,6 +168,11 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.hf_frequencies.what":
     "Frecuencias que el proyecto sugiere para APRS sobre Mercury. Sintoniza la radio en una, banda lateral superior (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Horario",
+  "settings.timetable.time": "Hora",
+  "settings.timetable.add": "Añadir hora",
+  "settings.timetable.remove": "Quitar {time}",
+  "settings.timetable.day": "Las frecuencias a lo largo del día",
   "settings.psk_report.tip_label": "Sobre PSK Reporter",
   "settings.psk_report.tip1":
     "Las estaciones que oye esta radio se notifican a pskreporter.info y aparecen en su mapa con el modo NEOAPRS, oídas por tu estación.",
@@ -399,11 +399,18 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.path.direct": "Solo directa (sin digipeaters)",
   "settings.path.custom": "Personalizada…",
   "settings.path.custom_label": "Digipeaters",
+  "settings.explain.timetable.title": "El horario",
+  "settings.explain.timetable.line1":
+    "A cada hora la radio cambia a su frecuencia y se queda ahí hasta la hora siguiente.",
+  "settings.explain.timetable.line2":
+    "Espera mientras la radio transmite. Una frecuencia elegida en el menú de la radio lo detiene hasta que vuelvas a marcar Horario.",
+  "settings.explain.timetable.picture":
+    "Una barra del día: 3.585 MHz de noche y 7.041 MHz de 06:00 a 18:00; ahora la radio lo sigue en 7.041 MHz.",
   "settings.explain.path.title": "La ruta",
   "settings.explain.path.line1": "La ruta dice cuántas veces los digipeaters pueden retransmitir tu paquete.",
   "settings.explain.path.line2": "Cada salto llega más lejos, y Solo directa no usa ningún digipeater.",
   "settings.explain.path.picture":
-    "Tu estación {call} envía con la ruta WIDE2-2: un digipeater lo retransmite, luego un segundo, y llega a Q1ABC.",
+    "Tu estación {call} envía con la ruta WIDE1-1: un digipeater lo retransmite y llega a Q1ABC.",
 
   "settings.confirm.label": "Confirmar",
   "settings.confirm.yes": "Sí",
@@ -567,8 +574,7 @@ export const settings: Readonly<Record<keyof typeof en, Message>> = {
   "settings.position.fixed": "Fija",
   "settings.position.gpsd": "Un GPS vía gpsd",
   "settings.position.serial": "Un GPS en un puerto serie",
-  "settings.position.tip1":
-    "Fija: la estación está en la ubicación de abajo. Un GPS: posición, rumbo y velocidad vienen del receptor.",
+  "settings.position.tip1": "Fija: el lugar de abajo. Un GPS: donde estás ahora.",
   "settings.gps_host.label": "Dirección de gpsd",
   "settings.gps_host.tip1": "Dónde escucha gpsd, como host:puerto; déjalo así si gpsd corre en este ordenador.",
   "settings.gps_device.label": "Puerto del GPS",

@@ -1,7 +1,8 @@
 // The scenes of the box headings' and some fields' (i) on the tabs (TabInfo): for each its
 // heading, title, two lines, spoken description and one picture drawn as shapes in a frame 300 wide (ScenePicture).
 // A text has the width it may take (`max`); one drawn wider is squeezed to it, so that no word of any language is
-// clipped. The station's own call is the operator's; the others are the help pictures' example calls.
+// clipped. The station's own call is the operator's; the others are the help pictures' example calls. A shape with a
+// `motion` moves or lights in a loop (styles/helppictures.css); without motion it stands where it is drawn.
 import { CALLS } from "@/help/calls";
 import { arrow, waves } from "@/help/draw";
 import { t } from "@/i18n";
@@ -28,17 +29,22 @@ export const SCENES = [
   "mystation.status",
   "repeating.digipeater",
   "settings.path",
+  "settings.timetable",
+  "messages.neo",
 ] as const;
 export type SceneName = (typeof SCENES)[number];
 
-/** A box of the picture: a station or a gateway (`card`), a frame round several, a piece of map. */
+/** The loop a shape follows in Neo's scene: what is asked, what the server adds, the answer, the owner reading. */
+export type Motion = "asked" | "added" | "answer" | "reads";
+/** A box of the picture: a station or a gateway (`card`), a frame round several, a piece of map, a lit card. */
 interface Box {
   kind: "box";
-  look: "card" | "frame" | "map";
+  look: "card" | "frame" | "map" | "glow";
   x: number;
   y: number;
   w: number;
   h: number;
+  motion?: Motion;
 }
 /** Strokes: arrows, masts, envelopes, pins, a tick; `look` is the help pictures' classes. */
 interface Stroke {
@@ -57,13 +63,16 @@ export interface Text {
   max: number;
   start?: boolean;
 }
-/** What is sent, in a pill as wide as its text, from its left edge at x. */
-interface Pill {
+/** What is sent, in a pill as wide as its text, from its left edge at x: the frame's code, or an orange chip with a
+ * word of the page's language. */
+export interface Pill {
   kind: "pill";
   x: number;
   y: number;
   text: string;
   max: number;
+  chip?: boolean;
+  motion?: Motion;
 }
 export type Shape = Box | Stroke | Text | Pill;
 
@@ -111,6 +120,12 @@ const pill = (x: number, y: number, text: string, max = FRAME_WIDTH - x - 12): P
   text,
   max,
 });
+/** An orange chip of a word that moves with `motion`. */
+const chip = (x: number, y: number, text: string, motion: Motion): Pill => ({
+  ...pill(x, y, text, NEO_CHIP),
+  chip: true,
+  motion,
+});
 /** A card with a call or code in its middle. */
 const named = (x: number, y: number, w: number, text: string): Shape[] => [
   box(x, y, w),
@@ -146,6 +161,15 @@ const SHORTCUT = "anna";
 const OBJECT = "REPEATER";
 const GROUP = "RP2M";
 const STATUS = "145.500MHz QRV";
+const NEO_HOST = "neo.oh2gba.eu";
+// the timetable's two frequencies, at night and by day
+const TIMETABLE_NIGHT = "3.585";
+const TIMETABLE_DAY = "7.041";
+// Neo's package: the left edge of its chips at your NeoAPRS, at the server and at the AI, its four rows and the
+// room of a chip's word
+const NEO_AT = [2, 112, 210] as const;
+const NEO_ROW = (row: number): number => 2 + row * 21;
+const NEO_CHIP = 74;
 
 type Draw = (call: string) => Scene;
 
@@ -396,16 +420,50 @@ const DRAWN: Record<SceneName, Draw> = {
   "settings.path": (call) => ({
     height: 90,
     shapes: [
-      pill(2, 6, "WIDE2-2", 76),
+      pill(2, 6, CALLS.fillIn, 76),
       ...named(2, 34, CALL_W, call),
-      stroke(arrow(84, 49, 112, 49)),
-      mast(126, 58),
-      label(126, 74, CALLS.digipeater, 50),
-      stroke(arrow(140, 49, 170, 49)),
-      mast(184, 58),
-      label(184, 74, CALLS.nearDigipeater, 50),
-      stroke(arrow(198, 49, 216, 49)),
+      stroke(arrow(84, 49, 132, 49)),
+      mast(150, 58),
+      label(150, 74, CALLS.digipeater, 60),
+      stroke(arrow(168, 49, 216, 49)),
       ...named(218, 34, CALL_W, CALLS.other),
+    ],
+  }),
+  "settings.timetable": () => ({
+    height: 92,
+    shapes: [
+      label(80, 11, "06:00", 40),
+      label(220, 11, "18:00", 40),
+      box(10, 14, 70, 26),
+      stroke("M80 14h140v26h-140z", "hp-wash"),
+      box(220, 14, 70, 26),
+      label(45, 31, TIMETABLE_NIGHT, 62),
+      label(150, 31, TIMETABLE_DAY, 62),
+      label(255, 31, TIMETABLE_NIGHT, 62),
+      stroke("M185 10v34", "hp-flow"),
+      stroke(arrow(185, 46, 185, 58)),
+      ...named(125, 60, 120, `${TIMETABLE_DAY} MHz`),
+    ],
+  }),
+  "messages.neo": () => ({
+    height: 178,
+    shapes: [
+      chip(NEO_AT[1], NEO_ROW(0), t("messages.explain.neo.manual"), "added"),
+      chip(NEO_AT[1], NEO_ROW(1), t("messages.explain.neo.source"), "added"),
+      chip(NEO_AT[0], NEO_ROW(2), t("messages.explain.neo.your_line"), "asked"),
+      chip(NEO_AT[0], NEO_ROW(3), t("messages.explain.neo.logs"), "asked"),
+      chip(NEO_AT[2], NEO_ROW(3), t("messages.explain.neo.answer"), "answer"),
+      box(2, 92, 84),
+      word(44, 111, t("messages.explain.neo.neoaprs"), 76),
+      stroke("M86 107H112M208 107H227", "hp-flow hp-dash"),
+      ...named(112, 92, 96, NEO_HOST),
+      stroke("M226 124A12 12 0 0 1 230 101A17 17 0 0 1 262 96A16 16 0 0 1 274 124Z", "hp-card"),
+      word(250, 116, t("messages.explain.neo.ai"), 40),
+      stroke("M160 122v12", "hp-flow hp-dash"),
+      box(70, 134, 180, 40),
+      { ...box(70, 134, 180, 40, "glow"), motion: "reads" },
+      word(160, 150, t("messages.explain.neo.reader1"), 170),
+      word(160, 166, t("messages.explain.neo.reader2"), 170),
     ],
   }),
 };
@@ -425,6 +483,7 @@ const IDS: Record<string, (rest: string) => string> = {
   mystation: (rest) => `beacon.explain.${rest}`,
   repeating: (rest) => `digipeater.explain.${rest}`,
   settings: (rest) => `settings.explain.${rest}`,
+  messages: (rest) => `messages.explain.${rest}`,
 };
 const idOf = (scene: SceneName, part: "title" | "line1" | "line2" | "picture"): MessageId => {
   const [tab = "", name = ""] = scene.split(".");
@@ -453,6 +512,8 @@ const HEADINGS: Record<SceneName, MessageId> = {
   "mystation.status": "settings.group.status",
   "repeating.digipeater": "settings.group.digi",
   "settings.path": "settings.path.label",
+  "settings.timetable": "settings.timetable.box",
+  "messages.neo": "messages.neo_title",
 };
 
 export interface SceneTexts {

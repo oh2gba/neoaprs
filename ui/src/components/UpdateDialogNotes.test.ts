@@ -146,13 +146,67 @@ describe("UpdateDialog, the notes form beside the work", () => {
     expect(document.activeElement).toBe(elsewhere);
   });
 
-  it("stands at the bottom left beside the work, and on a phone as a sheet at the bottom, clear of the top bar", () => {
+  it("stands at the bottom left beside the work, in the room of the whole page to be moved in, and on a phone as a sheet at the bottom, clear of the top bar", () => {
     expect(cssRule(".updatedialog-beside")).toMatch(/position:\s*fixed/);
-    expect(cssRule(".updatedialog-beside")).toMatch(/left:\s*12px/);
-    expect(cssRule(".updatedialog-beside")).toMatch(/bottom:\s*12px/);
-    expect(cssRule(".updatedialog-beside")).not.toMatch(/top:/);
-    expect(cssRule(".size-phone .updatedialog-beside")).toMatch(/bottom:\s*0/);
-    expect(cssRule(".size-phone .updatedialog-beside")).not.toMatch(/top:/);
+    expect(cssRule(".updatedialog-beside")).toMatch(/inset:\s*0/);
+    expect(cssRule(".updatedialog-beside")).toMatch(/align-items:\s*flex-end/);
+    expect(cssRule(".updatedialog-beside")).toMatch(/padding:\s*12px/);
+    expect(cssRule(".updatedialog-beside > .updatedialog")).toMatch(/width:\s*min\(420px, 100%\)/);
+    expect(cssRule(".size-phone .updatedialog-beside")).toMatch(/padding:\s*0/);
     expect(cssRule(".size-phone .updatedialog-beside > .updatedialog")).toMatch(/max-height:\s*55vh/);
+    expect(cssRule(".updatedialog.moved")).toMatch(/position:\s*absolute/);
   });
+
+  it.each([true, false])(
+    "is moved by its head as the cards over the map are, and stays where it was put (notes form: %s); not on a phone",
+    async (notesOnly) => {
+      localStorage.clear();
+      const rect = (x: number, y: number, w: number, h: number) =>
+        ({ x, y, left: x, top: y, right: x + w, bottom: y + h, width: w, height: h, toJSON: () => ({}) }) as DOMRect;
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+        if (!this.classList.contains("updatedialog")) return rect(0, 0, 1200, 800);
+        return this.classList.contains("moved")
+          ? rect(parseFloat(this.style.left), parseFloat(this.style.top), 420, 300)
+          : rect(12, 488, 420, 300);
+      });
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1200);
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(800);
+      const daemon = fakeDaemon({ version: "0.11.0", selfUpdate: job });
+      const open = (movable: boolean) =>
+        mount(UpdateDialog, {
+          props: { version: "0.12.0", notesOnly, movable },
+          global: withDaemon(daemon),
+          attachTo: document.body,
+        });
+      const wrapper = open(true);
+      const window = wrapper.find(".updatedialog").element as HTMLElement;
+      const head = wrapper.find("#updatedialog-title").element;
+      const pointer = (type: string, x: number, y: number) =>
+        head.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      expect(window.classList.contains("movable")).toBe(true);
+      pointer("pointerdown", 100, 500);
+      pointer("pointermove", 400, 200);
+      pointer("pointerup", 400, 200);
+      await wrapper.vm.$nextTick();
+      expect(window.classList.contains("moved")).toBe(true);
+      expect([window.style.left, window.style.top]).toEqual(["312px", "188px"]);
+      expect(localStorage.getItem("NeoAPRS.updateplace")).toBe("312,188");
+      // the cross is a button: a press on it is no drag
+      wrapper
+        .find(".updatedialog-head button")
+        .element.dispatchEvent(new MouseEvent("pointerdown", { clientX: 1, clientY: 1, bubbles: true }));
+      pointer("pointermove", 900, 900);
+      await wrapper.vm.$nextTick();
+      expect(window.style.left).toBe("312px");
+      wrapper.unmount();
+      expect((open(true).find(".updatedialog").element as HTMLElement).style.left).toBe("312px");
+      const phone = open(false);
+      const sheet = phone.find(".updatedialog").element as HTMLElement;
+      expect([sheet.classList.contains("movable"), sheet.classList.contains("moved"), sheet.style.left]).toEqual([
+        false,
+        false,
+        "",
+      ]);
+    },
+  );
 });

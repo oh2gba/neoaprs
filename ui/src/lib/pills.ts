@@ -1,5 +1,5 @@
 // The marks at the top right of the header, before the message count. Each has a short hover title
-// and the place where it is set. They stand in one order, whatever their states: Update, Daemon
+// and the place where it is set; Update opens the update window. They stand in one order, whatever their states: Update, Daemon
 // (browser only), radios, Beacon off, GPS, Internet, Map. On a narrow screen the header hides the
 // ones that do not fit (`foldAway`). The RX only switch after the count is lib/rxswitch.ts. They
 // are plain functions of the settings, the radios and the states the daemon has reported. A radio
@@ -17,8 +17,10 @@ import { enableId } from "@/lib/settingsradio";
 import type { GpsState, IgateState, MapState, RadioRow, FrequencyRow, UpdateInfo } from "@/protocol/protocol";
 import type { TagTone } from "@/components/TagMark.vue";
 
-/** Where a mark leads: a Settings tab (Radio, Internet) or the My station tab (beacon, GPS). */
-export type PillTarget = "settings" | "beacon";
+/** A tab a mark leads to: Settings (Radio, Internet) or My station (beacon, GPS). */
+export type SettingTarget = "settings" | "beacon";
+/** Where a mark leads: a tab, or the update window (the Update mark). */
+export type PillTarget = SettingTarget | "update";
 
 export interface HeaderPill {
   id: "update" | "daemon" | "radio" | `radio-${RadioId}` | "radios" | "beacon_off" | "internet" | "gps" | "map";
@@ -316,8 +318,8 @@ const updatePill = (update: UpdateInfo): HeaderPill => ({
   title: "pill.update_title",
   titleValues: { version: update.version },
   tone: "accent",
-  target: "settings",
-  focus: "set-update-now",
+  target: "update",
+  focus: "",
 });
 
 /** Beacon off while the beacon is, whatever RX only is. */

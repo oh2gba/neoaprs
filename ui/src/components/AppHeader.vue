@@ -51,6 +51,8 @@ const emit = defineEmits<{
   neo: [];
   /** A frequency chosen in a radio's menu, in Hz. */
   dial: [radio: RadioId, hz: number];
+  /** Timetable ticked in a radio's menu: the radio follows its timetable again. */
+  timetable: [radio: RadioId];
   /** Beacon now or Send status now from a radio's menu, on that radio only. */
   send: [radio: RadioId, what: SendWhat];
 }>();
@@ -159,6 +161,7 @@ onBeforeUnmount(() => sizes?.disconnect());
           :pill="pill"
           :form="forms.get(pill.id) ?? 0"
           @choose="(radio, hz) => emit('dial', radio, hz)"
+          @timetable="(radio) => emit('timetable', radio)"
           @settings="
             (radio) =>
               pill.target !== null && emit('open', pill.target, radio === null ? pill.focus : radioFocus({ id: radio }))

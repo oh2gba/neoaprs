@@ -10,7 +10,7 @@ import { motionNow, type Mover } from "@/composables/useMapMotion";
 import type { Glide } from "@/lib/layers/glide";
 import type { HoverCard, HoverContent } from "@/lib/hovercard";
 import { hoverRows, thingSub, thingTitle } from "@/lib/layers/card";
-import { isService, type LayerName, type ServiceName } from "@/lib/layers/sources";
+import { isService, type CreditName, type LayerName } from "@/lib/layers/sources";
 import { MARKS, MARK_SIZE, edgeWidth, markBox } from "@/lib/layers/marks";
 import {
   NO_TRAFFIC,
@@ -191,10 +191,12 @@ export function useMapTraffic(map: () => MapLibreMap | null) {
     listen,
     clicked,
     counts: computed(() => trafficCounts(traffic.tables.value, page.now.value)),
-    credits: computed<ServiceName[]>(() =>
+    credits: computed<CreditName[]>(() =>
       traffic.looked.value.flatMap((layer) => {
         const source = page.map.value?.layers.find((one) => one.layer === layer)?.source ?? "none";
-        return isService(source) ? [source] : [];
+        const table = traffic.tables.value.get(layer);
+        const upstream = table?.source === source ? table.credits : [];
+        return isService(source) ? [source, ...upstream] : [];
       }),
     ),
     shapes: computed(() => traffic.looked.value.includes("aircraft")),

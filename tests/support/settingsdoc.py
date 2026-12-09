@@ -32,6 +32,7 @@ from neoaprs.services.pace import SPACING_SEC
 from neoaprs.services.updatecheck import EVERY_SEC as UPDATE_EVERY_SEC
 from neoaprs.skeds import SKED_TOKEN
 from neoaprs.smartbeacon import PRESETS
+from neoaprs.timetable import MAX_ROWS as TIMETABLE_MAX
 from neoaprs.tncprofile import PROFILES
 from neoaprs.versions import NOT_COUNTED
 
@@ -66,6 +67,7 @@ def _numbers() -> dict[str, object]:
         profiles=", ".join(f"`{p.key}`" for p in PROFILES),
         directions=" ".join(f"`{d}`" for d in cfg.ANTENNA_DIRECTIONS if d != "omni"),
         tocall=TOCALL,
+        timetable_max=TIMETABLE_MAX,
     )
     return fields
 
@@ -199,15 +201,11 @@ DESCRIPTIONS: dict[str, tuple[str, str]] = {
     ),
     "map/ships": (
         "Settings tab, Map, Ships (Source)",
-        "where the map's ships come from: `none` (no ships on the map), `fintraffic` (Fintraffic's AIS feed, offered where the map's circle reaches its waters, {fintraffic_box}), `aisstream` (AISStream, offered everywhere, with your own key, `map/ships_key`), or `receiver` (your own AIS receiver, `map/ships_host`). A stored `fintraffic` that the station is not offered counts as `none`",
+        "where the map's ships come from: `none` (no ships on the map), `fintraffic` (Fintraffic's AIS feed, offered where the map's circle reaches its waters, {fintraffic_box}), `openwaters` (Open Waters AIS, offered everywhere, with no key or account), or `receiver` (your own AIS receiver, `map/ships_host`). A stored `fintraffic` that the station is not offered counts as `none`",
     ),
     "map/ships_host": (
         "Settings tab, Map, Ships (Receiver's address, with My own receiver)",
         "your own AIS receiver: `host` or `host:port` of the TCP server that sends its AIS sentences (port {ais_port} when none is given); empty is this computer. The daemon connects to it, while `map/ships` is `receiver`, and listens on no port of its own",
-    ),
-    "map/ships_key": (
-        "Settings tab, Map, Ships (Key, with AISStream)",
-        "your own key of AISStream, made on its page after signing in with GitHub (Get a key beside the field): the daemon sends it in its subscription while `map/ships` is `aisstream` and a page shows Ships. A secret: the page is sent a mask in its place, and the log, the support file and `neoaprs db` show only its length",
     ),
     "update/url": (
         DB_ONLY,
@@ -399,8 +397,8 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
         "the KISS port there ({tcp_port}): Direwolf 8001, UZ7HO SoundModem and QtSoundModem 8100; a `mercury-own` radio's Mercury 8100 by default, its control port the one 200 above",
     ),
     "on_hf": (
-        "Settings tab, Radio (On HF)",
-        "`true`: the TNC is on an HF radio, and the radio is held as a Mercury radio is: the beacon every {hf_min} minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is on or off (fill-in), and it has no SmartBeaconing ([radio.md](radio.md#a-tnc-on-a-serial-port)). `false` by default",
+        "Settings tab, Radio (Add radio and Radio type, under Packet, HF)",
+        "`true`: the TNC is on an HF radio, chosen with its type under Packet, HF, and the radio is held as a Mercury radio is: the beacon every {hf_min} minutes at the most often, a random pause of up to 5 minutes before what goes by the clock, a pause before each retry of a message; its digipeater is on or off (fill-in), and it has no SmartBeaconing ([radio.md](radio.md#a-tnc-on-a-serial-port)). `false` by default",
     ),
     "beacon": (
         "My station tab, Beacon (Send on)",
@@ -485,6 +483,14 @@ RADIO_DESCRIPTIONS: dict[str, tuple[str, str]] = {
     "rig_mode": (
         "Settings tab, Radio (Mode)",
         "the mode the radio's control sets after each frequency chosen, the frequency the radio is on too: `USB`, `PKTUSB`, `LSB`, `PKTLSB`, `FM` or `PKTFM` (Hamlib's names; flrig is given the radio's own, such as `DATA-U` or `USB-D`); empty: the radio's mode is left alone. A mode the radio refuses leaves the frequency chosen. A control set to none clears it. A change restarts nothing ([radio-control.md](radio-control.md#the-mode))",
+    ),
+    "timetable": (
+        "Settings tab, Radio (Timetable)",
+        "the frequencies the radio's control sets by the time of day: up to {timetable_max} rows `HH:MM=HZ` in UTC, parted by commas, each time once (`06:00=7041000,18:00=3585000`); a row holds from its time until the next row's, around midnight. Empty: none. While `timetable_on` is `true` the radio is set to a row's frequency when the row begins, at the start, when the timetable is ticked again or changed and after a test of ours on the board of Sked, never while the radio sends or such a test runs; a dial turned meanwhile is left alone. The page shows and takes the times by `units/utc`. A change restarts nothing ([radio-control.md](radio-control.md#the-timetable))",
+    ),
+    "timetable_on": (
+        "the radio's mark in the top bar (Timetable)",
+        "`true`: the radio follows its timetable. A frequency chosen in the radio's menu makes it `false`, but while a test of ours on the board of Sked runs; Timetable in the menu makes it `true` again. A change restarts nothing",
     ),
 }
 

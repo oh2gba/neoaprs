@@ -82,15 +82,15 @@
    stands at the bottom left, over the map, and on a phone as a sheet at the bottom (responsive.css) */
 .updatedialog-beside {
   position: fixed;
-  left: 12px;
-  bottom: 12px;
+  inset: 0;
   z-index: 40;
   display: flex;
-  width: min(420px, calc(100vw - 24px));
+  align-items: flex-end;
+  padding: 12px;
   pointer-events: none;
 }
 .updatedialog-beside > .updatedialog {
-  width: 100%;
+  width: min(420px, 100%);
   max-height: min(60vh, calc(100vh - 120px));
   pointer-events: auto;
 }
@@ -102,6 +102,17 @@
 }
 .updatedialog-head {
   align-items: flex-start;
+}
+/* moved by its head (useFreeDrag): it stands where it was put, in the pixels of the page */
+.updatedialog.moved {
+  position: absolute;
+}
+.updatedialog.movable .updatedialog-head {
+  cursor: grab;
+  touch-action: none;
+}
+.updatedialog.movable .updatedialog-head button {
+  cursor: pointer;
 }
 /* a small dialog (NewMessageDialog, DoctorDialog, IgateFilterDialog): the frame of the path
    builder's, narrower; the title takes the width beside the cross, the text the full width, and

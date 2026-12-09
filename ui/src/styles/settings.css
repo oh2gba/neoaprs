@@ -153,24 +153,16 @@ fieldset:has(.field-control > .input ~ .btn) {
 .size-phone .field-control:has(> .rigtest) > .input ~ .btn {
   margin-right: 0;
 }
-/* a row whose field or state is not there now keeps its room, so nothing moves when it comes (the AISStream key) */
+/* a row whose field or state is not there now keeps its room, so nothing moves when it comes (a receiver's address) */
 .field.field-room,
 .statusflat.field-room,
 .statusfold.field-room {
   visibility: hidden;
 }
-/* a layer's second row (the receiver's address or the AISStream key) is two label lines high, so a
+/* a layer's second row (the receiver's address) is two label lines high, so a
    label that wraps on a phone moves nothing when the source changes */
 .field.layerslot {
   min-height: 2.8em;
-}
-/* a link beside a field (Get a key): on one line, the field giving way to it on a narrow screen */
-.field-link {
-  flex: none;
-  white-space: nowrap;
-}
-.field-control:has(.field-link) .input {
-  min-width: 0;
 }
 /* the call field: the call (at most six characters, so a width of its own) and the dropdown of its
    SSID, side by side where there is room and one under the other where not and on a phone
@@ -679,11 +671,10 @@ details.upfold[open] > summary::before {
 /* a radio's status line (RadioStatus.vue) is two lines high in every state, its words from the top,
    so nothing under it moves when the radio's line changes: connected, silent, Connecting…, a
    modem that stops and starts (a reason longer than two lines is read whole: it does not change
-   with every packet); the Internet group's row and a layer's receiver or key row likewise, whose
+   with every packet); the Internet group's row and a layer's receiver row likewise, whose
    lines wrap on a phone */
 .statusflat.radiostatus,
 .statusflat.receiverstatus,
-.statusflat.keystatus,
 .statusflat.pskstatus,
 .igatestatus > .statushead,
 .pskstatus > .statushead {
@@ -692,7 +683,6 @@ details.upfold[open] > summary::before {
 }
 .statusflat.radiostatus::before,
 .statusflat.receiverstatus::before,
-.statusflat.keystatus::before,
 .statusflat.pskstatus::before,
 .igatestatus > .statushead::before,
 .pskstatus > .statushead::before {

@@ -1,7 +1,8 @@
 """Command handlers of a radio's control: the models it can be, a frequency chosen, and a test of it.
 
 A radio's frequency is the rig's: a choice is sent to the radio, with the mode its settings name, and once the radio's next reading confirms it, that
-frequency is stored as the operator's last one. Nothing here judges a frequency.
+frequency is stored as the operator's last one; a choice ends following the radio's timetable. Nothing here judges a
+frequency.
 """
 
 import asyncio
@@ -97,9 +98,23 @@ async def radio_dial(ctx: Ctx, cmd: RadioDial) -> None:
             "dial.busy",
             params={"name": radio.name, "radio": radio.id},
         )
-    task = asyncio.get_running_loop().create_task(_store(ctx, radio, control.settled()), name="rig-dial-store")
-    _storing.add(task)
-    task.add_done_callback(_storing.discard)
+    for job in (_store(ctx, radio, control.settled()), _unfollow(ctx, radio)):
+        task = asyncio.get_running_loop().create_task(job, name="rig-dial-store")
+        _storing.add(task)
+        task.add_done_callback(_storing.discard)
+
+
+async def _unfollow(ctx: Ctx, radio: LiveRadio[Any]) -> None:
+    """A frequency chosen by hand takes the tick from the radio's timetable."""
+    if not ctx.ctl.timetables.picked(radio.spec):
+        return
+    try:
+        stored = await ctx.ctl.save_radio_settings(radio.id, {"timetable_on": "false"})
+    except RadioError as e:
+        log.info("radio %s: the timetable is still followed: %s", radio.name, e)
+        return
+    if not stored:
+        log.warning("radio %s: the end of following the timetable could not be stored", radio.name)
 
 
 async def _store(ctx: Ctx, radio: LiveRadio[Any], settled: "asyncio.Future[int | None]") -> None:

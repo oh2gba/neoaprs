@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// Add radio, the last row of the Radio group: a choice of type from the list of all types, with an
-// Add button beside it. Choosing a type adds nothing; Add sends `radio_add` and the choice is ready
+// Add radio, the last row of the Radio group: a choice of type from the list of all types, a TNC under
+// Packet on either band, with an Add button beside it. Choosing a type adds nothing; Add sends `radio_add` and the choice is ready
 // for the next. A refusal from the daemon appears in the toast.
 import { computed, ref } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
 import type { FieldInfo } from "@/lib/settings";
-import { addTypeChoices } from "@/lib/settingsradio";
+import { addTypeChoices, chosenType } from "@/lib/settingsradio";
 
 const props = withDefaults(defineProps<{ id?: string }>(), { id: "set-radio-add" });
 const emit = defineEmits<{ added: [type: string] }>();
@@ -22,9 +22,9 @@ const info = computed<FieldInfo>(() => ({
 }));
 
 function add(): void {
-  const type = chosen.value;
-  if (type === "") return;
-  send({ cmd: "radio_add", type });
+  if (chosen.value === "") return;
+  const { type, onHf } = chosenType(chosen.value);
+  send({ cmd: "radio_add", type, ...(onHf === true ? { on_hf: true } : {}) });
   chosen.value = "";
   emit("added", type);
 }

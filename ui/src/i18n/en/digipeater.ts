@@ -13,7 +13,8 @@ export const digipeater = {
   "digipeater.explain.digipeater.title": "The digipeater",
   "digipeater.explain.digipeater.line1":
     "A digipeater hears a packet and sends it on, so it reaches stations further away.",
-  "digipeater.explain.digipeater.line2": "Fill-in helps stations nearby; Wide also passes on the later hops.",
+  "digipeater.explain.digipeater.line2":
+    "It sends a packet on once, and only when the packet's path asks for a digipeater.",
   "digipeater.explain.digipeater.picture":
     "Q1ABC sends with WIDE1-1; your station {call} hears it and sends it on to Q1CLB further away.",
   "digipeater.log.title": "Repeated and passed",

@@ -16,7 +16,6 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from neoaprs import btserial, route, tcplisten
-from neoaprs.configlayers import MASK, MASKED_KEYS
 from neoaprs.gpsfeed import split_address
 from neoaprs.pmtilesarchive import read_header
 from neoaprs.pmtilesformat import HEADER_LENGTH
@@ -184,20 +183,17 @@ def test_any_path_element_is_an_alias_with_small_numbers_or_none(address: str) -
 
 _KEYS = st.one_of(
     st.text(max_size=20),
-    st.sampled_from(["station/call", "radio/2/sound_card", "pair/1/2/ssid", "pair/2/1/ssid", *MASKED_KEYS]).flatmap(
-        mutated_text
-    ),
+    st.sampled_from(["station/call", "radio/2/sound_card", "pair/1/2/ssid", "pair/2/1/ssid"]).flatmap(mutated_text),
     st.integers(1, 6000).map(lambda n: f"radio/{'9' * n}/x"),
     st.integers(1, 6000).map(lambda n: f"pair/1/{'9' * n}/enabled"),
 )
 
 
-@given(st.dictionaries(_KEYS, st.one_of(st.text(max_size=8), st.just(MASK)), max_size=6))
-def test_a_save_is_split_into_its_keys_without_the_mask_sent_back(values: dict[str, str]) -> None:
-    """Any keys are split into station, radio and pair keys, each once with its value; a masked key's mask is not."""
+@given(st.dictionaries(_KEYS, st.text(max_size=8), max_size=6))
+def test_a_save_is_split_into_its_keys(values: dict[str, str]) -> None:
+    """Any keys are split into station, radio and pair keys, each once with its value."""
     flat, own, pairs = split_values(values)
-    kept = {k: v for k, v in values.items() if not (k in MASKED_KEYS and v == MASK)}
-    assert {**flat, **own, **pairs} == kept and len(flat) + len(own) + len(pairs) == len(kept)
+    assert {**flat, **own, **pairs} == values and len(flat) + len(own) + len(pairs) == len(values)
 
 
 def test_a_radio_or_pair_number_of_thousands_of_digits_is_a_station_key() -> None:

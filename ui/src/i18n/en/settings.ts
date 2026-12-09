@@ -69,8 +69,7 @@ export const settings = {
   "settings.symbol.overlay": "Letter or digit on it",
 
   "settings.comment.label": "Comment",
-  "settings.comment.tip1":
-    "A short text sent with every beacon, shown beside your name on the map. Up to {max} characters.",
+  "settings.comment.tip1": "Sent with your beacon and shown beside your call on the map.",
 
   "settings.station_status.name": "Status text",
   "settings.station_status.label": "Text",
@@ -118,9 +117,6 @@ export const settings = {
   "settings.tcp_host.tip1": "The computer where your Direwolf or soundmodem runs: 127.0.0.1 is this computer.",
   "settings.tcp_port.label": "Port",
   "settings.tcp_port.tip1": "Direwolf listens on 8001 and soundmodem on 8100, unless you changed it.",
-  "settings.on_hf.label": "On HF",
-  "settings.on_hf.tip_label": "About On HF",
-  "settings.on_hf.tip1": "Tick it for a TNC on an HF radio: NeoAPRS then sends on it less often, as on Mercury.",
   "settings.board_host.tip1": "The address of the board on your network, as its own web page shows it.",
   "settings.board_port.tip1": "The KISS port of the board: 8001 unless you changed it there.",
   "settings.board_host.label": "Address",
@@ -169,6 +165,11 @@ export const settings = {
   "settings.hf_frequencies.what":
     "Frequencies the project suggests for APRS over Mercury. Tune the radio to one, upper sideband (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Timetable",
+  "settings.timetable.time": "Time",
+  "settings.timetable.add": "Add time",
+  "settings.timetable.remove": "Remove {time}",
+  "settings.timetable.day": "The frequencies through the day",
   "settings.psk_report.tip_label": "About PSK Reporter",
   "settings.psk_report.tip1":
     "The stations this radio hears are reported to pskreporter.info and show on its map under the mode NEOAPRS, heard by your station.",
@@ -392,11 +393,18 @@ export const settings = {
   "settings.path.direct": "Direct only (no digipeaters)",
   "settings.path.custom": "Custom…",
   "settings.path.custom_label": "Digipeaters",
+  "settings.explain.timetable.title": "The timetable",
+  "settings.explain.timetable.line1":
+    "At each time the radio changes to its frequency, and stays there until the next time.",
+  "settings.explain.timetable.line2":
+    "It waits while the radio sends. A frequency picked in the radio's menu stops it until Timetable is ticked again.",
+  "settings.explain.timetable.picture":
+    "A day bar: 3.585 MHz at night and 7.041 MHz from 06:00 to 18:00; now the radio follows it on 7.041 MHz.",
   "settings.explain.path.title": "The path",
   "settings.explain.path.line1": "The path says how many times digipeaters may pass your packet on.",
   "settings.explain.path.line2": "Each hop reaches further; Direct only uses no digipeater.",
   "settings.explain.path.picture":
-    "Your station {call} sends with the path WIDE2-2: one digipeater passes it on, then a second, and it reaches Q1ABC.",
+    "Your station {call} sends with the path WIDE1-1: a digipeater passes it on, and it reaches Q1ABC.",
 
   "settings.confirm.label": "Confirm",
   "settings.confirm.yes": "Yes",
@@ -557,8 +565,7 @@ export const settings = {
   "settings.position.fixed": "Fixed",
   "settings.position.gpsd": "A GPS via gpsd",
   "settings.position.serial": "A GPS on a serial port",
-  "settings.position.tip1":
-    "Fixed: the station stays at the location below. A GPS: position, course and speed come from the receiver.",
+  "settings.position.tip1": "Fixed: the place below. A GPS: where you are now.",
   "settings.gps_host.label": "gpsd address",
   "settings.gps_host.tip1": "Where gpsd listens, as host:port; leave it as it is when gpsd runs on this computer.",
   "settings.gps_device.label": "GPS port",

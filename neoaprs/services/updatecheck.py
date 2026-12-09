@@ -2,7 +2,8 @@
 
 The daemon asks every six hours, sending its version, platform and a random installation number (0 for a
 source-tree run). `NEOAPRS_UPDATE_CHECK=0` switches the check off for one run, the setting `update/server`
-(neoaprs/projectserver.py) for good; while it is off no newer version is known."""
+(neoaprs/projectserver.py) for good; while it is off no newer version is known. At the start it notes the version
+that runs and keeps the older one it was updated from, for the notes of every version since (`updated_from`)."""
 
 import asyncio
 import logging
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from neoaprs import projectserver
-from neoaprs.config import INSTALL_ID
+from neoaprs.config import INSTALL_ID, RAN_VERSION, UPDATED_FROM
 from neoaprs.configtypes import boolean, masked_query
 from neoaprs.releasenotes import MAX_BYTES, Section, between, changelog_url, section_of, sections
 from neoaprs.services.common import ConfigSource
@@ -22,7 +23,7 @@ from neoaprs.services.memory import Memory
 from neoaprs.signal import Signal
 from neoaprs.tasks import TaskSet, every
 from neoaprs.updatefetch import fetch_url
-from neoaprs.versions import NOT_COUNTED, Update, compare_versions, parse_update
+from neoaprs.versions import NOT_COUNTED, Update, compare_versions, is_version, parse_update
 
 log = logging.getLogger("neoaprs.update")
 
@@ -89,6 +90,8 @@ class UpdateCheck:
         self.developer = developer
         self._install_id: str | None = None
         self.latest: Update | None = None
+        # the older version this installation ran before this one, "" when not known (`note_run`)
+        self.updated_from = ""
         self._tasks = TaskSet(log, "update")
         # emitted on each tick of the regular check, for what else is fetched at that pace
         self.ticked: Signal[[]] = Signal("update.ticked")
@@ -135,6 +138,24 @@ class UpdateCheck:
         if self.enabled:
             await self.check()
             self.ticked.emit()
+
+    async def note_run(self) -> None:
+        """Note the version that runs and set `updated_from`: the version that ran last when it is older, else the one
+        noted with this version. Nothing is noted before 0.43.0, so an update from an older one knows none."""
+        if self._memory is None:
+            return
+        ran = await self._memory.setting(RAN_VERSION) or ""
+        if ran == self.version:
+            self.updated_from = self._older(await self._memory.setting(UPDATED_FROM) or "")
+            return
+        self.updated_from = self._older(ran)
+        await self._memory.put_settings({RAN_VERSION: self.version, UPDATED_FROM: self.updated_from})
+        if self.updated_from:
+            log.info("NeoAPRS %s runs, updated from %s", self.version, self.updated_from)
+
+    def _older(self, version: str) -> str:
+        """The version if it is one and older than this one, else ""."""
+        return version if is_version(version) and compare_versions(version, self.version) < 0 else ""
 
     async def install_id(self) -> str:
         """Return the installation number (32 hex characters), made on first use and kept."""

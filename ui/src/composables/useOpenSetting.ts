@@ -5,14 +5,14 @@ import { inject } from "vue";
 import { DAEMON_KEY } from "@/composables/useDaemonContext";
 import type { Panel } from "@/composables/usePanel";
 import { attend } from "@/lib/attention";
-import type { PillTarget } from "@/lib/pills";
+import type { SettingTarget } from "@/lib/pills";
 
-export function openSetting(panel: Pick<Panel, "show">, target: PillTarget | null, control: string): void {
+export function openSetting(panel: Pick<Panel, "show">, target: SettingTarget | null, control: string): void {
   if (target !== null) panel.show(target);
   void attend(control);
 }
 
-export function useOpenSetting(): ((target: PillTarget | null, control: string) => void) | null {
+export function useOpenSetting(): ((target: SettingTarget | null, control: string) => void) | null {
   const context = inject(DAEMON_KEY, null);
   return context === null ? null : (target, control) => openSetting(context.panel, target, control);
 }

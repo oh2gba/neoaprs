@@ -233,7 +233,7 @@ function useUpdateWindows(daemon: ReturnType<typeof useDaemon>) {
   const updateOpen = ref(false);
   const newer = computed(() => daemon.status.value?.update?.version ?? null);
   watch(newer, (version) => version === null && (updateOpen.value = false));
-  const whatsNew = useWhatsNew(daemon.version);
+  const whatsNew = useWhatsNew(daemon.version, daemon.updatedFrom);
   return { updateOpen, newer, whatsNew };
 }
 

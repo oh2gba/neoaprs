@@ -168,6 +168,8 @@ describe("what the page calls a radio", () => {
         "rx_card",
         "sound_card",
         "status",
+        "timetable",
+        "timetable_on",
         "tx_card",
         "tx_gain_db",
       ],

@@ -13,8 +13,8 @@ from urllib.parse import urlsplit, urlunsplit
 from neoaprs.clock import Clock
 from neoaprs.config import Config
 from neoaprs.layerthing import (
-    AISSTREAM_URL,
     BACKOFF_MAX_SEC,
+    OPENWATERS_URL,
     STOP_CODES,
     Layer,
     ReceiverState,
@@ -115,7 +115,7 @@ class SourceContext:
     feed: Callable[[str, float, bool], AskedFeed]
     tell: Callable[[], None]
     changed: Callable[[], None]
-    stream: str = AISSTREAM_URL  # AISStream's address, or a local NEOAPRS_AISSTREAM_URL
+    stream: str = OPENWATERS_URL  # Open Waters' stream, or a local NEOAPRS_OPENWATERS_URL
 
     def service_url(self, url: str) -> str:
         return through(url, self.base) if self.base else url

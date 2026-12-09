@@ -14,7 +14,7 @@ PROPERTY_FILES = sorted(ROOT.glob("tests/test_properties_*.py")) + [
 READER_PREFIXES = ("parse", "decode", "read_", "from_line", "loads", "split_")
 
 PARSERS = """
-    aisdecode aisstream aprsextension aprsfreq aprsisline aprslocator aprsmessage aprsmice aprsmiceout aprsnmea
+    aisdecode openwaters aprsextension aprsfreq aprsisline aprslocator aprsmessage aprsmice aprsmiceout aprsnmea
     aprsparse aprsposition aprsstorm aprstelemetry aprsthirdparty aprsweather ax25 btle btserial btsdp callsign chat
     configvalues digitraffic direwolf gpsfeed gpsfix kiss loraboard loralist mercury mercurycards mercuryscope packet
     packetcodec pmtilesarchive pmtilesformat qrutext radarcape readsb rigctld route satellitelist satellites skeds

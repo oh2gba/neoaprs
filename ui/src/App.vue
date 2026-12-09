@@ -76,7 +76,11 @@ const {
   chatCards,
 } = useAppShell();
 
-const goTo = (target: PillTarget, control: string): void => openSetting(panel, target, control);
+/** Where a header mark leads: the update window (Update), or a setting. */
+const goTo = (target: PillTarget, control: string): void => {
+  if (target === "update") updateOpen.value = true;
+  else openSetting(panel, target, control);
+};
 const cardsOpen = { stats: statsOpen, packets: packetsOpen, monitor: monitorOpen, repeating: repeatingOpen };
 const openCard = (name: MapCard): void => void (cardsOpen[name].value = true);
 const { send, ownObjects, ownBulletins, bulletins, packets, lastError, mismatch } = daemon;
@@ -102,12 +106,19 @@ const deleteMessage = (id: number): boolean => send({ cmd: "message_delete", id 
       @transmit="setTransmit"
       @neo="openNeo"
       @dial="(radio, hz) => send({ cmd: 'radio_dial', radio, hz })"
+      @timetable="(radio) => send({ cmd: 'set_config', values: { [`radio/${radio}/timetable_on`]: 'true' } })"
       @send="(radio, what) => send({ cmd: what === 'beacon' ? 'beacon_now' : 'status_now', radio })"
     />
-    <UpdateDialog v-if="updateOpen && newer" :version="newer" @close="updateOpen = false" />
+    <UpdateDialog
+      v-if="updateOpen && newer"
+      :version="newer"
+      :movable="!layout.phone.value"
+      @close="updateOpen = false"
+    />
     <UpdateDialog
       v-else-if="whatsNew.open.value"
       notes-only
+      :movable="!layout.phone.value"
       :version="whatsNew.open.value.version"
       :since="whatsNew.open.value.since"
       @close="whatsNew.close"

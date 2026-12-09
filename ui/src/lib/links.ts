@@ -16,6 +16,10 @@ export const ADSBLOL_URL = "https://www.adsb.lol/";
 export const ODBL_URL = "https://opendatacommons.org/licenses/odbl/1-0/";
 export const DIGITRAFFIC_URL = "https://www.digitraffic.fi/";
 export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
+export const OPENWATERS_URL = "https://openwaters.io/ais/";
+/** Sources of Open Waters whose credit is owed with its own. */
+export const AISHUB_URL = "https://www.aishub.net/";
 export const AISSTREAM_URL = "https://aisstream.io/";
-/** Where an AISStream key is made (after signing in with GitHub). */
-export const AISSTREAM_KEY_URL = "https://aisstream.io/account";
+export const BARENTSWATCH_URL = "https://www.barentswatch.no/";
+export const KYSTVERKET_URL = "https://www.kystverket.no/";
+export const NLOD_URL = "https://data.norge.no/nlod/en/2.0";

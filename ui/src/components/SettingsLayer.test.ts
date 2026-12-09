@@ -6,7 +6,6 @@ import { forgetLayerTicks, useMapLayers } from "@/composables/useMapLayers";
 import { receiverLook } from "@/lib/receiverstatus";
 import { fakeDaemon, tell, withDaemon } from "@/test/context";
 import { configValues, mapState, toastOf } from "@/test/fixtures";
-import { AISSTREAM_KEY_URL } from "@/lib/links";
 import { mapLayer } from "@/test/layerfixtures";
 import type { LayerReceiver } from "@/protocol/protocol";
 import { readFileSync } from "node:fs";
@@ -52,10 +51,9 @@ describe("Settings, Map: aircraft and ships", () => {
     const { wrapper } = make();
     expect(wrapper.find<HTMLSelectElement>("#set-map-aircraft").element.value).toBe("none");
     expect(wrapper.find<HTMLSelectElement>("#set-map-ships").element.value).toBe("none");
-    for (const gone of ["#set-map-aircraft_host", "#set-map-ships_host", "#set-map-ships_key"])
+    for (const gone of ["#set-map-aircraft_host", "#set-map-ships_host"])
       expect(wrapper.find(gone).exists(), gone).toBe(false);
     expect(wrapper.find(".receiverstatus").exists()).toBe(false);
-    expect(wrapper.find(".keystatus").exists()).toBe(false);
     expect(wrapper.findAll(".field-room")).toHaveLength(0);
     expect(wrapper.find('label[for="set-map-aircraft"]').text()).toBe("Source");
     expect(wrapper.find('label[for="set-map-ships"]').text()).toBe("Source");
@@ -76,7 +74,7 @@ describe("Settings, Map: aircraft and ships", () => {
       "Radarcape",
       "My own receiver",
     ]);
-    expect(options(wrapper, "#set-map-ships")).toEqual(["None", "Fintraffic", "AISStream", "My own receiver"]);
+    expect(options(wrapper, "#set-map-ships")).toEqual(["None", "Fintraffic", "Open Waters", "My own receiver"]);
   });
 
   it("has no Fintraffic in the Ships list where the daemon does not offer it", () => {
@@ -277,7 +275,7 @@ describe("the state of an own receiver in words", () => {
         row.classList.contains("field") ? "field" : "status",
       );
     for (const [layer, sources] of [
-      ["ships", ["fintraffic", "aisstream", "receiver", "fintraffic"]],
+      ["ships", ["fintraffic", "openwaters", "receiver", "fintraffic"]],
       ["aircraft", ["adsbfi", "receiver", "adsbfi"]],
     ] as const) {
       expect(rows(layer)).toEqual(["field"]);
@@ -294,14 +292,14 @@ describe("the state of an own receiver in words", () => {
 
   it("drops the rows under Source for a stored source the page does not know, which shows as None", () => {
     const { wrapper } = make({ "map/ships": "gone", "map/aircraft": "gone" });
-    expect(wrapper.find("#set-map-ships_key").exists()).toBe(false);
+    expect(wrapper.find("#set-map-ships_host").exists()).toBe(false);
     expect(wrapper.find("#set-map-aircraft_host").exists()).toBe(false);
   });
 
-  it("gives the second row of a layer's box, the address or the key, the same room whatever its label's length", async () => {
+  it("gives the second row of a layer's box, the address, the same room whatever its label's length", async () => {
     const { wrapper } = make({ "map/ships": "fintraffic" });
     const second = (id: string) => wrapper.find(`#set-map-${id}`).element.closest(".field");
-    expect(second("ships_key")?.classList.contains("layerslot")).toBe(true);
+    expect(second("ships_host")?.classList.contains("layerslot")).toBe(true);
     await wrapper.find("#set-map-ships").setValue("receiver");
     expect(second("ships_host")?.classList.contains("layerslot")).toBe(true);
     expect(second("ships")?.classList.contains("layerslot")).toBe(false);
@@ -309,89 +307,15 @@ describe("the state of an own receiver in words", () => {
     expect(css).toMatch(/\.field\.layerslot\s*\{\s*min-height:\s*2\.8em;/);
   });
 
-  describe("the AISStream key", () => {
-    const MASK = "********";
-    const keyRow = (wrapper: ReturnType<typeof make>["wrapper"]) =>
-      wrapper.find("#set-map-ships_key").element.closest<HTMLElement>(".field");
-
-    it("keeps the key's room while another source is chosen, so nothing moves when AISStream is chosen", async () => {
-      const { wrapper } = make({ "map/ships": "fintraffic" });
-      const row = keyRow(wrapper);
-      expect(row?.classList.contains("field-room")).toBe(true);
-      expect(row?.hasAttribute("inert")).toBe(true);
-      await wrapper.find("#set-map-ships").setValue("aisstream");
-      expect(keyRow(wrapper)).toBe(row);
-      expect(row?.classList.contains("field-room")).toBe(false);
-      expect(row?.hasAttribute("inert")).toBe(false);
-    });
-
-    it("has a masked field, a link to the page where a key is made, opened in a new tab, and an (i) of one line", async () => {
-      const { wrapper } = make({ "map/ships": "aisstream", "map/ships_key": MASK }, [
-        mapLayer("aircraft"),
-        mapLayer("ships", { source: "aisstream" }),
-      ]);
-      const input = wrapper.find<HTMLInputElement>("#set-map-ships_key");
-      expect(input.attributes("type")).toBe("password");
-      expect(input.element.value).toBe(MASK);
-      expect(wrapper.find('label[for="set-map-ships_key"]').text()).toBe("Key");
-      const link = keyRow(wrapper)?.querySelector("a.field-link");
-      expect(link?.textContent).toBe("Get a key");
-      expect(link?.getAttribute("href")).toBe(AISSTREAM_KEY_URL);
-      expect(link?.getAttribute("target")).toBe("_blank");
-      expect(link?.getAttribute("rel")).toContain("noopener");
-      keyRow(wrapper)?.querySelector<HTMLElement>(".info-toggle")?.click();
-      await wrapper.vm.$nextTick();
-      expect([...(keyRow(wrapper)?.querySelectorAll(".info-line") ?? [])].map((l) => l.textContent)).toEqual([
-        "The key is your own, and AISStream gives it for free.",
-      ]);
-      expect(keyRow(wrapper)?.querySelector(".info-toggle")?.hasAttribute("title")).toBe(false);
-    });
-
-    it("saves a typed key when the field is left", async () => {
-      const { wrapper, send } = make({ "map/ships": "aisstream" }, [
-        mapLayer("aircraft"),
-        mapLayer("ships", { source: "aisstream" }),
-      ]);
-      await wrapper.find("#set-map-ships_key").setValue("0123456789abcdef0123456789abcdef01234567");
-      await wrapper.find("#set-map-ships_key").trigger("blur");
-      expect(send).toHaveBeenLastCalledWith({
-        cmd: "set_config",
-        values: { "map/ships_key": "0123456789abcdef0123456789abcdef01234567" },
-      });
-    });
-
-    it("says in a status row under the field that AISStream did not accept the key, its room kept before", async () => {
-      const layers = (problem: "" | "key_refused") => [
-        mapLayer("aircraft"),
-        mapLayer("ships", { source: "aisstream", problem }),
-      ];
-      const { wrapper, daemon } = make({ "map/ships": "aisstream", "map/ships_key": MASK }, layers(""));
-      const row = () => wrapper.find(".keystatus");
-      expect(row().exists()).toBe(true);
-      expect(row().classes()).toContain("field-room");
-      expect(row().attributes("aria-hidden")).toBe("true");
-      const room = row().html();
-      daemon.map.value = mapState({ layers: layers("key_refused") });
-      await wrapper.vm.$nextTick();
-      expect(row().classes()).not.toContain("field-room");
-      expect(row().attributes("aria-hidden")).toBeUndefined();
-      expect(row().find(".statetext").text()).toBe("waiting");
-      expect(row().find(".tncstatus").text()).toBe("AISStream did not accept this key.");
-      expect(
-        row()
-          .html()
-          .replace(/ class="[^"]*"| aria-hidden="true"| inert=""/g, ""),
-      ).toBe(room.replace(/ class="[^"]*"| aria-hidden="true"| inert=""/g, ""));
-      expect(keyRow(wrapper)?.querySelector(".field-error")).toBeNull();
-    });
-
-    it("gives the key's place to the receiver's address while My own receiver is chosen", () => {
-      const { wrapper } = make({ "map/ships": "receiver" }, [
-        mapLayer("aircraft"),
-        mapLayer("ships", { source: "receiver" }),
-      ]);
+  describe("Open Waters", () => {
+    it("is chosen with no key: its box has the address row's room, as with Fintraffic", async () => {
+      const { wrapper, send } = make({ "map/ships": "fintraffic" });
+      await wrapper.find("#set-map-ships").setValue("openwaters");
+      expect(send).toHaveBeenLastCalledWith({ cmd: "set_config", values: { "map/ships": "openwaters" } });
       expect(wrapper.find("#set-map-ships_key").exists()).toBe(false);
-      expect(wrapper.find("#set-map-ships_host").exists()).toBe(true);
+      expect(wrapper.find("input[type=password]").exists()).toBe(false);
+      expect(roomOnly(wrapper, "#set-map-ships_host")).toBe(true);
+      expect(roomOnly(wrapper, ".receiverstatus")).toBe(true);
     });
   });
 });

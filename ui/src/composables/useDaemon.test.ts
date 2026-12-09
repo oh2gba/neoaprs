@@ -476,6 +476,14 @@ describe("useDaemon", () => {
     });
   });
 
+  it("takes from the hello the version the daemon was updated from, none from a daemon that does not say it", () => {
+    const { daemon, socket } = setUp();
+    socket.say(hello({ version: "0.44.0", updated_from: "0.42.2" }));
+    expect([daemon.version.value, daemon.updatedFrom.value]).toEqual(["0.44.0", "0.42.2"]);
+    socket.say(hello({ version: "0.44.0" }));
+    expect(daemon.updatedFrom.value).toBe("");
+  });
+
   it("does not load the page again, nor refuse it, for a daemon of another version of NeoAPRS with the protocol and the build of the page", () => {
     const reload = vi.spyOn(location, "reload").mockImplementation(() => undefined);
     const { daemon, socket } = setUp();

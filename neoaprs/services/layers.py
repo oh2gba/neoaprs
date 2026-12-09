@@ -1,8 +1,8 @@
 """The map's traffic layers (aircraft and ships): the source in force of each layer, kept in memory.
 
 A source is asked only while a page looks at its layer, as often as its feed allows.
-NEOAPRS_UPDATE_CHECK=0 asks no service; NEOAPRS_LAYERS_URL (and NEOAPRS_AISSTREAM_URL for
-AISStream) on this computer replaces the services even then."""
+NEOAPRS_UPDATE_CHECK=0 asks no service; NEOAPRS_LAYERS_URL (and NEOAPRS_OPENWATERS_URL for
+Open Waters) on this computer replaces the services even then."""
 
 import asyncio
 import logging
@@ -25,7 +25,6 @@ from neoaprs.layerthing import (
     Layer,
     LayerState,
     LayerTable,
-    Problem,
     ReceiverState,
     Source,
     Thing,
@@ -44,17 +43,17 @@ from neoaprs.updatefetch import fetch_feed
 from neoaprs.versions import on_this_computer
 
 from .layerasked import AskedFeed, AskedSource, FetchFeed, LayerSource, SourceContext
-from .layeraisstream import AisStreamShips
+from .layeropenwaters import OpenWatersShips
 from .layerships import FintrafficShips, ShipReceiver
 from .updatecheck import ENV_SWITCH
 
 log = logging.getLogger("neoaprs.layers")
 
 ENV_URL = "NEOAPRS_LAYERS_URL"
-ENV_STREAM = "NEOAPRS_AISSTREAM_URL"
+ENV_STREAM = "NEOAPRS_OPENWATERS_URL"
 RECEIVER_TIMEOUT_SEC = 4.0  # per place tried
 RECEIVER_BACKOFF_MAX_SEC = 60.0  # short, as a receiver on the local network returns soon
-SERVICE_NAMES = {"adsbfi": "adsb.fi", "adsblol": "adsb.lol", "fintraffic": "Fintraffic", "aisstream": "AISStream"}
+SERVICE_NAMES = {"adsbfi": "adsb.fi", "adsblol": "adsb.lol", "fintraffic": "Fintraffic", "openwaters": "Open Waters"}
 NO_WAIT_SEC = 1.0  # pause when another asker took the feed first
 # A layer is asked on for this long after its last page stopped looking, so that a page that comes
 # back from another tab or a reload finds the source going and its trails whole.
@@ -208,11 +207,10 @@ SOURCES: dict[tuple[Layer, Source], Maker] = {
     ("aircraft", "radarcape"): Radarcape,
     ("aircraft", "receiver"): AircraftReceiver,
     ("ships", "fintraffic"): FintrafficShips,
-    ("ships", "aisstream"): lambda ctx: AisStreamShips(ctx, ctx.config().map_ships_key, ctx.stream),
+    ("ships", "openwaters"): lambda ctx: OpenWatersShips(ctx, ctx.stream),
     ("ships", "receiver"): ShipReceiver,
 }
-# The source in force and, for a receiver its address, for AISStream its key; a source is made again
-# when either changes.
+# The source in force and, for a receiver, its address; a source is made again when either changes.
 Key = tuple[Source, str]
 
 
@@ -221,8 +219,6 @@ def chosen(config: Config, layer: Layer) -> str:
 
 
 def _address(config: Config, layer: Layer, source: Source) -> str:
-    if source == "aisstream":
-        return config.map_ships_key
     if source not in OWN_RECEIVERS:
         return ""
     return config.map_aircraft_host if layer == "aircraft" else config.map_ships_host
@@ -282,14 +278,9 @@ class Layers:
             source = in_force(layer, chosen(config, layer), offer)
             held = self._held.get(layer)
             made = held[1] if held is not None and held[0][0] == source else None
-            problem: Problem = getattr(made, "problem", "")
             found.append(
                 LayerState(
-                    layer,
-                    source,
-                    offer,
-                    made.receiver() if made is not None and source in OWN_RECEIVERS else None,
-                    problem,
+                    layer, source, offer, made.receiver() if made is not None and source in OWN_RECEIVERS else None
                 )
             )
         return found
@@ -323,12 +314,14 @@ class Layers:
             return LayerTable(layer, source, False, ())
         now, limit = self._clock(), max_age_sec(layer, source)
         things = tuple(thing for thing in made.things() if (now - thing.at).total_seconds() <= limit)
+        credited = getattr(made, "credits", None)
         return LayerTable(
             layer,
             source,
             made.away,
             things,
             self._trails[layer].trails([thing.id for thing in things], now) if trails else (),
+            () if credited is None else credited(things),
         )
 
     def watch(self, layer: Layer, on: bool) -> None:
@@ -354,13 +347,6 @@ class Layers:
     # ---- the settings and our position
     def config_changed(self, config: Config) -> None:
         self._refresh()
-
-    def key_saved(self) -> None:
-        """Make a refused AISStream source again when a key is saved, also the same one."""
-        held = self._held.get("ships")
-        if held is not None and getattr(held[1], "problem", "") == "key_refused":
-            self._replace("ships", held[0], held)
-            self._maybe_changed()
 
     def moved(self) -> None:
         """Re-evaluate the ships offer and any service that had no position."""
@@ -404,7 +390,7 @@ class Layers:
             self._retired.remove(old)
 
     def _context(self, layer: Layer, source: Source) -> SourceContext:
-        stream = source == "aisstream"
+        stream = source == "openwaters"
         return SourceContext(
             layer,
             source,

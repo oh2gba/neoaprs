@@ -51,12 +51,12 @@ class RadioSpec:
 
     @property
     def rtype(self) -> RadioType:
-        """Return its type in force, slowed if ticked On HF (RadioTypeError if unknown)."""
+        """Return its type in force, slowed if on HF (RadioTypeError if unknown)."""
         return in_force(type_of(self.type), self.slowed)
 
     @property
     def slowed(self) -> bool:
-        """Whether its type has the tick On HF and it is ticked; a bad stored value is unticked (it is
+        """Whether its type runs on either band (`on_hf`) and it is on HF; a bad stored value is VHF/UHF (it is
         reported once, where the stored settings are read: configradios._checked)."""
         try:
             field = type_of(self.type).field("on_hf")

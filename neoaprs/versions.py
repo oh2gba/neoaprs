@@ -85,6 +85,11 @@ def parse_update(body: bytes | str) -> Update | None:
     return Update(version, url if url.startswith("https://") else "", message[:MAX_MESSAGE])
 
 
+def is_version(text: str) -> bool:
+    """Whether the text is a version as the version page names one: `0.43.0`, `1.0.0-rc1`."""
+    return _VERSION.fullmatch(text) is not None
+
+
 def platform_name(system: str, machine: str, appimage: bool, container: bool = False) -> str:
     if container:
         return "linux-container"

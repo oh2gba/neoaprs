@@ -53,8 +53,10 @@ from neoaprs.config import (
     INSTALL_ID,
     LAST_PORT,
     RADIO_STATE,
+    RAN_VERSION,
     STATE_BEFORE_31,
     STATE_KEYS,
+    UPDATED_FROM,
     Config,
 )
 from neoaprs.configradios import FLAT_HOMES, FLAT_KINDS, flat_moved, flat_now, radio_key_of
@@ -134,7 +136,7 @@ def daemon_state(key: str) -> bool:
     return (
         key in STATE_KEYS
         or key in STATE_BEFORE_31
-        or key == LAST_PORT
+        or key in (LAST_PORT, RAN_VERSION, UPDATED_FROM)
         or (radio is not None and radio[1] in RADIO_STATE and radio[1] != "last_port")
     )
 
@@ -146,6 +148,8 @@ def kept_note(key: str) -> str:
         return "kept by the daemon (the secret that goes with this installation's lines in Sked), not a setting"
     if key == NOT_COUNTED:
         return "whether the update check sends the number 0, so that this run is not counted (set with db set), not a setting"
+    if key in (RAN_VERSION, UPDATED_FROM):
+        return "kept by the daemon (the version that ran last and the one it was updated from), not a setting"
     if radio_key_of(key) is not None:
         return "kept by the daemon (a radio's own: when its beacon or its status last sent, the port its search found), not a setting"
     return (

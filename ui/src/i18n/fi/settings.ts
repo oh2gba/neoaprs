@@ -71,8 +71,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.symbol.overlay": "Kirjain tai numero päällä",
 
   "settings.comment.label": "Kommentti",
-  "settings.comment.tip1":
-    "Lyhyt teksti, joka lähtee jokaisen majakan mukana ja näkyy nimesi vieressä kartalla. Enintään {max} merkkiä.",
+  "settings.comment.tip1": "Lähtee majakkasi mukana ja näkyy kartalla kutsusi vieressä.",
 
   "settings.station_status.name": "Tilaviesti",
   "settings.station_status.label": "Teksti",
@@ -118,10 +117,6 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.tcp_host.tip1": "Tietokone, jossa oma Direwolf tai soundmodem toimii: 127.0.0.1 on tämä tietokone.",
   "settings.tcp_port.label": "Portti",
   "settings.tcp_port.tip1": "Direwolf kuuntelee porttia 8001 ja soundmodem porttia 8100, ellet ole muuttanut sitä.",
-  "settings.on_hf.label": "HF:llä",
-  "settings.on_hf.tip_label": "Tietoa: HF:llä",
-  "settings.on_hf.tip1":
-    "Valitse tämä, kun TNC on HF-radiossa: NeoAPRS lähettää sillä silloin harvemmin, kuten Mercuryllä.",
   "settings.board_host.tip1": "Kortin osoite verkossasi sellaisena kuin sen oma verkkosivu sen näyttää.",
   "settings.board_port.tip1": "Kortin KISS-portti: 8001, ellet ole muuttanut sitä kortilla.",
   "settings.board_host.label": "Osoite",
@@ -170,6 +165,11 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.hf_frequencies.what":
     "Projektin ehdottamat taajuudet APRS:lle Mercuryn kautta. Viritä radio yhdelle niistä, yläsivukaista (USB).",
   "settings.psk_report.box": "PSK Reporter",
+  "settings.timetable.box": "Aikataulu",
+  "settings.timetable.time": "Aika",
+  "settings.timetable.add": "Lisää aika",
+  "settings.timetable.remove": "Poista {time}",
+  "settings.timetable.day": "Taajuudet vuorokauden mittaan",
   "settings.psk_report.tip_label": "Tietoa: PSK Reporter",
   "settings.psk_report.tip1":
     "Tämän radion kuulemat asemat ilmoitetaan pskreporter.info-palveluun, ja ne näkyvät sen kartalla moodilla NEOAPRS, asemasi kuulemina.",
@@ -394,11 +394,18 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.path.direct": "Vain suoraan (ei digipeatereita)",
   "settings.path.custom": "Oma…",
   "settings.path.custom_label": "Digipeaterit",
+  "settings.explain.timetable.title": "Aikataulu",
+  "settings.explain.timetable.line1":
+    "Kunakin aikana radio vaihtaa sen taajuudelle ja pysyy siinä seuraavaan aikaan asti.",
+  "settings.explain.timetable.line2":
+    "Se odottaa, kun radio lähettää. Radion valikosta valittu taajuus pysäyttää sen, kunnes Aikataulu valitaan uudelleen.",
+  "settings.explain.timetable.picture":
+    "Vuorokausipalkki: yöllä 3.585 MHz, klo 06:00–18:00 7.041 MHz; nyt radio seuraa sitä taajuudella 7.041 MHz.",
   "settings.explain.path.title": "Polku",
   "settings.explain.path.line1": "Polku kertoo, kuinka monta kertaa digipeaterit saavat välittää pakettisi.",
   "settings.explain.path.line2": "Jokainen hyppy vie kauemmas, ja Vain suoraan ei käytä digipeateria.",
   "settings.explain.path.picture":
-    "Asemasi {call} lähettää polulla WIDE2-2: yksi digipeateri välittää sen, sitten toinen, ja se tavoittaa Q1ABC:n.",
+    "Asemasi {call} lähettää polulla WIDE1-1: digipeateri välittää sen eteenpäin, ja se tavoittaa Q1ABC:n.",
 
   "settings.confirm.label": "Vahvista",
   "settings.confirm.yes": "Kyllä",
@@ -559,8 +566,7 @@ export const settings: Record<keyof typeof source, Message> = {
   "settings.position.fixed": "Kiinteä",
   "settings.position.gpsd": "GPS gpsd:n kautta",
   "settings.position.serial": "GPS sarjaportissa",
-  "settings.position.tip1":
-    "Kiinteä: asema pysyy alla olevassa sijainnissa. GPS: sijainti, suunta ja nopeus tulevat vastaanottimelta.",
+  "settings.position.tip1": "Kiinteä: alla oleva paikka. GPS: missä olet nyt.",
   "settings.gps_host.label": "gpsd:n osoite",
   "settings.gps_host.tip1":
     "Missä gpsd kuuntelee, muodossa isäntä:portti; jätä ennalleen, kun gpsd toimii tällä tietokoneella.",

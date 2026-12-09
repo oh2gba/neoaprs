@@ -22,17 +22,20 @@
 // a window at the bottom left beside the work (a sheet at the bottom on a phone, under the top bar
 // and the tabs), no dimmed page, the focus free to leave it; it takes the focus when it opens, gives
 // it back on closing unless it is elsewhere, and closes by its cross or Escape while the focus is in it.
+// Both forms are moved by their head where they are `movable` (not on a phone), as the cards over the map are
+// (useFreeDrag), and stay where they were put.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import IconButton from "@/components/IconButton.vue";
 import UpdateSteps from "@/components/UpdateSteps.vue";
 import { t } from "@/i18n";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useDialogFocus } from "@/composables/useDialogFocus";
+import { useFreeDrag } from "@/composables/useFreeDrag";
 import { useCommandInFlight } from "@/composables/useInFlight";
 import { noteBlocks } from "@/lib/releasenotes";
 import { problemText, progressText, releaseNotes, updateHelp, updateRunning } from "@/lib/update";
 
-const props = defineProps<{ version: string; notesOnly?: boolean; since?: string }>();
+const props = defineProps<{ version: string; notesOnly?: boolean; since?: string; movable?: boolean }>();
 const {
   install,
   version: installed,
@@ -68,6 +71,7 @@ const cancellable = computed(
 );
 
 const dialog = ref<HTMLElement | null>(null);
+const drag = useFreeDrag(dialog, "updateplace", () => props.movable === true, ".updatedialog-head");
 const keys = props.notesOnly
   ? useBesideFocus()
   : useDialogFocus(dialog, () => emit("close"), {
@@ -125,10 +129,13 @@ const cancel = (): boolean => send({ cmd: "update_cancel" });
     <section
       ref="dialog"
       class="updatedialog"
+      :class="{ moved: drag.moved.value, movable }"
+      :style="drag.style.value"
       role="dialog"
       :aria-modal="notesOnly ? undefined : 'true'"
       aria-labelledby="updatedialog-title"
       tabindex="-1"
+      v-on="drag.on"
     >
       <header class="updatedialog-head">
         <div class="updatedialog-titles">

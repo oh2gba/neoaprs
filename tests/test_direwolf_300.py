@@ -1,5 +1,5 @@
-"""Classic APRS on HF: the type "Sound card, 300 (HF)" (Direwolf's 300 baud modem, paced as a slow
-channel) and the tick On HF of the KISS types, which paces a TNC the same way. The fake Direwolf
+"""Classic APRS on HF: the type "Sound card, 300" (Direwolf's 300 baud modem, paced as a slow
+channel) and a KISS type on HF (its `on_hf`, chosen under Packet, HF), which paces a TNC the same way. The fake Direwolf
 of tests/support/fakedirewolf.py says the modem it was configured with.
 """
 

@@ -72,6 +72,7 @@ from .services.stationalerts import StationAlerts
 from .services.frequencies import Frequencies
 from .services.chat import ChatRoom
 from .services.skeds import Skeds
+from .services.timetable import Timetables
 from .services.neo import NeoChat
 from .services.registration import Registration
 from .services.updatecheck import NOT_COUNTED_ID, UpdateCheck
@@ -365,6 +366,9 @@ class Services:
             self.updatecheck.install_id,
             memory=self.store,
             registration=self.registration,
+        )
+        self.timetables = Timetables(
+            lambda: self.config, lambda id: control_of(self.radios.get(id)), lambda now: self.skeds.testing(now), clock
         )
         self.neo = NeoChat(VERSION, where, self._neo_id, registration=self.registration)
         self.layers = Layers(

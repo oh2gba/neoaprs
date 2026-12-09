@@ -798,7 +798,7 @@ describe("the order of a radio's box", () => {
 
   it("has in Set-up everything for the type: the sound card or the port, Find, the radio's control, the keying, Tune and the levels, then the suggested frequencies", () => {
     const { group } = make({}, BOTH);
-    expect(setUp(fm(group))).toEqual(["set-radio-1-port", "set-radio-1-baud", "set-radio-1-on_hf", "set-radio-1-find"]);
+    expect(setUp(fm(group))).toEqual(["set-radio-1-port", "set-radio-1-baud", "set-radio-1-find"]);
     const mercury = setUp(hf(group));
     expect(mercury).toEqual([
       "set-radio-2-sound_card",

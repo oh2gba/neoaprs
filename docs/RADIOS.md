@@ -1,6 +1,6 @@
 # Radios and TNCs
 
-How to connect your radio or TNC to NeoAPRS, on Linux, Windows or macOS. In the page, **Settings** tab, **Radio** group, **Add radio** lists the types under four headings, **Packet (classic APRS)**, **Mercury (DATAC3)**, **LoRa** and **Without a radio**; choose the **Radio type** and, for a serial one, the **Port** and **Speed**; for a sound card, the **Sound card** and **Keying**; for a program or a board on the network, the **Address** and **Port**. On Linux an empty serial port means NeoAPRS searches the USB serial ports; on Windows pick the COM port from the list. **Find my radio**, in the Settings tab and in the setup guide, tries the ports for you (Linux, Windows, macOS). With no radio at all, a *Dummy* radio makes up traffic to try NeoAPRS with.
+How to connect your radio or TNC to NeoAPRS, on Linux, Windows or macOS. In the page, **Settings** tab, **Radio** group, **Add radio** lists the types under five headings, **Packet, VHF/UHF**, **Packet, HF**, **Mercury (DATAC3)**, **LoRa** and **Without a radio**; choose the **Radio type** and, for a serial one, the **Port** and **Speed**; for a sound card, the **Sound card** and **Keying**; for a program or a board on the network, the **Address** and **Port**. On Linux an empty serial port means NeoAPRS searches the USB serial ports; on Windows pick the COM port from the list. **Find my radio**, in the Settings tab and in the setup guide, tries the ports for you (Linux, Windows, macOS). With no radio at all, a *Dummy* radio makes up traffic to try NeoAPRS with.
 
 ## Which radio or TNC do you have?
 
@@ -146,7 +146,7 @@ A LoRa APRS board is an ESP32 board with a LoRa chip (a LilyGO LoRa32 or T-Beam,
 
 For a radio on a sound-card interface (Digirig, AIOC, SignaLink, a USB dongle, a radio's USB audio): NeoAPRS carries Direwolf and runs it for you, on Windows and Linux. There is nothing to install.
 
-1. Settings → Radio → Add radio, under Packet: *Sound card, 1200 (VHF/UHF)* for an FM radio, or *Sound card, 300 (HF)* for classic APRS on an SSB radio on HF; then Add.
+1. Settings → Radio → Add radio: *Sound card, 1200* under Packet, VHF/UHF for an FM radio, or *Sound card, 300* under Packet, HF for classic APRS on an SSB radio on HF; then Add.
 2. In its box: the Sound card (the interface's card is proposed), the Keying (RTS of a Digirig's serial port, the CM108 pin of an AIOC, or VOX; proposed from what is plugged in), the Transmit level and the Receive level. Where the sound card has levels of its own, the Transmit level is a slider for its playback level and the Receive level has a slider for its capture level; NeoAPRS puts what you set back on the card at every start.
 3. Tune sends alternating tones for ten seconds, to set the deviation; Test keys the radio for a second. The Receive level shows the audio as it arrives, ten times a second while you look at it: a packet should reach the green.
 
@@ -156,7 +156,7 @@ For a radio on a sound-card interface (Digirig, AIOC, SignaLink, a USB dongle, a
 - On Linux, keying by a CM108 pin (an AIOC, a dongle) needs your user to be allowed to write the chip's `/dev/hidraw` device, which a udev rule gives; without it the radio waits and says its keying could not be opened.
 - A Mac has no Sound card types under Packet yet: run your own Direwolf there, as below.
 - **Radio control (CAT)**: choose the radio's model and its CAT port in **Radio control**, and NeoAPRS reads the radio's frequency and mode through the rigctld it carries, and can key the radio by CAT (**By the radio's control**) or by RTS or DTR of the CAT port. For a station whose CAT port another program holds (flrig, with Winlink Express or VarAC beside it), choose **flrig** or **rigctld** there instead, and an **Address** if the program is not on this computer at its own port (flrig 12345, rigctld 4532); NeoAPRS then starts nothing and opens no serial port for it. Keyed by the control, Direwolf sends 400 ms of flags first instead of 300; if the control does not answer, the radio's frames wait and its line says so, and a key-up is asked for again until it is confirmed. The same works for a Mercury radio (below); the manual has it all ([radio control](manual/radio-control.md)).
-- **On HF** (*Sound card, 300 (HF)*): Direwolf's 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded ([direwolf.md](direwolf.md#300-baud-on-hf)). The usual dial is 10.1476 MHz USB. A packet takes seconds there, so the radio is paced as a Mercury radio: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes, a pause before each retry; its digipeater is a tick that repeats as a fill-in at that pace, it has no SmartBeaconing, and its frames go by WIDE1-1 while its path is at Default. A KISS TNC on an HF radio gets the same with the tick **On HF** in its box.
+- **On HF** (*Sound card, 300*): Direwolf's 300 baud modem, the tones 1600 and 1800 Hz with seven decoders 30 Hz apart, so that a station up to about 100 Hz off the dial is still decoded ([direwolf.md](direwolf.md#300-baud-on-hf)). The usual dial is 10.1476 MHz USB. A packet takes seconds there, so the radio is paced as a Mercury radio: the beacon every 30 minutes at the most often, a random pause of up to 5 minutes, a pause before each retry; its digipeater is a tick that repeats as a fill-in at that pace, it has no SmartBeaconing, and its frames go by WIDE1-1 while its path is at Default. A KISS TNC on an HF radio gets the same with the tick **On HF** in its box.
 
 ### Yaesu FTX-1
 
@@ -200,7 +200,7 @@ KISSPORT 8001
 ```
 
 3. Start it: `direwolf -c direwolf.conf` (Windows: `direwolf.exe -c direwolf.conf`). It prints "Ready to accept KISS client application on port 8001".
-4. NeoAPRS: Radio type *Direwolf*, Address `127.0.0.1`, Port `8001`. For a Direwolf of your own on HF, tick **On HF** in its box.
+4. NeoAPRS: Radio type *Direwolf*, Address `127.0.0.1`, Port `8001`. For a Direwolf of your own on HF, choose *Direwolf* under **Packet, HF**.
 5. Direwolf on another machine (a Pi): enter its address as the Address. Port 8001 is open to the whole network: keep it inside your LAN.
 
 - Channels, TX delay and the like are Direwolf's: see its User Guide.

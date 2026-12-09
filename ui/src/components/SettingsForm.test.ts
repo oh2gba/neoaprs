@@ -105,15 +105,14 @@ describe("SettingsForm", () => {
     expect(wrapper.findAll(".field")).toHaveLength(
       CONFIG_KEYS.filter((k) => !beacons.some((prefix) => k.startsWith(prefix)) && !elsewhere.includes(k)).length +
         1 + // (the radio's Enable, the first row of its box)
-        5 + // (the radio's own fields behind its status: its type, its path, its port, its speed and On HF)
+        4 + // (the radio's own fields behind its status: its type, its path, its port and its speed)
         // the New version row of the Update check group and the Logs row of the Help group, which
         // are no settings
         2 +
         2 - // (the browser's own: Sound, Notification)
         1 + // (the computer's Notification: only where the computer has a pop-up, which this one has not)
         1 + // (Language)
-        -1 + // (the Ships box's receiver's address: in the key's place only with My own receiver)
-        -2 + // (the aircraft's address and the ships' key: under Source only while a source is chosen)
+        -2 + // (the receivers' addresses of Aircraft and Ships: under Source only while a source is chosen)
         1, // (Add radio, the last row of the Radio group; one radio has no Name)
     );
     expect(wrapper.find("#set-igate-password").exists()).toBe(false);
@@ -179,18 +178,25 @@ describe("SettingsForm", () => {
       expect(wrapper.find(".settings details.disclosure summary").text()).not.toBe("SmartBeaconing");
     });
 
-    it("has the (i) of the choice, which says what each answer makes the station", async () => {
+    it("has the (i) of the choice, one short line of what each answer makes the station", async () => {
       const { wrapper } = make({}, "beacon");
       const field = wrapper.find("#set-gps-source").element.closest(".field");
       expect(field?.querySelector(".info-toggle")).not.toBeNull();
       (field?.querySelector(".info-toggle") as HTMLElement).click();
       await wrapper.vm.$nextTick();
-      expect(field?.querySelector(".info-text")?.textContent).toContain(
-        "Fixed: the station stays at the location below",
-      );
-      expect(field?.querySelector(".info-text")?.textContent).toContain(
-        "A GPS: position, course and speed come from the receiver",
-      );
+      expect([...(field?.querySelectorAll(".info-line") ?? [])].map((line) => line.textContent?.trim())).toEqual([
+        "Fixed: the place below. A GPS: where you are now.",
+      ]);
+    });
+
+    it("has the (i) of the comment, one short line without a range", async () => {
+      const { wrapper } = make({}, "beacon");
+      const field = wrapper.find("#set-station-comment").element.closest(".field");
+      (field?.querySelector(".info-toggle") as HTMLElement).click();
+      await wrapper.vm.$nextTick();
+      expect([...(field?.querySelectorAll(".info-line") ?? [])].map((line) => line.textContent?.trim())).toEqual([
+        "Sent with your beacon and shown beside your call on the map.",
+      ]);
     });
 
     it("asks for the address of gpsd for gpsd, with the default as the placeholder, and no place to give while a GPS is chosen", () => {
@@ -633,16 +639,33 @@ describe("SettingsForm", () => {
       const { wrapper } = make();
       const select = wrapper.find<HTMLSelectElement>("#set-radio-1-type");
       expect(wrapper.find("label[for=set-radio-1-type]").text()).toBe("Radio type");
-      expect(select.findAll("option").map((o) => o.text())).toEqual([
-        "Packet, sound card, 1200",
-        "Packet, sound card, 300",
-        "Packet, KISS TNC",
-        "Packet, TM-D710, TH-D72",
-        "Packet, TH-D7, TM-D700, TNC-2",
-        "Packet, Kantronics KPC-3+",
-        "Packet, Direwolf",
-        "Packet, Yaesu FTM, receive only",
-        "Dummy packet radio",
+      expect(
+        select.findAll("optgroup").map((g) => [g.attributes("label"), g.findAll("option").map((o) => o.text())]),
+      ).toEqual([
+        [
+          "Packet, VHF/UHF",
+          [
+            "Packet, sound card, 1200 (VHF/UHF)",
+            "Packet, KISS TNC (VHF/UHF)",
+            "Packet, TM-D710, TH-D72 (VHF/UHF)",
+            "Packet, TH-D7, TM-D700, TNC-2 (VHF/UHF)",
+            "Packet, Kantronics KPC-3+ (VHF/UHF)",
+            "Packet, Direwolf (VHF/UHF)",
+            "Packet, Yaesu FTM, receive only (VHF/UHF)",
+          ],
+        ],
+        [
+          "Packet, HF",
+          [
+            "Packet, sound card, 300 (HF)",
+            "Packet, KISS TNC (HF)",
+            "Packet, TM-D710, TH-D72 (HF)",
+            "Packet, TH-D7, TM-D700, TNC-2 (HF)",
+            "Packet, Kantronics KPC-3+ (HF)",
+            "Packet, Direwolf (HF)",
+          ],
+        ],
+        ["Without a radio", ["Dummy packet radio"]],
       ]);
       expect(select.element.value).toBe("kenwood-tnc2");
     });
@@ -654,7 +677,6 @@ describe("SettingsForm", () => {
         "set-radio-1-path",
         "set-radio-1-port",
         "set-radio-1-baud",
-        "set-radio-1-on_hf",
       ]);
       await wrapper.find("#set-radio-1-type").setValue("kiss");
       expect(send).toHaveBeenLastCalledWith({ cmd: "radio_change", radio: 1, type: "kiss" });
@@ -663,7 +685,6 @@ describe("SettingsForm", () => {
         "set-radio-1-path",
         "set-radio-1-port",
         "set-radio-1-baud",
-        "set-radio-1-on_hf",
       ]);
     });
 
@@ -674,7 +695,6 @@ describe("SettingsForm", () => {
         "set-radio-1-path",
         "set-radio-1-tcp_host",
         "set-radio-1-tcp_port",
-        "set-radio-1-on_hf",
       ]);
       expect(wrapper.find("#set-radio-1-tcp_port").attributes("placeholder")).toBe("8001");
     });
@@ -688,7 +708,6 @@ describe("SettingsForm", () => {
         "set-radio-1-path",
         "set-radio-1-port",
         "set-radio-1-baud",
-        "set-radio-1-on_hf",
       ]);
       expect(wrapper.find<HTMLInputElement>("#set-radio-1-baud").element.value).toBe("57600");
     });
@@ -779,23 +798,23 @@ describe("SettingsForm", () => {
 
     it("shows the port of the owner's station once, and not which ports the search looks at or skips (those stay in the daemon)", () => {
       const { wrapper } = withPorts(OWNER);
-      expect(labels(wrapper)).toEqual(["Radio type", "Path", "Port", "Speed", "On HF"]);
+      expect(labels(wrapper)).toEqual(["Radio type", "Path", "Port", "Speed"]);
       expect(wrapper.find("#set-serial-pattern").exists()).toBe(false);
       expect(wrapper.find("#set-serial-skip").exists()).toBe(false);
       expect(headings(wrapper)).toHaveLength(0);
     });
 
     it("says not set for the empty port where the daemon does not search", () => {
-      expect(labels(withPorts().wrapper)).toEqual(["Radio type", "Path", "Port", "Speed", "On HF"]);
+      expect(labels(withPorts().wrapper)).toEqual(["Radio type", "Path", "Port", "Speed"]);
       const { wrapper } = withPorts({}, portList({ search: false }));
-      expect(labels(wrapper)).toEqual(["Radio type", "Path", "Port", "Speed", "On HF"]);
+      expect(labels(wrapper)).toEqual(["Radio type", "Path", "Port", "Speed"]);
       expect(headings(wrapper)).toHaveLength(0);
       expect(options(wrapper)[0]).toBe("not set");
     });
 
     it("shows no search and no serial port for the operator's own Direwolf or soundmodem", () => {
       const { wrapper } = make(OWNER, "settings", { ports: portList(), radios: radiosTopic(radioRow(1, "kiss-tcp")) });
-      expect(labels(wrapper)).toEqual(["Radio type", "Path", "Address", "Port", "On HF"]);
+      expect(labels(wrapper)).toEqual(["Radio type", "Path", "Address", "Port"]);
       expect(wrapper.find("#set-radio-1-port").exists()).toBe(false);
       expect(headings(wrapper)).toHaveLength(0);
     });
@@ -1504,10 +1523,10 @@ describe("SettingsForm", () => {
       expect(boxes.map((b) => b.find("legend").text())).toEqual(["Aircraft", "Ships"]);
       expect(boxes.map((box) => box.findAll(".field label").map((l) => l.text()))).toEqual([
         ["Source", "Receiver's address"],
-        ["Source", "Key"],
+        ["Source", "Receiver's address"],
       ]);
       expect(boxes[0]?.find(".field:has(#set-map-aircraft_host)").classes()).toContain("field-room");
-      expect(boxes[1]?.find(".field:has(#set-map-ships_key)").classes()).toContain("field-room");
+      expect(boxes[1]?.find(".field:has(#set-map-ships_host)").classes()).toContain("field-room");
       for (const box of boxes) {
         expect(box.find("legend").attributes("title")).toBeUndefined();
         expect(box.find("legend .info-toggle").exists()).toBe(false);

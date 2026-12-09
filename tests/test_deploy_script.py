@@ -53,7 +53,7 @@ TRACKED = [
     "server/neo/.htaccess",
     "server/neo/support/send.php",
     "server/neo/private/.htaccess",
-    "server/neo/lang/fi.md",
+    "server/neo/lang/fi.txt",
     "site/index.html",
     "site/shots/a.png",
     "site/signals/a.wav",
@@ -160,7 +160,7 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
     langs = [to for t, local, to in zip(args, args[1:], args[2:]) if t == "-T" and Path(local).parent.name == "lang"]
     assert langs == [f"{HOST}/private/keep/lang/en.txt", f"{HOST}/private/keep/lang/fi.txt"], "beside the pack"
     assert "-*chmod 600 /private/keep/lang/fi.txt" in args
-    assert not any(a.endswith("lang/fi.md") for a in args), "the guidance goes up inside the language files only"
+    assert f"{HOST}/lang/fi.txt" not in args, "the guidance goes up inside the language files only"
     assert "no key of Neo" in done.stderr and not any(a.endswith("claude.key") for a in args)
     expected = {
         "server/version.php",
@@ -204,7 +204,7 @@ def test_the_list_shows_the_same_without_asking_the_network(repo: Path, tools: P
         "private/keep/lang/fi.txt",
         "private/keep/claude.key",
     } <= {line.strip() for line in listed.splitlines()}
-    assert "lang/fi.md" not in listed
+    assert "lang/fi.txt" not in {line.strip() for line in listed.splitlines()}
     assert not any(word in listed for word in ("draft.html", "leaked.txt", "ignored.txt", "send.php.orig", "gone.html"))
     assert "skipped, not tracked by git" in done.stderr and "draft.html" in done.stderr
 

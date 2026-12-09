@@ -8,13 +8,13 @@
 // Send (ComposeBar inline). A fixed line of Neo is said in the page's own words, and so is ours past the day's
 // lines. The field is off while a line cannot be said. While the server takes lines only from approved
 // installations and this one is not, RegisterLine takes the place of the line to write; the line typed stays.
-// Right-click copies a line's text (CopyMenu).
-import InfoTip from "@/components/InfoTip.vue";
+// Right-click copies a line's text (CopyMenu). Its (i) is the pop-up of who answers and what goes with a line.
 import { computed, onMounted, ref } from "vue";
 import ComposeBar from "@/components/ComposeBar.vue";
 import CopyMenu from "@/components/CopyMenu.vue";
 import DownloadLogs from "@/components/DownloadLogs.vue";
 import RegisterLine from "@/components/RegisterLine.vue";
+import TabInfo from "@/components/TabInfo.vue";
 import { useCopyMenu } from "@/composables/useCopyMenu";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useFieldId } from "@/composables/useFieldId";
@@ -80,10 +80,7 @@ onMounted(() => {
         <span aria-hidden="true">‹</span>
       </button>
       <h3 :id="narrow ? NEO_NAME_ID : undefined" class="convo-title named">{{ t("messages.neo_title") }}</h3>
-      <InfoTip :label="t('messages.neo_about_label')">
-        <span class="info-line">{{ t("messages.neo_about1") }}</span>
-        <span class="info-line">{{ t("messages.neo_about2") }}</span>
-      </InfoTip>
+      <TabInfo scene="messages.neo" />
       <p class="convo-what">{{ t("messages.neo_what") }}</p>
       <DownloadLogs />
     </header>

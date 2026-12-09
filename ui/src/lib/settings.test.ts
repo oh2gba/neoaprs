@@ -13,8 +13,10 @@ import {
   valueFor,
 } from "@/lib/settings";
 import {
+  bandTypeText,
   boxKeys,
   boxTitle,
+  chosenType,
   fieldOfKey,
   inputId,
   isRadioKey,
@@ -25,6 +27,7 @@ import {
   typeChoices,
   typeEntry,
   typeText,
+  typeValue,
   unnamed,
 } from "@/lib/settingsradio";
 import { pageRadio } from "@/lib/radios";
@@ -55,7 +58,6 @@ describe("groupKeys", () => {
       "map/aircraft_host",
       "map/ships",
       "map/ships_host",
-      "map/ships_key",
     ]);
   });
   it("gives the My station tab the station keys first (the call, the place, the symbol), then how often and what the beacon says, the antenna, and the status keys", () => {
@@ -206,7 +208,7 @@ describe("groupKeys", () => {
   });
   it("gives the numbers and the examples in the (i) of the fields that have them", () => {
     const tip = (key: string) => (FIELDS[key]?.tip ?? []).join(" ");
-    expect(tip("station/comment")).toContain("43");
+    expect(tip("station/comment")).not.toContain("43"); // one short line, no range
     expect(tip("station/status")).toContain("145.500MHz");
     expect(tip("beacon/interval_min")).toContain("30 minutes");
     expect(tip("status/template")).toMatch(/\{freq\}.*\{mode\}/);
@@ -617,9 +619,29 @@ describe("the radios' own settings in the form", () => {
       "nothing",
     ]);
     expect(["direwolf", "lora-console", "kiss"].map((key) => typeEntry(key))).toEqual([
-      "Sound card, 1200 (VHF/UHF)",
+      "Sound card, 1200",
       "iGate on USB (RX only)",
       "KISS TNC",
+    ]);
+    // In a box's Radio type a Packet type says its band, a TNC's by its choice of the band.
+    expect(
+      [typeValue("kiss", true), typeValue("kiss", false), "direwolf", "direwolf-300", "mercury", "dummy"].map(
+        bandTypeText,
+      ),
+    ).toEqual([
+      "Packet, KISS TNC (HF)",
+      "Packet, KISS TNC (VHF/UHF)",
+      "Packet, sound card, 1200 (VHF/UHF)",
+      "Packet, sound card, 300 (HF)",
+      "Mercury, sound card",
+      "Dummy packet radio",
+    ]);
+    expect(
+      [typeValue("kiss", true), typeValue("direwolf-300", true), typeValue("mercury", true)].map(chosenType),
+    ).toEqual([
+      { type: "kiss", onHf: true },
+      { type: "direwolf-300", onHf: undefined },
+      { type: "mercury", onHf: undefined },
     ]);
     // Every type the daemon lists has its name in the catalogue: no type's key on the page.
     for (const type of RADIO_TYPES) expect(typeText(type.key), type.key).not.toBe(type.key);
@@ -629,11 +651,11 @@ describe("the radios' own settings in the form", () => {
 describe("the keys of a radio's box", () => {
   const radioOf = (id: number, type: string, extra: Partial<RadioRow> = {}) => pageRadio(radioRow(id, type, extra));
 
-  it("are a radio's own fields, radios 1 and 2 as every other, by its type: the port and speed of a serial TNC, the host and port of one over TCP, each with On HF, the card and keying of a modem", () => {
-    expect(boxKeys(radioOf(1, "kiss"))).toEqual(["radio/1/port", "radio/1/baud", "radio/1/on_hf"]);
+  it("are a radio's own fields, radios 1 and 2 as every other, by its type: the port and speed of a serial TNC, the host and port of one over TCP, the card and keying of a modem; never the band, chosen with the type", () => {
+    expect(boxKeys(radioOf(1, "kiss"))).toEqual(["radio/1/port", "radio/1/baud"]);
     expect(boxKeys(radioOf(2, "mercury"))).toEqual(["radio/2/sound_card", "radio/2/keying"]);
-    expect(boxKeys(radioOf(3, "kiss"))).toEqual(["radio/3/port", "radio/3/baud", "radio/3/on_hf"]);
-    expect(boxKeys(radioOf(4, "kiss-tcp"))).toEqual(["radio/4/tcp_host", "radio/4/tcp_port", "radio/4/on_hf"]);
+    expect(boxKeys(radioOf(3, "kiss"))).toEqual(["radio/3/port", "radio/3/baud"]);
+    expect(boxKeys(radioOf(4, "kiss-tcp"))).toEqual(["radio/4/tcp_host", "radio/4/tcp_port"]);
     expect(boxKeys(radioOf(7, "direwolf-300"))).toEqual(["radio/7/sound_card", "radio/7/keying"]);
     expect(boxKeys(radioOf(5, "mercury"))).toEqual(["radio/5/sound_card", "radio/5/keying"]);
     expect(boxKeys(radioOf(6, "dummy"))).toEqual([]);
