@@ -23,3 +23,5 @@ export const AISSTREAM_URL = "https://aisstream.io/";
 export const BARENTSWATCH_URL = "https://www.barentswatch.no/";
 export const KYSTVERKET_URL = "https://www.kystverket.no/";
 export const NLOD_URL = "https://data.norge.no/nlod/en/2.0";
+/** The satellite pictures of the map's Satellite look; its credit names this address. */
+export const EOX_CLOUDLESS_URL = "https://cloudless.eox.at";

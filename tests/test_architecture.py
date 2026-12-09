@@ -898,6 +898,7 @@ LAYER_MODULES = frozenset(
         "neoaprs.web.satellitewire",
         "neoaprs.web.satellitefeed",
         "neoaprs.web.satellitehandlers",
+        "neoaprs.services.imagery",
     }
 )
 WALLED = (

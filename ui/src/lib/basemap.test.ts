@@ -30,6 +30,7 @@ async function basemap(): Promise<{
   archivesPresent: typeof ArchivesPresent;
   archiveUrl: (file?: string, version?: string) => string;
   glyphsUrl: () => string;
+  imageryTiles: () => string;
 }> {
   vi.resetModules();
   return import("@/lib/basemap");
@@ -85,6 +86,11 @@ describe("the addresses of the files the daemon serves", () => {
   it("has the glyph files of the page as the template MapLibre fills in, absolute", async () => {
     const { glyphsUrl } = await basemap();
     expect(glyphsUrl()).toBe("http://127.0.0.1:7303/fonts/{fontstack}/{range}.pbf");
+  });
+
+  it("asks the daemon, on the page's own address, for the satellite pictures, the braces left for MapLibre", async () => {
+    const { imageryTiles } = await basemap();
+    expect(imageryTiles()).toBe("http://127.0.0.1:7303/imagery/{z}/{x}/{y}.jpg");
   });
 });
 

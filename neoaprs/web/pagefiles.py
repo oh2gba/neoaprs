@@ -1,4 +1,5 @@
-"""Files served over HTTP: the page (`Page`, from the snapshot in pagesnapshot.py) and the base map.
+"""Files served over HTTP: the page (`Page`, from the snapshot in pagesnapshot.py), the base map and the satellite
+pictures of the map's Satellite look (`ImageryTile`, services/imagery.py).
 
 All answer only for a known Host name and carry the security headers.
 """
@@ -6,7 +7,7 @@ All answer only for a known Host name and carry the security headers.
 import datetime
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path, PurePath
 from typing import Any, Iterator, Protocol
 
@@ -266,3 +267,29 @@ class Basemap(Files):
                 reason="Not Found: the base map is not in the data folder, fetch it in the Settings tab, Map, Download",
             )
         await super().get(path, include_body)
+
+
+class ImageryTile(SecurityHeaders):
+    """A satellite picture, `/imagery/{z}/{x}/{y}.jpg`, behind the login like the map files.
+
+    A tile there is none of (outside the map's box, no connection, the services off) is 204, which the map draws
+    empty, asked again after a minute."""
+
+    def initialize(self, tile: Callable[[int, int, int], Awaitable[bytes | None]]) -> None:
+        self._tile = tile
+
+    def prepare(self) -> None:
+        server = self.application.settings["neoaprs_server"]
+        if not refuse_foreign_host(self, server):
+            refuse_unless_logged_in(self, server)
+
+    async def get(self, z: str, x: str, y: str) -> None:
+        body = await self._tile(int(z), int(x), int(y))
+        self.set_header("X-Content-Type-Options", "nosniff")
+        if body is None:
+            self.set_status(204)
+            self.set_header("Cache-Control", "max-age=60")
+            return
+        self.set_header("Content-Type", "image/jpeg")
+        self.set_header("Cache-Control", "private, max-age=86400")
+        self.finish(body)

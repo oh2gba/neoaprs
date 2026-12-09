@@ -17,14 +17,24 @@
 // station with a range (PHG or RNG) has a pale circle under the markers (lib/rangecircles.ts), and
 // picking it fits the map to the circle (useMapFollow). While the beacon is mobile and the GPS has
 // a fix, Follow me keeps the map centred on the fix. With Fireworks ticked, a station in view whose
-// packet has just come in gets a short burst (lib/layers/fireworks.ts).
+// packet has just come in gets a short burst (lib/layers/fireworks.ts). The Satellite look asks the daemon for the
+// pictures of the map's box; its credit is shown with the map's while it is chosen.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { locale, t } from "@/i18n";
 import MapAttribution from "@/components/MapAttribution.vue";
 import MapLayers from "@/components/MapLayers.vue";
-import { archiveUrl, archivesPresent, glyphsUrl, loadMapEngine } from "@/lib/basemap";
-import { BASEMAP_FILE, WORLD_FILE, basemapStyle, MAX_ZOOM, OPEN_ZOOM, type Archives } from "@/lib/basemapstyle";
+import { archiveUrl, archivesPresent, glyphsUrl, imageryTiles, loadMapEngine } from "@/lib/basemap";
+import {
+  BASEMAP_FILE,
+  WORLD_FILE,
+  basemapStyle,
+  creditsOf,
+  MAX_ZOOM,
+  OPEN_ZOOM,
+  type Archives,
+  type Imagery,
+} from "@/lib/basemapstyle";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { useRadios } from "@/composables/useRadios";
 import { useMapBoxLayers } from "@/composables/useMapBoxLayers";
@@ -53,6 +63,7 @@ import { hasPosition, type Positioned } from "@/lib/stations";
 import { useMapFilter } from "@/composables/useMapFilter";
 import { useMapLayers } from "@/composables/useMapLayers";
 import { useMapLook } from "@/composables/useMapLook";
+import { SATELLITE } from "@/lib/maplooks";
 import { FIREWORKS_MAX, Fireworks, freshCalls, inView, lessMotion } from "@/lib/layers/fireworks";
 import { nonMetric } from "@/lib/units";
 import type { StationRow } from "@/protocol/protocol";
@@ -137,7 +148,13 @@ const layers = useMapLayers();
 const heardCounts = new Map<string, number>();
 freshCalls(heardCounts, page.stations.value.values());
 let fireworks: Fireworks | null = null;
-const styleFor = (dark: boolean) => basemapStyle(archives(), dark, glyphsUrl(), look.value);
+/** The satellite pictures for the map's box (none without a position); asked of the daemon only by that look. */
+function imagery(): Imagery | null {
+  const box = page.map.value?.box;
+  return box && box.length === 4 ? { tiles: imageryTiles(), bounds: [box[0], box[1], box[2], box[3]] } : null;
+}
+const imageryKey = computed(() => (look.value === SATELLITE ? JSON.stringify(page.map.value?.box ?? null) : ""));
+const styleFor = (dark: boolean) => basemapStyle({ ...archives(), imagery: imagery() }, dark, glyphsUrl(), look.value);
 
 /** The daemon has other files: ask which, and set the style again if the addresses changed. */
 async function refreshBasemap(): Promise<void> {
@@ -394,7 +411,7 @@ watch(mapFiles, (key) => {
   seenKey = key;
   void refreshBasemap();
 });
-watch([page.dark, locale, look], ([dark]) => map?.setStyle(styleFor(dark)));
+watch([page.dark, locale, look, imageryKey], ([dark]) => map?.setStyle(styleFor(dark)));
 watch(
   () => filter.key.value,
   () => {
@@ -447,7 +464,7 @@ onBeforeUnmount(() => {
       {{ t("map.follow_me") }}
     </button>
     <MapLayers :place="box.place.value" :counts="box.counts.value" />
-    <MapAttribution :credits="box.credits.value" :aircraft="box.shapes.value" />
+    <MapAttribution :map="creditsOf(look)" :credits="box.credits.value" :aircraft="box.shapes.value" />
   </div>
   <div v-if="note" class="mapnote" role="status">
     <div class="mapnote-box">

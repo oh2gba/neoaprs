@@ -22,4 +22,6 @@ export const layerbox: Record<keyof typeof source, Message> = {
   "layers.box.look.quiet": "Hillitty",
   "layers.box.look.grey": "Harmaa",
   "layers.box.look.contrast": "Kontrasti",
+  "layers.box.look.street": "Katukartta",
+  "layers.box.look.satellite": "Ilmakuva",
 };

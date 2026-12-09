@@ -19,4 +19,6 @@ export const layerbox = {
   "layers.box.look.quiet": "Quiet",
   "layers.box.look.grey": "Grey",
   "layers.box.look.contrast": "Contrast",
+  "layers.box.look.street": "Street",
+  "layers.box.look.satellite": "Satellite",
 } as const;

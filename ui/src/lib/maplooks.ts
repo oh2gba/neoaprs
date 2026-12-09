@@ -2,7 +2,9 @@
 // map as it always was; Quiet, Grey and Contrast follow the looks Protomaps publishes for this data
 // (github.com/protomaps/basemaps, styles/src/flavors.ts: light, dark, white, grayscale, black): Quiet is
 // its white and black, Grey its grayscale and dark (made neutral grey), Contrast its light and dark with stronger roads, water
-// and names. The colours here are those flavors' own, carried over to our palette.
+// and names. The colours here are those flavors' own, carried over to our palette. Street has the colours of
+// OpenStreetMap's own map (openstreetmap-carto) and draws more of the same file: points of interest, house numbers,
+// runways and ferries. Satellite lays EOX's satellite pictures over the map and the names on top.
 
 export interface Palette {
   sea: string;
@@ -82,15 +84,31 @@ export const DARK: Palette = {
   halo: "#1b1e21",
 };
 
-/** A palette with how the look draws: road widths and name sizes as multiples, and whether only the larger places are named. */
+/** The colours of what the Street look draws besides the rest. */
+export interface StreetInk {
+  poi: string;
+  poiText: string;
+  housenumber: string;
+  runway: string;
+  apron: string;
+  ferry: string;
+}
+
+/**
+ * A palette with how the look draws: road widths and name sizes as multiples, whether only the larger places are
+ * named, and the Street look's extra things.
+ */
 export interface Scheme extends Palette {
   roadScale: number;
   textScale: number;
   fewNames: boolean;
+  street?: StreetInk;
 }
 
-export const LOOKS = ["standard", "quiet", "grey", "contrast"] as const;
+export const LOOKS = ["standard", "quiet", "grey", "contrast", "street", "satellite"] as const;
 export type LookName = (typeof LOOKS)[number];
+/** The look drawn over the satellite pictures. */
+export const SATELLITE: LookName = "satellite";
 
 /** The colours of a Protomaps flavor that the style uses. */
 interface Flavor {
@@ -309,6 +327,77 @@ const CONTRAST_DARK: Palette = {
   halo: "#000000",
 };
 
+/** Street: openstreetmap-carto's colours, and in the dark the same hues darkened. */
+const STREET_LIGHT: Palette = {
+  sea: "#aad3df",
+  land: "#f2efe9",
+  forest: "#add19e",
+  grass: "#cdebb0",
+  park: "#c8facc",
+  residential: "#e0dfdf",
+  industrial: "#ebdbe8",
+  wetland: "#d6e9d4",
+  sand: "#f5e9c6",
+  building: "#d9d0c9",
+  buildingLine: "#c4b6ab",
+  highway: "#e892a2",
+  highwayCasing: "#dc2a67",
+  major: "#fcd6a4",
+  majorCasing: "#a06b00",
+  minor: "#ffffff",
+  minorCasing: "#bbbbbb",
+  path: "#fa8072",
+  rail: "#707070",
+  border: "#8d618b",
+  region: "#b895b6",
+  text: "#222222",
+  halo: "#ffffff",
+};
+const STREET_DARK: Palette = {
+  sea: "#1d3a46",
+  land: "#262624",
+  forest: "#2b3a27",
+  grass: "#303a29",
+  park: "#2c4030",
+  residential: "#333333",
+  industrial: "#3a3238",
+  wetland: "#2b3632",
+  sand: "#3e3a2c",
+  building: "#48423e",
+  buildingLine: "#5a524c",
+  highway: "#b0606e",
+  highwayCasing: "#5a1f2c",
+  major: "#a8824c",
+  majorCasing: "#4a3418",
+  minor: "#5a5a5a",
+  minorCasing: "#202020",
+  path: "#b06058",
+  rail: "#8a8a8a",
+  border: "#a68aa6",
+  region: "#6a566a",
+  text: "#e6e6e6",
+  halo: "#1a1a1a",
+};
+const STREET_INK_LIGHT: StreetInk = {
+  poi: "#734a08",
+  poiText: "#5b3a06",
+  housenumber: "#666666",
+  runway: "#bbbbcc",
+  apron: "#dadae0",
+  ferry: "#6666ff",
+};
+const STREET_INK_DARK: StreetInk = {
+  poi: "#c49a5a",
+  poiText: "#d8b27a",
+  housenumber: "#a0a0a0",
+  runway: "#55556a",
+  apron: "#3a3a44",
+  ferry: "#8c8cff",
+};
+
+/** Satellite: the names light on a dark halo, to be read on the pictures by day and night. */
+const SATELLITE_NAMES = { text: "#ffffff", halo: "#000000", border: "#ffffff", region: "#dddddd" };
+
 const SCHEMES: Record<LookName, { light: Scheme; dark: Scheme }> = {
   standard: {
     light: { ...LIGHT, roadScale: 1, textScale: 1, fewNames: false },
@@ -330,6 +419,14 @@ const SCHEMES: Record<LookName, { light: Scheme; dark: Scheme }> = {
   contrast: {
     light: { ...CONTRAST_LIGHT, roadScale: 1.5, textScale: 1.3, fewNames: false },
     dark: { ...CONTRAST_DARK, roadScale: 1.5, textScale: 1.3, fewNames: false },
+  },
+  street: {
+    light: { ...STREET_LIGHT, roadScale: 1, textScale: 1, fewNames: false, street: STREET_INK_LIGHT },
+    dark: { ...STREET_DARK, roadScale: 1, textScale: 1, fewNames: false, street: STREET_INK_DARK },
+  },
+  satellite: {
+    light: { ...LIGHT, ...SATELLITE_NAMES, roadScale: 1, textScale: 1.1, fewNames: false },
+    dark: { ...DARK, ...SATELLITE_NAMES, roadScale: 1, textScale: 1.1, fewNames: false },
   },
 };
 

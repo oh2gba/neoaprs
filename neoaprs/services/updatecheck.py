@@ -111,7 +111,9 @@ class UpdateCheck:
 
     async def start(self) -> None:
         self._server_on = projectserver.allowed()
-        if not self._server_on:
+        if projectserver.waits_for_setup():
+            log.info("contact with the project's server waits until the station is set up (has a call)")
+        elif not self._server_on:
             log.info("contact with the project's server is off (the setting update/server)")
         if not self._tasks:
             self._tasks.spawn(self._run(), "update-check")

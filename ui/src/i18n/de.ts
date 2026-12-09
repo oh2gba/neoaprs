@@ -1205,6 +1205,8 @@ export const de: Catalogue = {
   "layers.box.look.quiet": "Ruhig",
   "layers.box.look.grey": "Grau",
   "layers.box.look.contrast": "Kontrast",
+  "layers.box.look.street": "Straßenkarte",
+  "layers.box.look.satellite": "Luftbild",
 
   "layers.card.ship": "Schiff",
   "layers.card.mmsi": "MMSI {id}",

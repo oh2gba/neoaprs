@@ -214,7 +214,16 @@ Under a line is a tickbox row for each thing the map can draw, each row with the
 | **Aircraft** | the aircraft, below | no |
 | **Ships** | the ships, below | no |
 
-Last, **Map** chooses the look of the base map, one of four: **Standard**; **Quiet**, nearly white (nearly black in the dark scheme) with few names, so that the stations stand out; **Grey**, all in greys; and **Contrast**, with strong roads and water and large names, for sunlight and small screens. Each has a light and a dark form that follow the page's scheme, and none needs a download.
+Last, **Map** chooses the look of the base map, one of six. Each has a light and a dark form that follow the page's scheme, and the first five draw the same map files and need no download:
+
+- **Standard**;
+- **Quiet**, nearly white (nearly black in the dark scheme) with few names, so that the stations stand out;
+- **Grey**, all in greys;
+- **Contrast**, with strong roads and water and large names, for sunlight and small screens;
+- **Street**, in the colours of the OpenStreetMap website, with shops, fuel stations, churches and other places by name, house numbers, runways and ferries where the detailed map has them;
+- **Satellite**, below.
+
+**Satellite** shows the land as seen from space, with the names of places and roads on top. The pictures are EOX's Sentinel-2 cloudless of 2016: 10 m to the pixel, so fields, lakes, forests and towns, not single houses. They come over the internet as you look, only for the map's Radius round your station and to zoom 13 (closer in they are magnified), and NeoAPRS keeps up to 300 MB of them in the data folder, dropping those looked at longest ago. Outside the Radius, and without a connection where nothing was kept, the ordinary map shows. Nothing is fetched until you choose the look.
 
 ### The locator grid
 

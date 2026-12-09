@@ -423,8 +423,8 @@ them seldom conflict; after a merge, regenerate rather than resolve by hand.
 ## The page
 
 The source is `ui/`: Vue 3, TypeScript strict, Vite, vitest, eslint (no warnings), prettier, knip and jscpd, versions pinned in `ui/package.json` and
-`ui/package-lock.json`. `cd ui && npm run dev` serves the source with hot reload on port 5173 and proxies `/ws`, `/basemap.pmtiles` and `/basemap-world.pmtiles`
-to a daemon on port 7303.
+`ui/package-lock.json`. `cd ui && npm run dev` serves the source with hot reload on port 5173 and proxies `/ws`, `/basemap.pmtiles`, `/basemap-world.pmtiles`
+and `/imagery` to a daemon on port 7303.
 
 - `ui/src/lib` is logic without Vue: the socket client `hub.ts`, the symbol sprites, the sorting of the table, the map style, the field checks (`fieldcheck.ts`, driven by `LIMITS`).
 - `ui/src/composables` is state and behaviour. `useDaemon` holds the topics as reactive maps, reconnects with a backoff and shows "Daemon offline" in the

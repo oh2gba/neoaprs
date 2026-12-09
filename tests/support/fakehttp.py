@@ -24,6 +24,7 @@ class FakeHttp(LoopbackServer):
     def __init__(self) -> None:
         self.routes: dict[str, Route] = {}
         self.requests: list[str] = []
+        self.heads: list[list[str]] = []  # each request's line and headers
 
     def url(self, path: str = "/") -> str:
         return f"http://127.0.0.1:{self.port}{path}"
@@ -36,6 +37,7 @@ class FakeHttp(LoopbackServer):
             head = (await reader.readuntil(b"\r\n\r\n")).decode("latin-1").split("\r\n")
             path = head[0].split(" ")[1]
             self.requests.append(path)
+            self.heads.append(head)
             route = self.routes.get(path, Route(status=404))
             if route.hang:
                 await reader.read()  # until the client gives up and closes

@@ -35,7 +35,7 @@ from .api import Api
 from .connections import LimitedHTTPServer
 from .headers import ENV_ALLOWED_HOSTS, host_name
 from .listen import listen_near
-from .pagefiles import MAX_LOGGED_PATH, Basemap, Page
+from .pagefiles import MAX_LOGGED_PATH, Basemap, ImageryTile, Page
 from .pageerrors import one_line
 from .pagesnapshot import PageSnapshot
 from .pagesocket import Socket
@@ -213,6 +213,7 @@ class WebServer:
                     Basemap,
                     {"path": str(self.controller.data_dir), "world": lambda: world_file(self.controller.data_dir)},
                 ),
+                (r"/imagery/(\d{1,2})/(\d{1,5})/(\d{1,5})\.jpg", ImageryTile, {"tile": self.controller.imagery.tile}),
                 (r"/()", Page, {"path": str(self.page_dir), "snapshot": self.page, "default_filename": "index.html"}),
                 (r"/(.*)", Page, {"path": str(self.page_dir), "snapshot": self.page}),
             ],

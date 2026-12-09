@@ -119,16 +119,18 @@ def wire(parts: Services) -> None:
 
 
 def _project_server(parts: Services) -> None:
-    """Every request to the project's server follows `update/server`; a change tells the parts that ask it."""
-    projectserver.follow(lambda: parts.config.update_server)
+    """Every request to the project's server follows `update/server` once the station has a call; a change tells the
+    parts that ask it."""
+    projectserver.follow(lambda: parts.config.update_server, lambda: parts.config.station_call != "")
 
     def changed(config: Config) -> None:
         if not parts.updatecheck.switched():
             return
-        log.info("contact with the project's server is %s", "on" if config.update_server else "off")
+        on = projectserver.allowed()
+        log.info("contact with the project's server is %s", "on" if on else "off")
         for told in (parts.chat.changed, parts.skeds.changed, parts.neo.changed, parts.registration.changed):
             told.emit()
-        if config.update_server:
+        if on:
             parts.skeds.switched_on()
             parts.neo.look()
 

@@ -400,7 +400,7 @@ describe("the groups of the box", () => {
 describe("the Map choice", () => {
   const looks = () => [...place.querySelectorAll<HTMLInputElement>("[data-look] input")];
 
-  it("is one of four, Standard out of the box, as radio choices and not ticks", async () => {
+  it("is one of six, Standard out of the box, as radio choices and not ticks", async () => {
     mounted();
     await openBox();
     expect([...place.querySelectorAll("[data-look] .layers-name")].map((n) => n.textContent)).toEqual([
@@ -408,9 +408,24 @@ describe("the Map choice", () => {
       "Quiet",
       "Grey",
       "Contrast",
+      "Street",
+      "Satellite",
     ]);
     expect(looks().every((input) => input.type === "radio")).toBe(true);
-    expect(looks().map((input) => input.checked)).toEqual([true, false, false, false]);
+    expect(looks().map((input) => input.checked)).toEqual([true, false, false, false, false, false]);
+  });
+
+  it("keeps a look stored by 0.43.0, and an unknown one is Standard", async () => {
+    localStorage.setItem("NeoAPRS.map.look", "contrast");
+    mounted();
+    await openBox();
+    expect(looks().map((input) => input.checked)).toEqual([false, false, false, true, false, false]);
+    wrapper?.unmount();
+    forgetMapLook();
+    localStorage.setItem("NeoAPRS.map.look", "terrain");
+    mounted();
+    await openBox();
+    expect(looks().map((input) => input.checked)).toEqual([true, false, false, false, false, false]);
   });
 
   it("is this browser's: a choice is kept and read again", async () => {
@@ -419,12 +434,12 @@ describe("the Map choice", () => {
     looks()[2]?.click();
     await nextTick();
     expect(localStorage.getItem("NeoAPRS.map.look")).toBe("grey");
-    expect(looks().map((input) => input.checked)).toEqual([false, false, true, false]);
+    expect(looks().map((input) => input.checked)).toEqual([false, false, true, false, false, false]);
     wrapper?.unmount();
     forgetMapLook();
     mounted();
     await openBox();
-    expect(looks().map((input) => input.checked)).toEqual([false, false, true, false]);
+    expect(looks().map((input) => input.checked)).toEqual([false, false, true, false, false, false]);
   });
 
   it("does not put a mark on the Layers button", async () => {

@@ -461,14 +461,15 @@ def get_feed(
 ) -> FeedAnswer | None:
     """GET a layer's `url` asking for gzip; None if unreachable, over a bound or too slow.
 
-    The log names only the host: an own receiver's address may carry more.
+    The log names only the host: an own receiver's address may carry more. A `User-Agent` in `headers` replaces
+    the usual one.
     """
     if not url.startswith(("http://", "https://")):
         return None
     deadline = time.monotonic() + timeout_sec
     url, authorization = without_password(url)
     request = urllib.request.Request(  # noqa: S310
-        url, headers={**headers, "User-Agent": f"NeoAPRS/{version} ({platform})", "Accept-Encoding": "gzip"}
+        url, headers={"User-Agent": f"NeoAPRS/{version} ({platform})", **headers, "Accept-Encoding": "gzip"}
     )
     if authorization is not None:
         request.add_unredirected_header(AUTHORIZATION, authorization)

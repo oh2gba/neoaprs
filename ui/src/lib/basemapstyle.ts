@@ -3,14 +3,30 @@
 // style that draws them in a light and a dark scheme. Layer names and kinds are those of the
 // Protomaps basemap tiles (docs.protomaps.com/basemaps/layers); a layer a tile lacks draws nothing.
 // The world layers are drawn first and the detailed map on top, so the world shows where the
-// detailed map has no tile. With no file at all the style is a blank background.
+// detailed map has no tile. With no file at all the style is a blank background. The Street look adds what
+// the file has that the others leave out (schema 4 of the Protomaps basemap): points of interest, house
+// numbers, runways and taxiways, aprons and ferries. The Satellite look lays the daemon's satellite
+// pictures (`imagery`, a raster source the daemon fills from EOX, to zoom 13 and only within the map's box)
+// over the map's fills and under its names; without them it is drawn as Standard.
 import { locale } from "@/i18n";
-import { DARK, LIGHT, schemeOf, type LookName, type Palette, type Scheme } from "@/lib/maplooks";
+import { EOX_CLOUDLESS_URL } from "@/lib/links";
+import {
+  DARK,
+  LIGHT,
+  SATELLITE,
+  schemeOf,
+  type LookName,
+  type Palette,
+  type Scheme,
+  type StreetInk,
+} from "@/lib/maplooks";
 
 export { DARK, LIGHT };
 import type {
   ExpressionSpecification,
   LayerSpecification,
+  RasterSourceSpecification,
+  SourceSpecification,
   StyleSpecification,
   VectorSourceSpecification,
 } from "maplibre-gl";
@@ -26,6 +42,14 @@ export const OPEN_ZOOM = 9;
  * in every language.
  */
 export const ATTRIBUTION = "© OpenStreetMap contributors, Protomaps";
+/** The credit EOX asks for the 2016 edition of its satellite pictures (CC BY 4.0). */
+export const IMAGERY_ATTRIBUTION = `EOxCloudless ${EOX_CLOUDLESS_URL} by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)`;
+/** Sentinel-2 has 10 m to the pixel: zoom 13. The engine draws a deeper zoom from these. */
+export const IMAGERY_MAX_ZOOM = 13;
+
+/** The credits of the base map in a look. */
+export const creditsOf = (look: LookName): string[] =>
+  look === SATELLITE ? [IMAGERY_ATTRIBUTION, ATTRIBUTION] : [ATTRIBUTION];
 
 export const FONT_REGULAR = "NotoSans-Regular";
 export const FONT_MEDIUM = "NotoSans-Medium";
@@ -33,6 +57,7 @@ export const FONT_MEDIUM = "NotoSans-Medium";
 /** The ids of the two sources of the style (the engine names them in its events). */
 export const BASE_SOURCE = "base";
 export const WORLD_SOURCE = "world";
+export const IMAGERY_SOURCE = "imagery";
 const SOURCE = BASE_SOURCE;
 const WORLD_PREFIX = "world-";
 
@@ -309,6 +334,99 @@ function roadName(p: Scheme): LayerSpecification {
   };
 }
 
+/** The Street look's areas: runways, taxiways and aprons, over the land and under the water. */
+function aeroAreas(ink: StreetInk): LayerSpecification[] {
+  return [
+    fill("landuse-apron", "landuse", kindIn(["apron"]), ink.apron),
+    fill("landuse-runway", "landuse", kindIn(["runway", "taxiway"]), ink.runway),
+  ];
+}
+
+/** The Street look's lines over the roads: taxiways, runways and ferries. */
+function streetLines(ink: StreetInk, scale: number): LayerSpecification[] {
+  const line = (
+    id: string,
+    filter: ExpressionSpecification,
+    minzoom: number,
+    color: string,
+    widths: number[],
+    extra: object = {},
+  ): LayerSpecification => ({
+    id,
+    type: "line",
+    source: SOURCE,
+    "source-layer": "roads",
+    minzoom,
+    filter,
+    paint: { "line-color": color, "line-width": byZoom(scaled(widths, scale)), ...extra },
+  });
+  const detail = (kind: string): ExpressionSpecification => ["==", ["get", "kind_detail"], kind];
+  return [
+    line("street-taxiway", detail("taxiway"), 13, ink.runway, [13, 1, 18, 12]),
+    line("street-runway", detail("runway"), 10, ink.runway, [10, 1, 14, 12, 18, 60]),
+    line("street-ferry", ["any", kindIn(["ferry"]), detail("ferry")], 8, ink.ferry, [8, 0.6, 14, 1.5, 18, 3], {
+      "line-dasharray": [4, 3],
+    }),
+  ];
+}
+
+/** Points of interest that the tiles carry for this zoom (their `min_zoom`), with a name. */
+const POI_FILTER: ExpressionSpecification = ["all", ["has", "name"], [">=", ["zoom"], ["get", "min_zoom"]]];
+const POI_FROM_ZOOM = 12;
+
+/** The Street look's dot of a point of interest: the last of the fills, under every name. */
+function poiDots(ink: StreetInk): LayerSpecification {
+  return {
+    id: "street-poi-dot",
+    type: "circle",
+    source: SOURCE,
+    "source-layer": "pois",
+    minzoom: POI_FROM_ZOOM,
+    filter: POI_FILTER,
+    paint: { "circle-color": ink.poi, "circle-radius": byZoom([12, 1.5, 18, 4], 1.2), "circle-opacity": 0.8 },
+  };
+}
+
+/** The Street look's names of points of interest and house numbers, under the other names. */
+function streetNames(p: Scheme, ink: StreetInk): LayerSpecification[] {
+  return [
+    {
+      id: "street-housenumber",
+      type: "symbol",
+      source: SOURCE,
+      "source-layer": "buildings",
+      minzoom: 15,
+      filter: ["has", "addr_housenumber"],
+      layout: {
+        "text-field": ["get", "addr_housenumber"],
+        "text-font": [FONT_REGULAR],
+        "text-size": 10 * p.textScale,
+        "text-padding": 2,
+      },
+      paint: { "text-color": ink.housenumber, "text-halo-color": p.halo, "text-halo-width": 1 },
+    },
+    {
+      id: "street-poi",
+      type: "symbol",
+      source: SOURCE,
+      "source-layer": "pois",
+      minzoom: POI_FROM_ZOOM,
+      filter: POI_FILTER,
+      layout: {
+        "text-field": names(),
+        "text-font": [FONT_REGULAR],
+        "text-size": byZoom(scaled([12, 10, 18, 13], p.textScale), 1.2),
+        "text-anchor": "top",
+        "text-offset": [0, 0.5],
+        "text-max-width": 8,
+        "text-padding": 4,
+        "text-optional": true,
+      },
+      paint: { "text-color": ink.poiText, "text-halo-color": p.halo, "text-halo-width": 1.2 },
+    },
+  ];
+}
+
 function labelLayers(p: Scheme): LayerSpecification[] {
   const places = [
     placeLabel("place-hamlet", ["hamlet", "suburb", "neighbourhood"], p, 11, 24, [11, 10, 16, 13], FONT_REGULAR),
@@ -319,10 +437,18 @@ function labelLayers(p: Scheme): LayerSpecification[] {
   return p.fewNames ? [countryLabel(p), ...places.slice(2)] : [roadName(p), countryLabel(p), ...places];
 }
 
+/** The daemon's satellite pictures: the tile address with {z}, {x} and {y}, and the box it fetches them for. */
+export interface Imagery {
+  tiles: string;
+  bounds: [number, number, number, number];
+}
+
 /** The absolute addresses of the two archives (named after `pmtiles://`); null if absent. */
 export interface Archives {
   detail: string | null;
   world: string | null;
+  /** the satellite pictures, drawn only by the Satellite look; absent or null without them */
+  imagery?: Imagery | null;
 }
 
 /** The detailed map's layers drawn from the world file instead, with their own ids. */
@@ -351,6 +477,42 @@ export function firstTopName(layers: readonly LayerSpecification[]): string | un
   return base[last + 1]?.id;
 }
 
+function imagerySource(imagery: Imagery): RasterSourceSpecification {
+  return {
+    type: "raster",
+    tiles: [imagery.tiles],
+    tileSize: 256,
+    maxzoom: IMAGERY_MAX_ZOOM,
+    bounds: imagery.bounds,
+    attribution: IMAGERY_ATTRIBUTION,
+  };
+}
+
+/** The layers of one file in a look, bottom to top: every fill and line before the first name. */
+function lookLayers(p: Scheme): LayerSpecification[] {
+  const ink = p.street;
+  return [
+    ...landLayers(p),
+    ...(ink ? aeroAreas(ink) : []),
+    ...waterLayers(p),
+    ...boundaryLayers(p),
+    ...roadLayers(p),
+    ...(ink ? streetLines(ink, p.roadScale) : []),
+    buildingLayer(p),
+    ...(ink ? [poiDots(ink)] : []),
+    ...(ink ? streetNames(p, ink) : []),
+    ...labelLayers(p),
+  ];
+}
+
+/** The satellite pictures put in under the first name of the top block. */
+function withImagery(stacked: LayerSpecification[]): LayerSpecification[] {
+  const names = firstTopName(stacked);
+  const at = names === undefined ? stacked.length : stacked.findIndex((layer) => layer.id === names);
+  const pictures: LayerSpecification = { id: "imagery", type: "raster", source: IMAGERY_SOURCE };
+  return [...stacked.slice(0, at), pictures, ...stacked.slice(at)];
+}
+
 /** The style over the archives; `glyphs` is a template with {fontstack} and {range}. */
 export function basemapStyle(
   archives: Archives,
@@ -358,7 +520,8 @@ export function basemapStyle(
   glyphs: string,
   look: LookName = "standard",
 ): StyleSpecification {
-  const p = schemeOf(look, dark);
+  const imagery = look === SATELLITE ? (archives.imagery ?? null) : null;
+  const p = schemeOf(look === SATELLITE && imagery === null ? "standard" : look, dark);
   const drawn = archives.detail !== null || archives.world !== null;
   const background: LayerSpecification = {
     id: "background",
@@ -366,16 +529,9 @@ export function basemapStyle(
     paint: { "background-color": drawn ? p.sea : p.land },
   };
   if (!drawn) return { version: 8, sources: {}, layers: [background] };
-  const layers = [
-    ...landLayers(p),
-    ...waterLayers(p),
-    ...boundaryLayers(p),
-    ...roadLayers(p),
-    buildingLayer(p),
-    ...labelLayers(p),
-  ];
-  const sources: Record<string, VectorSourceSpecification> = {};
-  const stacked: LayerSpecification[] = [background];
+  const layers = lookLayers(p);
+  const sources: Record<string, SourceSpecification> = {};
+  let stacked: LayerSpecification[] = [background];
   if (archives.world !== null) {
     sources[WORLD_SOURCE] = vectorSource(archives.world);
     stacked.push(...fromWorld(layers));
@@ -383,6 +539,10 @@ export function basemapStyle(
   if (archives.detail !== null) {
     sources[SOURCE] = vectorSource(archives.detail);
     stacked.push(...layers);
+  }
+  if (imagery !== null) {
+    sources[IMAGERY_SOURCE] = imagerySource(imagery);
+    stacked = withImagery(stacked);
   }
   return { version: 8, glyphs, sources, layers: stacked };
 }

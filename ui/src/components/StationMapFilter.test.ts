@@ -6,7 +6,9 @@ import { forgetMapFilter } from "@/composables/useMapFilter";
 import { forgetMapLook } from "@/composables/useMapLook";
 import { FakeMap, FakeMarker, resetFakes } from "@/test/fakemap";
 import { ofRadios } from "@/test/context";
-import { NOW, heardBy, radioRow, station, table } from "@/test/fixtures";
+import { NOW, heardBy, mapState, radioRow, station, table } from "@/test/fixtures";
+import { tell } from "@/test/context";
+import { ATTRIBUTION, IMAGERY_ATTRIBUTION } from "@/lib/basemapstyle";
 
 const stations = () =>
   table(
@@ -112,5 +114,33 @@ describe("the map's look", () => {
     await nextTick();
     expect(sea()).not.toBe(before);
     expect(localStorage.getItem("NeoAPRS.map.look")).toBe("grey");
+  });
+
+  it("asks the daemon for the satellite pictures of the map's box only in the Satellite look, with EOX's credit", async () => {
+    const { daemon } = await mounted();
+    const sources = () => (FakeMap.last().styles.at(-1) as { sources: Record<string, unknown> }).sources;
+    const credits = () => [...document.querySelectorAll(".attrib-map")].map((line) => line.textContent);
+    await tell(daemon, { map: mapState({ box: [22, 59, 26, 61] }) });
+    document.querySelector<HTMLButtonElement>(".attrib-toggle")?.click();
+    await nextTick();
+    expect(credits()).toEqual([ATTRIBUTION]);
+    expect(sources()).not.toHaveProperty("imagery");
+    control()?.querySelector<HTMLButtonElement>(".layers-toggle")?.click();
+    await nextTick();
+    tick('[data-look="satellite"]')?.click();
+    await nextTick();
+    expect(sources()["imagery"]).toMatchObject({
+      type: "raster",
+      tiles: ["http://127.0.0.1:7303/imagery/{z}/{x}/{y}.jpg"],
+      bounds: [22, 59, 26, 61],
+      maxzoom: 13,
+    });
+    expect(credits()).toEqual([IMAGERY_ATTRIBUTION, ATTRIBUTION]);
+    await tell(daemon, { map: mapState({ box: [21, 58, 27, 62] }) });
+    expect(sources()["imagery"]).toMatchObject({ bounds: [21, 58, 27, 62] });
+    tick('[data-look="street"]')?.click();
+    await nextTick();
+    expect(sources()).not.toHaveProperty("imagery");
+    expect(credits()).toEqual([ATTRIBUTION]);
   });
 });

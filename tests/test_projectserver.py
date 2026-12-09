@@ -337,3 +337,69 @@ async def test_every_open_page_loses_the_newer_version_at_once_when_the_switch_g
             await page.until(lambda page=page: page.of("status")[-1]["update"] is None)
     finally:
         await e.stop()
+
+
+# ---- a first run asks nothing until the setup guide has saved a call
+
+
+def test_the_switch_counts_as_off_until_the_station_is_set_up() -> None:
+    set_up = [False]
+    projectserver.follow(lambda: True, lambda: set_up[0])
+    assert not projectserver.allowed() and projectserver.waits_for_setup()
+    set_up[0] = True
+    assert projectserver.allowed() and not projectserver.waits_for_setup()
+    projectserver.follow(lambda: False, lambda: False)
+    assert not projectserver.allowed() and not projectserver.waits_for_setup()
+
+
+async def test_a_new_station_asks_nothing_until_set_up_and_then_asks_at_once(tmp_path: Path) -> None:
+    e = Env(tmp_path, radio=False, operator=False)
+    await e.start()
+    try:
+        assert e.ctl.config.station_call == ""
+        asked: list[str] = []
+
+        async def fetch(*_: Any) -> bytes:
+            asked.append("update")
+            return b'{"version": "0.0.1", "url": ""}'
+
+        e.ctl.updatecheck._fetch, e.ctl.updatecheck._environ = fetch, {}  # (the tests' run has the check off)
+        assert not projectserver.allowed() and not e.ctl.updatecheck.enabled
+        told: list[str] = []
+        for name in ("chat", "skeds", "neo", "registration"):
+            getattr(e.ctl, name).changed.connect(lambda name=name: told.append(name))
+        # what the guide's Finish saves: the call with the switch ticked
+        assert await e.ctl.save_config(replace(e.ctl.config, station_call="OH2GBA", update_server=True))
+        assert projectserver.allowed()
+        await until(lambda: asked == ["update"])
+        assert sorted(set(told)) == ["chat", "neo", "registration", "skeds"]
+    finally:
+        await e.stop()
+
+
+async def test_a_new_station_that_unticks_the_switch_in_the_guide_never_asks(tmp_path: Path) -> None:
+    e = Env(tmp_path, radio=False, operator=False)
+    await e.start()
+    try:
+        asked: list[str] = []
+
+        async def fetch(*_: Any) -> bytes:
+            asked.append("update")
+            return b"{}"
+
+        e.ctl.updatecheck._fetch, e.ctl.updatecheck._environ = fetch, {}
+        assert await e.ctl.save_config(replace(e.ctl.config, station_call="OH2GBA", update_server=False))
+        assert not projectserver.allowed() and not e.ctl.updatecheck.switched()
+        await e.ctl.updatecheck._round()
+        assert asked == []
+    finally:
+        await e.stop()
+
+
+async def test_a_station_set_up_before_is_on_from_the_start(tmp_path: Path) -> None:
+    e = Env(tmp_path, radio=False)
+    await e.start()
+    try:
+        assert projectserver.allowed() and e.ctl.updatecheck._server_on is True
+    finally:
+        await e.stop()

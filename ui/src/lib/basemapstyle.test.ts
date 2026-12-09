@@ -1,7 +1,17 @@
 import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 import { setLocale } from "@/i18n";
 import { describe, expect, it } from "vitest";
-import { ATTRIBUTION, DARK, FONT_MEDIUM, FONT_REGULAR, LIGHT, basemapStyle } from "@/lib/basemapstyle";
+import {
+  ATTRIBUTION,
+  DARK,
+  FONT_MEDIUM,
+  FONT_REGULAR,
+  IMAGERY_ATTRIBUTION,
+  LIGHT,
+  basemapStyle,
+  creditsOf,
+  firstTopName,
+} from "@/lib/basemapstyle";
 import { LOOKS, schemeOf, type LookName } from "@/lib/maplooks";
 
 const GLYPHS = "http://host/fonts/{fontstack}/{range}.pbf";
@@ -169,8 +179,8 @@ describe("the looks of the map", () => {
   const widthOf = (look: LookName, id: string): unknown =>
     layers(style(look, false)).find((l) => l.id === id)?.paint?.["line-width" as never];
 
-  it("are four, each with a light and a dark form, every one a whole style on the map's files", () => {
-    expect(LOOKS).toEqual(["standard", "quiet", "grey", "contrast"]);
+  it("are six, each with a light and a dark form, every one a whole style on the map's files", () => {
+    expect(LOOKS).toEqual(["standard", "quiet", "grey", "contrast", "street", "satellite"]);
     for (const look of LOOKS)
       for (const dark of [false, true]) {
         const made = style(look, dark);
@@ -228,5 +238,131 @@ describe("the looks of the map", () => {
 
   it("differ between the light and the dark form of each look", () => {
     for (const look of LOOKS) expect(sea(look, false)).not.toBe(sea(look, true));
+  });
+});
+
+describe("the Street look", () => {
+  const BOTH = { detail: ARCHIVE, world: WORLD };
+  const byId = (look: LookName, dark = false) =>
+    new Map(layers(basemapStyle(BOTH, dark, GLYPHS, look)).map((l) => [l.id, l] as const));
+
+  it("draws what the file holds and the other looks leave out: points of interest, house numbers, runways, ferries", () => {
+    const street = byId("street");
+    const filterOf = (id: string) => JSON.stringify((street.get(id) as { filter?: unknown } | undefined)?.filter);
+    for (const id of [
+      "landuse-apron",
+      "landuse-runway",
+      "street-runway",
+      "street-taxiway",
+      "street-ferry",
+      "street-poi-dot",
+      "street-poi",
+      "street-housenumber",
+    ]) {
+      expect(street.has(id), id).toBe(true);
+      expect(street.has(`world-${id}`), id).toBe(true);
+      for (const other of LOOKS.filter((look) => look !== "street")) expect(byId(other).has(id), other).toBe(false);
+    }
+    expect(street.get("street-poi")).toMatchObject({ "source-layer": "pois" });
+    expect(filterOf("street-poi")).toContain("min_zoom");
+    expect(street.get("street-housenumber")).toMatchObject({
+      "source-layer": "buildings",
+      filter: ["has", "addr_housenumber"],
+      layout: { "text-field": ["get", "addr_housenumber"] },
+    });
+    expect(filterOf("street-ferry")).toContain("ferry");
+    expect(filterOf("street-runway")).toContain("runway");
+  });
+
+  it("has OpenStreetMap's own colours in the light, and other ones in the dark", () => {
+    expect(schemeOf("street", false)).toMatchObject({ sea: "#aad3df", land: "#f2efe9", highway: "#e892a2" });
+    expect(schemeOf("street", true).sea).not.toBe("#aad3df");
+    expect(schemeOf("street", false).street).toBeDefined();
+  });
+});
+
+describe("the Satellite look", () => {
+  const IMAGERY = {
+    tiles: "http://host/imagery/{z}/{x}/{y}.jpg",
+    bounds: [22, 59, 26, 61] as [number, number, number, number],
+  };
+  const style = (dark = false) =>
+    basemapStyle({ detail: ARCHIVE, world: WORLD, imagery: IMAGERY }, dark, GLYPHS, "satellite");
+  const ids = (made: StyleSpecification) => layers(made).map((l) => l.id);
+
+  it("lays the daemon's pictures to zoom 13, only for the map's box, with EOX's credit", () => {
+    expect(style().sources["imagery"]).toEqual({
+      type: "raster",
+      tiles: [IMAGERY.tiles],
+      tileSize: 256,
+      maxzoom: 13,
+      bounds: IMAGERY.bounds,
+      attribution: IMAGERY_ATTRIBUTION,
+    });
+    expect(IMAGERY_ATTRIBUTION).toBe(
+      "EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017)",
+    );
+  });
+
+  it("puts the pictures over every fill and line of the map and under its names, in light and dark", () => {
+    for (const dark of [false, true]) {
+      const made = style(dark);
+      const all = ids(made);
+      const at = all.indexOf("imagery");
+      expect(all[at + 1]).toBe(firstTopName(made.layers));
+      expect(
+        layers(made)
+          .slice(at + 1)
+          .every((l) => l.type === "symbol"),
+      ).toBe(true);
+      expect(all.slice(0, at)).toContain("buildings");
+    }
+  });
+
+  it("draws the names light on a dark halo", () => {
+    const city = layers(style()).find((l) => l.id === "place-city");
+    expect(city?.paint).toMatchObject({ "text-color": "#ffffff", "text-halo-color": "#000000" });
+  });
+
+  it("is drawn as Standard while there are no pictures (no position), and no other look has them", () => {
+    const without = basemapStyle({ detail: ARCHIVE, world: WORLD }, false, GLYPHS, "satellite");
+    expect(JSON.stringify(without)).toBe(
+      JSON.stringify(basemapStyle({ detail: ARCHIVE, world: WORLD }, false, GLYPHS)),
+    );
+    for (const look of LOOKS.filter((one) => one !== "satellite"))
+      expect(
+        basemapStyle({ detail: ARCHIVE, world: WORLD, imagery: IMAGERY }, false, GLYPHS, look).sources,
+      ).not.toHaveProperty("imagery");
+  });
+});
+
+describe("every look under the page's layers", () => {
+  const IMAGERY = {
+    tiles: "http://host/imagery/{z}/{x}/{y}.jpg",
+    bounds: [22, 59, 26, 61] as [number, number, number, number],
+  };
+
+  it("has its names last: the layers put before the first name (traffic, day and night) lie over all the rest", () => {
+    for (const look of LOOKS)
+      for (const files of [
+        { detail: ARCHIVE, world: WORLD, imagery: IMAGERY },
+        { detail: null, world: WORLD, imagery: IMAGERY },
+      ]) {
+        const made = basemapStyle(files, false, GLYPHS, look);
+        const names = firstTopName(made.layers);
+        const at = made.layers.findIndex((l) => l.id === names);
+        expect(made.layers[at]?.type, look).toBe("symbol");
+        expect(
+          made.layers.slice(at).every((l) => l.type === "symbol"),
+          look,
+        ).toBe(true);
+      }
+  });
+});
+
+describe("the credits of a look", () => {
+  it("are OpenStreetMap's for every look, EOX's first for Satellite", () => {
+    for (const look of LOOKS.filter((one) => one !== "satellite")) expect(creditsOf(look)).toEqual([ATTRIBUTION]);
+    expect(creditsOf("satellite")).toEqual([IMAGERY_ATTRIBUTION, ATTRIBUTION]);
   });
 });

@@ -2707,6 +2707,8 @@ export const fr: Catalogue = {
   "layers.box.look.quiet": "Discret",
   "layers.box.look.grey": "Gris",
   "layers.box.look.contrast": "Contraste",
+  "layers.box.look.street": "Plan des rues",
+  "layers.box.look.satellite": "Vue aérienne",
 
   "layers.card.ship": "Navire",
   "layers.card.mmsi": "MMSI {id}",

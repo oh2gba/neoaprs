@@ -21,4 +21,6 @@ export const layerbox: Readonly<Record<keyof typeof en, Message>> = {
   "layers.box.look.quiet": "Suave",
   "layers.box.look.grey": "Gris",
   "layers.box.look.contrast": "Contraste",
+  "layers.box.look.street": "Callejero",
+  "layers.box.look.satellite": "Vista aérea",
 };

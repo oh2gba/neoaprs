@@ -48,6 +48,7 @@ from .services.gps import Gps
 from .services.igate import Igate
 from .services.emailpeople import EmailPeople
 from .services.keys import keyring_for
+from .services.imagery import Imagery
 from .services.layers import Layers
 from .services.satellites import Satellites
 from .services.mapauto import MapAuto
@@ -323,7 +324,7 @@ class Services:
         )
 
     def _make_map_and_update(self, data_dir: Path, install: InstallInfo, auto_map: bool, clock: Clock) -> None:
-        """Make the base map, ALOHA, traffic layers, Find my radio and the update parts."""
+        """Make the base map, its satellite pictures, ALOHA, traffic layers, Find my radio and the update parts."""
         self.mapfetch = MapFetch(data_dir, lambda: self.config, clock)
         self.mapauto = MapAuto(self.mapfetch, lambda: self.config, self.store, auto_map)
         # ALOHA circles (rule 3.8) for each radio that is on and shares a 1200 baud channel.
@@ -378,6 +379,7 @@ class Services:
             where,
             clock=clock,
         )
+        self.imagery = Imagery(data_dir, lambda: self.config, VERSION, where)
         self.satellites = Satellites(
             data_dir,
             lambda: self.stationbook.me_position,

@@ -1,5 +1,6 @@
 // MapLibre and the PMTiles reader, loaded when the map is first drawn and set up once: the
-// `pmtiles://` protocol for the archive the daemon serves, and the page's own worker file. The CSP
+// `pmtiles://` protocol for the archive the daemon serves, and the page's own worker file; the addresses of the
+// daemon's map files and satellite pictures. The CSP
 // (web/headers.py) has no blob: for workers, and MapLibre makes its worker from a blob unless it
 // is given a file.
 import type * as MapLibre from "maplibre-gl";
@@ -39,6 +40,11 @@ export function archiveUrl(file: string = BASEMAP_FILE, version = ""): string {
   const url = new URL(file, document.baseURI);
   if (version) url.searchParams.set("v", version);
   return url.href;
+}
+
+/** The daemon's address of a satellite picture, with {z}, {x} and {y} for the engine to fill in. */
+export function imageryTiles(): string {
+  return `${new URL("imagery/", document.baseURI).href}{z}/{x}/{y}.jpg`;
 }
 
 /**

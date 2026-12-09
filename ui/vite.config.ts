@@ -90,6 +90,7 @@ export default defineConfig({
       "/access": { target: "http://127.0.0.1:7303" },
       "/basemap.pmtiles": { target: "http://127.0.0.1:7303" },
       "/basemap-world.pmtiles": { target: "http://127.0.0.1:7303" },
+      "/imagery": { target: "http://127.0.0.1:7303" },
     },
   },
   test: {

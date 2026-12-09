@@ -10,5 +10,6 @@ vi.mock("@/lib/basemap", async () => {
     archiveUrl: (file = "basemap.pmtiles", version = "") =>
       `http://127.0.0.1:7303/${file}${version ? `?v=${version}` : ""}`,
     glyphsUrl: () => "http://127.0.0.1:7303/fonts/{fontstack}/{range}.pbf",
+    imageryTiles: () => "http://127.0.0.1:7303/imagery/{z}/{x}/{y}.jpg",
   };
 });

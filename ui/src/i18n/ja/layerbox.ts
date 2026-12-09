@@ -22,4 +22,6 @@ export const layerbox: Record<keyof typeof source, Message> = {
   "layers.box.look.quiet": "控えめ",
   "layers.box.look.grey": "グレー",
   "layers.box.look.contrast": "高コントラスト",
+  "layers.box.look.street": "道路地図",
+  "layers.box.look.satellite": "航空写真",
 };
