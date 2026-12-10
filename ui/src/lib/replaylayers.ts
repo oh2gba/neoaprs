@@ -22,7 +22,7 @@ export function addReplayLayers(map: MapLibreMap): void {
     source: REPLAY_SOURCE,
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": paletteColor("--map-track", "#2f80ed"),
+      "line-color": paletteColor(map, "--map-track", "#2f80ed"),
       "line-width": 2.5,
       "line-opacity": ["get", "opacity"],
     },

@@ -199,8 +199,8 @@ def test_aisstream_and_its_key_are_no_settings_any_more() -> None:
     assert "map/ships_key" not in KEYS
 
 
-def test_no_setting_of_the_layers_is_kept_to_this_computer() -> None:
-    assert not set(LAYER_KEYS) & LOCAL_ONLY
+def test_the_receivers_addresses_are_kept_to_this_computer_and_the_sources_are_not() -> None:
+    assert set(LAYER_KEYS) & LOCAL_ONLY == {"map/aircraft_host", "map/ships_host"}
 
 
 @pytest.fixture
@@ -220,25 +220,30 @@ def under_the_switch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(nodevices.ENV, "1")
 
 
-async def test_a_page_of_another_device_with_the_key_sets_every_setting_of_the_layers(
+async def test_a_page_of_another_device_with_the_key_chooses_the_sources_but_not_the_receivers_addresses(
     tmp_path: Path, from_another_device: None, under_the_switch: None
 ) -> None:
-    e = Env(tmp_path, web=True, settings={"web/network": "true", "web/key": KEY})
+    e = Env(
+        tmp_path,
+        web=True,
+        settings={"web/network": "true", "web/key": KEY, "map/aircraft_host": "192.168.1.30:8080"},
+    )
     await e.start()
     answer = await e.fetch("/access", method="POST", body=json.dumps({"key": KEY}))
     assert answer.code == 204
     page = await e.ws(cookie=answer.headers["Set-Cookie"].split(";", 1)[0])
     await page.until(lambda: len(page.of("state")) == len(TOPIC_NAMES))
-    values = {
-        "map/aircraft": "receiver",
-        "map/aircraft_host": "192.168.1.30:8080",
-        "map/ships": "receiver",
-        "map/ships_host": "192.168.1.31:10110",
-    }
+    for key, value in (("map/aircraft_host", "192.168.1.66:8080"), ("map/ships_host", "192.168.1.31:10110")):
+        await page.send({"cmd": "set_config", "values": {"map/ships": "receiver", key: value}})
+        error = await page.expect("error")
+        assert (error["key"], error["code"]) == (key, "setting.local_only")
+    c = e.ctl.config
+    assert (c.map_aircraft_host, c.map_ships_host, c.map_ships) == ("192.168.1.30:8080", "", "none")
+    values = {"map/aircraft": "receiver", "map/aircraft_host": "192.168.1.30:8080", "map/ships": "receiver"}
     await page.send({"cmd": "set_config", "values": values})
-    await page.until(lambda: e.ctl.config.map_ships_host == "192.168.1.31:10110")
-    assert {key: (await e.ctl.store.settings())[key] for key in values} == values
-    assert not page.of("error")
+    await page.until(lambda: e.ctl.config.map_ships == "receiver")
+    assert {key: (await e.ctl.store.settings())[key] for key in values} == values, "the address in force goes along"
+    assert len(page.of("error")) == 2
     await e.stop()
 
 

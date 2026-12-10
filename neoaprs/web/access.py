@@ -73,6 +73,8 @@ LOCAL_ONLY = frozenset(
         "messages/alert_popup",
         "update/url",
         "map/source",
+        "map/aircraft_host",
+        "map/ships_host",
         "web/allowed_hosts",
         "web/proxy",
     }

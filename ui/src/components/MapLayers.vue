@@ -3,8 +3,9 @@
 // only the name "Layers"; it opens the page popup (composables/usePopup.ts) with a tick row per
 // layer (composables/useMapLayers.ts), each with the layer's mark, so the box is the map's
 // legend. A row of things reserves its count's width in tabular figures (`counts`: a number,
-// null for a dash while its source is away, absent for nothing).
-import { computed, ref } from "vue";
+// null for a dash while its source is away, absent for nothing). The box opens with the chosen look
+// in sight: on a phone the box is shorter than its rows.
+import { computed, nextTick, ref } from "vue";
 import { formatNumber, t } from "@/i18n";
 import LayerMark from "@/components/LayerMark.vue";
 import { usePopup } from "@/composables/usePopup";
@@ -35,9 +36,21 @@ const opened = ref<LayerRow[]>([]);
 const rows = computed(() => (open.value ? opened.value : layers.rows.value));
 const popup = usePopup({ open, root, trigger: button, close: () => (open.value = false) });
 
-function toggle(): void {
+async function toggle(): Promise<void> {
   opened.value = layers.rows.value;
   open.value = !open.value;
+  if (!open.value) return;
+  await nextTick();
+  showChosen();
+}
+
+/** Scrolls the box, and nothing else, as far as the chosen look's row needs to be seen whole. */
+function showChosen(): void {
+  const box = root.value?.querySelector<HTMLElement>(".layers-box");
+  const chosen = box?.querySelector<HTMLElement>(`[data-look="${look.value}"]`);
+  if (!box || !chosen) return;
+  const end = chosen.offsetTop + chosen.offsetHeight + parseFloat(getComputedStyle(box).paddingBottom || "0");
+  if (end - box.clientHeight > box.scrollTop) box.scrollTop = end - box.clientHeight;
 }
 
 /** The thin line goes before the first row of things. */

@@ -23,8 +23,8 @@ function addImage(map: MapLibreMap): void {
   const image = drawMark(
     "satellite",
     SIDE,
-    paletteColor("--map-satellite", "#00796b"),
-    paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)"),
+    paletteColor(map, "--map-satellite", "#00796b"),
+    paletteColor(map, "--map-halo", "rgba(255, 255, 255, 0.9)"),
     ratio,
   );
   if (!image) return;
@@ -35,8 +35,8 @@ function addImage(map: MapLibreMap): void {
 export function addSatelliteLayers(map: MapLibreMap, data: SatelliteFeatures = NO_SATELLITES): void {
   addImage(map);
   if (map.getSource(MARKS_SOURCE)) return;
-  const ink = paletteColor("--map-satellite", "#00796b");
-  const halo = paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)");
+  const ink = paletteColor(map, "--map-satellite", "#00796b");
+  const halo = paletteColor(map, "--map-halo", "rgba(255, 255, 255, 0.9)");
   map.addSource(FOOTPRINTS_SOURCE, { type: "geojson", data: data.footprints });
   map.addSource(EDGES_SOURCE, { type: "geojson", data: data.edges });
   map.addSource(TRACKS_SOURCE, { type: "geojson", data: data.tracks });

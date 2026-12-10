@@ -30,7 +30,7 @@ export function addDayNightLayers(map: MapLibreMap, data: DayNightCollection): v
         filter: ["==", ["get", "depth"], depth],
         paint: {
           "fill-antialias": false,
-          "fill-color": paletteColor(token, fallback),
+          "fill-color": paletteColor(map, token, fallback),
           "fill-opacity": ["interpolate", ["linear"], ["zoom"], FADE_FROM, 1, FADE_TO, 0],
         },
       },

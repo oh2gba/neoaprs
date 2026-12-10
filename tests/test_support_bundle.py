@@ -8,6 +8,7 @@ import json
 import os
 import re
 import sqlite3
+import time
 import zipfile
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from neoaprs import VERSION
 from neoaprs.childenv import windows_program
 from neoaprs.clock import utc
 from neoaprs.cli import supportbundle, supportgather
-from neoaprs.cli.redaction import AddressTags
+from neoaprs.cli.redaction import AddressTags, HardwareTags
 from neoaprs.cli.supportbundle import (
     Member,
     bundle_name,
@@ -87,7 +88,7 @@ def test_the_readme_says_what_to_do_what_is_in_it_and_what_was_left_out(tmp_path
     ):
         assert name in readme
     assert "state.json" not in readme.split("What was left out")[0], "only the files that are there are listed"
-    for left_out in ("access key", "certificates", "messages", "database file itself", "base map"):
+    for left_out in ("access key", "certificates", "messages", "database file itself", "base map", "serial numbers"):
         assert left_out in readme.split("What was left out")[1].lower()
     assert "public" in readme and "texts of messages" in readme
 
@@ -846,7 +847,7 @@ def test_no_member_of_the_zip_names_an_address_each_is_one_tag_across_the_bundle
     lan = re.search(r"a wrong access key from (device \d+)\n", shown)
     link = re.search(r"page connected from this computer, then from (device \d+)\n", shown)
     assert lan and link and lan[1] != link[1]
-    assert f"page connected from {lan[1]} at 12:30:02.5, MAC 00:11:22:33:44:55\n" in shown, "the same address, one tag"
+    assert f"page connected from {lan[1]} at 12:30:02.5, MAC <mac 1>\n" in shown, "the same address, one tag"
     errors = json.loads(members["page-errors.json"])
     assert errors[0]["message"] == f"failed to fetch http://{lan[1]}:8080/assets/x.js"
     assert re.fullmatch(r"at \[device \d+\]:80", errors[0]["stack"]) and lan[1] not in errors[0]["stack"]
@@ -873,6 +874,93 @@ def test_a_packets_message_addressee_is_not_taken_for_an_address(line: str) -> N
     tags = AddressTags()
     assert tags.sub(line) == line
     assert tags.sub(f"{line} from fe80::1 and 2001:db8::") == f"{line} from device 1 and device 2"
+
+
+@pytest.mark.parametrize(
+    ("shown", "hidden"),
+    [
+        (
+            "USB VID:PID=10C4:EA70 SER=0123ABCD LOCATION=1-2:1.0",
+            "USB VID:PID=10C4:EA70 SER=<serial 1> LOCATION=1-2:1.0",
+        ),
+        (
+            "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_0123ABCD-if00-port0",
+            "/dev/serial/by-id/usb-Silicon_Labs_CP2105_Dual_USB_to_UART_Bridge_Controller_<serial 1>-if00-port0",
+        ),
+        ("usb-FTDI_FT232R_USB_UART_A50285BI-if00-port0", "usb-FTDI_FT232R_USB_UART_<serial 1>-if00-port0"),
+        ("usb-Prolific_Technology_Inc._USB-Serial_Controller-if00-port0", None),
+        ("usb-1a86_USB2.0-Serial-if00-port0", None),
+        (r'"hwid": "USB\\VID_10C4&PID_EA70\\0123ABCD"', r'"hwid": "USB\\VID_10C4&PID_EA70\\<serial 1>"'),
+        (r"USB\VID_10C4&PID_EA70\0123ABCD", r"USB\VID_10C4&PID_EA70\<serial 1>"),
+        (r"USB\VID_10C4&PID_EA70&MI_00\6&2A3B4C5D&0&0000", None),
+        (r"FTDIBUS\VID_0403+PID_6001+A50285BIA\0000", r"FTDIBUS\VID_0403+PID_6001+<serial 1>\0000"),
+        (
+            "/dev/cu.usbserial-0123ABCD and /dev/tty.usbserial-0123ABCD",
+            "/dev/cu.usbserial-<serial 1> and /dev/tty.usbserial-<serial 1>",
+        ),
+        ("/dev/cu.usbmodem14201", None),
+        ("usb 1-2: SerialNumber: 0123ABCD", "usb 1-2: SerialNumber: <serial 1>"),
+        ("ID_SERIAL_SHORT=0123ABCD", "ID_SERIAL_SHORT=<serial 1>"),
+        (
+            r"BTHENUM\{00001101-0000-1000-8000-00805F9B34FB}_VID&0001009E_PID&4082\7&1A2B3C4D&0&E458BCC0B53D_C00000000",
+            r"BTHENUM\{00001101-0000-1000-8000-00805F9B34FB}_VID&0001009E_PID&4082\7&1A2B3C4D&0&<mac 1>_C00000000",
+        ),
+        (r"BTHENUM\{00001101-0000-1000-8000-00805F9B34FB}_LOCALMFG&0000\7&2AF6E8B&0&000000000000_00000000", None),
+        ("bt://E4:58:BC:C0:B5:3D and ble://e4-58-bc-c0-b5-3d", "bt://<mac 1> and ble://<mac 1>"),
+        ("/org/bluez/hci0/dev_E4_58_BC_C0_B5_3D", "/org/bluez/hci0/dev_<mac 1>"),
+        ("at 12:30:02 and 2026-10-21, fe80::1c2b:3aff:fe4d:5e6f", None),
+        ("OH2GBA-15>APZNEO,WIDE2-2::OH2GAX-2 :ack12", None),
+    ],
+)
+def test_a_serial_number_or_a_device_address_is_a_tag_and_the_maker_and_model_stay(
+    shown: str, hidden: str | None
+) -> None:
+    assert HardwareTags().sub(shown) == (shown if hidden is None else hidden)
+
+
+def test_one_adapter_or_device_is_one_tag_in_every_shape_across_texts() -> None:
+    tags = HardwareTags()
+    assert tags.sub("SER=0123ABCD; usb-Silicon_Labs_CP2105_0123abcd-if01-port0") == (
+        "SER=<serial 1>; usb-Silicon_Labs_CP2105_<serial 1>-if01-port0"
+    ), "the two ports of one adapter are told to be one"
+    assert tags.sub("SER=A50285BI") == "SER=<serial 2>"
+    assert tags.sub(r"\7&1&0&E458BCC0B53D_C0 BTHENUM\{x}_y\7&1&0&E458BCC0B53D_C0 bt://E4:58:BC:C0:B5:3D") == (
+        r"\7&1&0&E458BCC0B53D_C0 BTHENUM\{x}_y\7&1&0&<mac 1>_C0 bt://<mac 1>"
+    )
+
+
+@pytest.mark.slow("scrubs a log of 20 MB, the size a log file may reach")
+def test_a_long_text_of_ids_takes_no_longer_than_its_length() -> None:
+    line = (
+        "2026-10-21 12:30:00Z  INFO  /dev/serial/by-id/usb-FTDI_FT232R_USB_UART_A50285BI-if00-port0 SER=0123ABCD "
+        + r"BTHENUM\{00001101-0000-1000-8000-00805F9B34FB}_VID&1_PID&2\7&1A&0&E458BCC0B53D_C0 bt://E4:58:BC:C0:B5:3D"
+        + "\n"
+    )
+    log = line * (20_000_000 // len(line))
+    began = time.perf_counter()
+    shown = HardwareTags().sub(log)
+    assert time.perf_counter() - began < 15.0 and "A50285BI" not in shown and "E458BCC0B53D" not in shown
+    for piece in ("_1", "SER=", "AA:", "AA-", "dev_", "BTHENUM\\", "USB\\VID_10C4&PID_EA70\\", "cu.usbserial-"):
+        began = time.perf_counter()
+        HardwareTags().sub(piece * 200_000)
+        assert time.perf_counter() - began < 2.0, piece
+
+
+def test_the_bundle_names_no_serial_number_or_device_address_and_the_log_on_disk_keeps_them(tmp_path: Path) -> None:
+    data = fake_folder(tmp_path)
+    log = data / "neoaprs.log"
+    line = "2026-10-21 12:30:00Z  INFO  Packet radio on /dev/serial/by-id/usb-Silicon_Labs_CP2105_0123ABCD-if00-port0\n"
+    log.write_text(log.read_text(encoding="utf-8") + line, encoding="utf-8", newline="\n")
+    ports = [{"device": "/dev/ttyUSB0", "hwid": "USB VID:PID=10C4:EA70 SER=0123ABCD LOCATION=1-2:1.0"}]
+    path, members = made(tmp_path, data, live={"ports": ports, "bt": "bt://E4:58:BC:C0:B5:3D"})
+    state = json.loads(members["state.json"])
+    assert state["ports"][0]["hwid"] == "USB VID:PID=10C4:EA70 SER=<serial 1> LOCATION=1-2:1.0"
+    assert state["bt"] == "bt://<mac 1>"
+    assert "usb-Silicon_Labs_CP2105_<serial 1>-if00-port0" in members["logs/neoaprs.log"]
+    with zipfile.ZipFile(path) as bundle:
+        raw = b"".join(bundle.read(name) for name in bundle.namelist()).decode("utf-8")
+    assert "0123ABCD" not in raw and "E4:58:BC:C0:B5:3D" not in raw
+    assert line in log.read_text(encoding="utf-8"), "the operator's own log keeps the real names"
 
 
 def test_a_short_value_is_not_hunted_for_in_the_text() -> None:

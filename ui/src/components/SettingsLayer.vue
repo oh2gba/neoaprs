@@ -4,7 +4,8 @@
 // shown only while the choice is an own receiver, with the receiver's state under it
 // (lib/receiverstatus.ts); their room is kept while the choice is another. A receiver that has not
 // answered yet is looking, so the room is reserved from the first moment. Choosing a source
-// switches the layer on in this browser's Layers box.
+// switches the layer on in this browser's Layers box. A page of another device has no address field: the
+// address is set on the computer NeoAPRS runs on (LOCAL_ONLY of neoaprs/web/access.py); the state stays.
 import { computed } from "vue";
 import SettingsField from "@/components/SettingsField.vue";
 import StatusLine from "@/components/StatusLine.vue";
@@ -22,13 +23,15 @@ const props = defineProps<{
   form: SettingsFormState;
 }>();
 
-const { settings, map, now } = useDaemonContext();
+const { settings, map, now, local } = useDaemonContext();
 const { draft, errors } = settings;
 const own = computed(() => layerKey(props.fieldKey));
 /** The layer's row of the topic `map`. */
 const layer = computed(() => (own.value ? layerOf(map.value?.layers, own.value.layer) : null));
 const model = computed(() => draft[props.fieldKey] ?? "");
 const isSource = computed(() => own.value?.role === "source");
+/** The address may be changed only on the computer NeoAPRS runs on. */
+const offered = computed(() => isSource.value || local.value);
 /** The address row and its state are there as their room only (no own receiver chosen): hidden, out of the
  * keyboard's and the reader's way. */
 const addressOff = computed(() => addressRoom(props.fieldKey, draft));
@@ -61,6 +64,7 @@ const typed = (text: string): void => {
 
 <template>
   <SettingsField
+    v-if="offered"
     :id="id"
     :class="{ 'field-room': addressOff, layerslot: !isSource }"
     :info="info"

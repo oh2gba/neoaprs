@@ -238,35 +238,77 @@
     box-shadow: 0 0 0 2px var(--map-plate);
   }
 }
-/* Fireworks (lib/layers/fireworks.ts): a ring in the accent with the map's halo, centred on the
-   station, widening and fading in 0.9 s; nothing to point at, nothing where less motion is asked */
+/* Fireworks (lib/layers/fireworks.ts): a burst at the station, a white-gold flash ringed in the accent and
+   sparks, gold and in the accent by turns, flying out 58 px and fading in 1 s, edged dark so that they read on
+   a light map as on a dark one and over the pictures; nothing to point at, nothing where less motion is asked */
 .firework {
   width: 0;
   height: 0;
   pointer-events: none;
 }
-.firework-ring {
+.firework-burst {
   position: absolute;
-  left: -8px;
-  top: -8px;
-  width: 16px;
-  height: 16px;
+  left: 0;
+  top: 0;
+  filter: drop-shadow(0 0 1px var(--map-spark-edge)) drop-shadow(0 0 0.5px var(--map-spark-edge));
+}
+.firework-flash {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  box-shadow:
-    0 0 0 1px var(--map-halo),
-    inset 0 0 0 1px var(--map-halo);
+  background: var(--map-spark-core);
   opacity: 0;
-  animation: firework 0.9s ease-out;
+  animation: firework-flash 1s ease-out;
+}
+/* (each spark's turn round the station is its own, lib/layers/fireworks.ts) */
+.firework-spark {
+  --spark-turn: 0deg;
+  --spark-ink: var(--map-spark);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 16px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--spark-ink) 60%, var(--map-spark-core));
+  transform-origin: 0 50%;
+  opacity: 0;
+  animation: firework 1s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.firework-spark:nth-child(odd) {
+  --spark-ink: var(--accent);
+}
+@keyframes firework-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.3);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
 }
 @keyframes firework {
-  from {
+  0% {
     opacity: 1;
-    transform: scale(0.5);
+    transform: rotate(var(--spark-turn)) translateX(4px) scaleX(0.5);
   }
-  to {
+  55% {
+    opacity: 1;
+  }
+  100% {
     opacity: 0;
-    transform: scale(3);
+    transform: rotate(var(--spark-turn)) translateX(42px) scaleX(1);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -24,6 +24,10 @@
 .setup .setup-callfield {
   grid-template-rows: auto 1.4em;
 }
+/* on a phone the label stands over the call and the SSID under the call (responsive.css): three rows */
+.size-phone .setup .setup-callfield {
+  grid-template-rows: auto auto 1.4em;
+}
 .setup .setup-callfield .field-error {
   min-width: 0;
   overflow: hidden;

@@ -25,6 +25,8 @@ NEW_VALUES = {
     "messages/alert_popup": "false",
     "update/url": "https://updates.example.org/version.json",
     "map/source": "https://maps.example.org/planet.pmtiles",
+    "map/aircraft_host": "http://192.168.1.30:8080/data/aircraft.json",
+    "map/ships_host": "192.168.1.31:10110",
     "web/allowed_hosts": "aprs.example.org",
     "web/proxy": "true",
 }

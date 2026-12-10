@@ -92,6 +92,9 @@ Every tone that stands as a small word (`--text`, `--muted`, `--accent`, `--ok`,
 | `--map-layer` | `#8e24aa` | `#ce93d8` | the map's own | the map: a ship, and its mark in the Layers box |
 | `--map-aircraft` | `#f0aa1e` | `#f0aa1e` | the map's own: the yellow of the flight-tracking maps, turned toward amber so that it is not the signpost's `--map-sign-bg` | the map: an aircraft, its trail, and its mark in the Layers box |
 | `--map-aircraft-edge` | `#3a3000` | `#3a3000` | the map's own | the map: the dark outline of an aircraft, so that it reads on the light and the dark map |
+| `--map-spark` | `#ffc21a` | `#ffc21a` | the map's own: gold | the map: a firework's sparks |
+| `--map-spark-core` | `#fff7d6` | `#fff7d6` | the map's own: warm white | the map: a firework's flash and the heads of its sparks |
+| `--map-spark-edge` | `#4a3000` | `#4a3000` | the map's own | the map: the dark edge round a firework, so that it reads on the light map as on the dark one and the pictures |
 | `--map-satellite` | `#00796b` | `#4db6ac` | the map's own | the map: a satellite, its track ahead and its footprint, and its mark in the Layers box |
 | `--map-twilight` | `rgba(11, 26, 58, 0.1)` | `rgba(0, 6, 30, 0.25)` | the map's own | the map: the shade where the sun is down |
 | `--map-night` | `rgba(11, 26, 58, 0.14)` | `rgba(0, 6, 30, 0.45)` | the map's own | the map: the shade added where the sun is more than 6° down |

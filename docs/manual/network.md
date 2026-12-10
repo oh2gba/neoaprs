@@ -33,7 +33,7 @@ Switching the network off closes the pages that came in by it. On a page opened 
 
 The alert command runs on the NeoAPRS computer, and the page alerts in the browser it is open in ([notifications.md](notifications.md)).
 
-A page on another device changes every setting but the ones that name a program or an address NeoAPRS runs or fetches from: the alert command (and its **Test**), `update/url`, `map/source` and `web/allowed_hosts`. It does not show them, nor the box **On the NeoAPRS computer**; **Notify me of** and **In this browser** are there. On a computer without a screen set them there, for example `neoaprs db set messages/alert_command "LINE"`, then restart NeoAPRS.
+A page on another device changes every setting but the ones that name a program or an address NeoAPRS runs or fetches from: the alert command (and its **Test**), `update/url`, `map/source`, `web/allowed_hosts` and the address of your own aircraft or ships receiver. It does not show them, nor the box **On the NeoAPRS computer**; **Notify me of**, **In this browser**, and the Source of Aircraft and Ships with the receiver's state are there. On a computer without a screen set them there, for example `neoaprs db set messages/alert_command "LINE"`, then restart NeoAPRS.
 
 ### What is refused
 

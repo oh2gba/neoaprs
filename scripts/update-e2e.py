@@ -1634,6 +1634,7 @@ def run(args: argparse.Namespace) -> None:
         settings = {
             "web/port": str(web_port),
             "update/url": f"{release.url}/version.php",
+            "station/call": "OH0ZZZ",  # a station that is set up: before that nothing asks the project's server
             "station/comment": "update e2e",
             "map/radius_km": "42",
         }

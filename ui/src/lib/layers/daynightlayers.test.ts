@@ -17,6 +17,7 @@ function fakeMap(styleLayers: { id: string; type: string; source?: string }[]) {
     addSource: (id: string, source: unknown) => void sources.set(id, source),
     addLayer: (layer: Added["layer"], before?: string) => void added.push({ layer, before }),
     getStyle: () => ({ layers: styleLayers }),
+    getCanvasContainer: () => document.documentElement,
   };
   return { map: map as unknown as MapLibreMap, added, sources, setData };
 }

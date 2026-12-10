@@ -144,6 +144,26 @@ describe("the map's look", () => {
     expect(credits()).toEqual([ATTRIBUTION]);
   });
 
+  it("gives the markers and the layers, not the controls, the colours that read over pictures while the pictures are drawn", async () => {
+    const { daemon } = await mounted();
+    const map = FakeMap.last();
+    const over = () => map.getCanvasContainer().classList.contains("over-pictures");
+    /** The new style is set and its layers are made, as the map does. */
+    const styled = async (change: () => Promise<unknown>) => {
+      await change();
+      map.fire("style.load");
+    };
+    await styled(() => click('[data-look="satellite"]'));
+    expect(over()).toBe(false);
+    await styled(() => tell(daemon, { map: mapState({ box: [22, 59, 26, 61] }) }));
+    expect(over()).toBe(true);
+    expect(control()?.closest(".over-pictures")).toBeNull();
+    await styled(() => tell(daemon, { dark: true }));
+    expect(over()).toBe(true);
+    await styled(() => click('[data-look="street"]'));
+    expect(over()).toBe(false);
+  });
+
   it("credits EOX only while pictures are drawn: not in the Satellite look before the map's box is known", async () => {
     const { daemon } = await mounted();
     const credits = () => [...document.querySelectorAll(".attrib-map")].map((line) => line.textContent);

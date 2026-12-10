@@ -452,6 +452,59 @@ describe("the Map choice", () => {
 });
 
 describe("the box on a phone", () => {
+  /** A box `high` px high whose rows stand 30 px apart, the Map choice's below 300 px. */
+  function laidOut(high: number): () => void {
+    const proto = HTMLElement.prototype;
+    const was = ["clientHeight", "offsetTop", "offsetHeight"].map(
+      (name) => [name, Object.getOwnPropertyDescriptor(proto, name)] as const,
+    );
+    const rows = () => [...place.querySelectorAll<HTMLElement>(".layers-box > *")];
+    Object.defineProperty(proto, "clientHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.classList.contains("layers-box") ? high : 0;
+      },
+    });
+    Object.defineProperty(proto, "offsetTop", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return rows().indexOf(this) * 30;
+      },
+    });
+    Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 28 });
+    return () => {
+      for (const [name, descriptor] of was)
+        if (descriptor) Object.defineProperty(proto, name, descriptor);
+        else Reflect.deleteProperty(proto, name);
+    };
+  }
+
+  it("opens with the chosen look in sight, scrolled no further than that", async () => {
+    const restore = laidOut(300);
+    try {
+      localStorage.setItem("NeoAPRS.map.look", "satellite");
+      mounted();
+      await openBox();
+      const chosen = place.querySelector<HTMLElement>('[data-look="satellite"]') as HTMLElement;
+      expect(chosen.offsetTop).toBeGreaterThan(300);
+      expect((box() as HTMLElement).scrollTop).toBe(chosen.offsetTop + 28 - 300);
+    } finally {
+      restore();
+    }
+  });
+
+  it("scrolls nothing where the box shows every row", async () => {
+    const restore = laidOut(2000);
+    try {
+      localStorage.setItem("NeoAPRS.map.look", "satellite");
+      mounted();
+      await openBox();
+      expect((box() as HTMLElement).scrollTop).toBe(0);
+    } finally {
+      restore();
+    }
+  });
+
   it("ends above the screen's foot: the phone's row of tabs puts it 45 px lower than on a desktop", () => {
     // On a phone of 740 px the box starts at 190 px (top bar, row of tabs, zoom buttons): at most
     // 100vh - 200px tall, its foot is at 730 px, and its last row can be scrolled to.

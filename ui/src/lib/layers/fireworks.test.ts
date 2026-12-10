@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
-import { FIREWORKS_MAX, FIREWORKS_MS, Fireworks, freshCalls, inView, seedCounts } from "@/lib/layers/fireworks";
+import {
+  FIREWORKS_MAX,
+  FIREWORKS_MS,
+  FIREWORKS_SPARKS,
+  Fireworks,
+  freshCalls,
+  inView,
+  seedCounts,
+} from "@/lib/layers/fireworks";
 import { station } from "@/test/fixtures";
 
 const view = (west: number, south: number, east: number, north: number) => ({
@@ -61,14 +69,16 @@ describe("the bursts", () => {
   };
   const map = {} as MapLibreMap;
 
-  it("are FIREWORKS_MAX at most, the oldest giving way, each a new ring, and end by themselves", () => {
+  it("are FIREWORKS_MAX at most, the oldest giving way, each a new burst of sparks, and end by themselves", () => {
     vi.useFakeTimers();
     made.length = 0;
     const fireworks = new Fireworks(marker);
     for (let n = 0; n < FIREWORKS_MAX + 5; n++) fireworks.play(map, 60, 24);
     expect(fireworks.playing).toBe(FIREWORKS_MAX);
     expect(made).toHaveLength(FIREWORKS_MAX);
-    expect(made.every((one) => one.on && one.element.querySelectorAll(".firework-ring").length === 1)).toBe(true);
+    expect(
+      made.every((one) => one.on && one.element.querySelectorAll(".firework-spark").length === FIREWORKS_SPARKS),
+    ).toBe(true);
     vi.advanceTimersByTime(FIREWORKS_MS - 1);
     expect(fireworks.playing).toBe(FIREWORKS_MAX);
     vi.advanceTimersByTime(1);

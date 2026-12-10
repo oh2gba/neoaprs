@@ -255,6 +255,14 @@ describe("the palette", () => {
     expect(luminance(dark["--hf-soft-bg"] ?? "")).toBeGreaterThan(luminance(dark["--panel"] ?? ""));
   });
 
+  it("draws over the Aerial pictures in the dark theme's own map colours, whatever the theme", () => {
+    const at = tokens.indexOf(".over-pictures {");
+    expect(at).toBeGreaterThan(DARK_AT);
+    const darkOwn = read(tokens.slice(DARK_AT, at));
+    const changed = Object.keys(darkOwn).filter((k) => k.startsWith("--map-") && darkOwn[k] !== light[k]);
+    expect(read(tokens.slice(at))).toEqual(Object.fromEntries(changed.map((k) => [k, darkOwn[k]])));
+  });
+
   it("gives the LoRa radio's tag and a removed radio's tag a tone of their own, each read at AA in both themes: LoRa a plate of its own, a removed radio the quiet word on no plate", () => {
     const rule = (selector: string) =>
       RULES.filter((r) => r.name === "styles/tag.css" && r.selector === selector)

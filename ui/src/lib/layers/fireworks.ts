@@ -1,5 +1,5 @@
-// Fireworks on the map (the Layers box's tick, off by default): a ring that widens and fades where a
-// station's packet has just come in (styles/map.css `.firework`). A packet is a rise of the
+// Fireworks on the map (the Layers box's tick, off by default): a burst of sparks that fly out and fade
+// where a station's packet has just come in (styles/map.css `.firework`). A packet is a rise of the
 // station's count of packets from one telling of the stations to the next, or a station new since
 // the last telling. A whole telling (the first, and each after a reconnect) only sets the counts: the
 // packets heard while the page was away have none. The map leaves out the replay, the stations outside
@@ -10,7 +10,29 @@ import type { StationRow } from "@/protocol/protocol";
 
 export const FIREWORKS_MAX = 12;
 /** How long a burst plays; the animation in styles/map.css is as long. */
-export const FIREWORKS_MS = 900;
+export const FIREWORKS_MS = 1000;
+/** The sparks of a burst, flying out evenly round the station. */
+export const FIREWORKS_SPARKS = 10;
+
+let shape: HTMLElement | null = null;
+
+/** A burst's elements, made once and copied for each burst: the flash at the centre and the sparks. */
+function burst(): Node {
+  if (shape === null) {
+    shape = document.createElement("span");
+    shape.className = "firework-burst";
+    const flash = document.createElement("span");
+    flash.className = "firework-flash";
+    shape.append(flash);
+    for (let n = 0; n < FIREWORKS_SPARKS; n++) {
+      const spark = document.createElement("span");
+      spark.className = "firework-spark";
+      spark.style.setProperty("--spark-turn", `${(360 / FIREWORKS_SPARKS) * n}deg`);
+      shape.append(spark);
+    }
+  }
+  return shape.cloneNode(true);
+}
 
 /** Sets `counts` to each call's count of packets in a whole telling of the stations. */
 export function seedCounts(counts: Map<string, number>, rows: Iterable<StationRow>): void {
@@ -64,10 +86,8 @@ export class Fireworks {
   play(map: MapLibreMap, lat: number, lon: number): void {
     const one = (this.alive.length >= FIREWORKS_MAX ? this.alive.shift() : this.spare.pop()) ?? this.made();
     if (one.timer !== null) clearTimeout(one.timer);
-    // a new ring starts the animation from its beginning
-    const ring = document.createElement("span");
-    ring.className = "firework-ring";
-    one.element.replaceChildren(ring);
+    // new elements start the animation from its beginning
+    one.element.replaceChildren(burst());
     one.marker.setLngLat([lon, lat]).addTo(map);
     this.alive.push(one);
     one.timer = setTimeout(() => this.end(one), FIREWORKS_MS);

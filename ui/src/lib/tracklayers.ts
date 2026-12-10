@@ -25,9 +25,9 @@ export const TRACK_LAYERS: readonly string[] = [
 
 export function addTrackLayers(map: MapLibreMap): void {
   if (map.getSource(TRACKS_SOURCE)) return;
-  const trackColor = paletteColor("--map-track", "#2f80ed");
-  const selectedColor = paletteColor("--map-select", "#ff6d00");
-  const halo = paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)");
+  const trackColor = paletteColor(map, "--map-track", "#2f80ed");
+  const selectedColor = paletteColor(map, "--map-select", "#ff6d00");
+  const halo = paletteColor(map, "--map-halo", "rgba(255, 255, 255, 0.9)");
   map.addSource(TRACKS_SOURCE, { type: "geojson", data: EMPTY });
   map.addSource(TRACK_POINTS_SOURCE, { type: "geojson", data: EMPTY });
   const round = { "line-cap": "round", "line-join": "round" } as const;

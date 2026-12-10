@@ -13,8 +13,8 @@ const GRID_SOURCE = "grid";
 
 export function addGridLayers(map: MapLibreMap, data: GridCollection): void {
   if (map.getSource(GRID_SOURCE)) return;
-  const ink = paletteColor("--map-label", "#1d2125");
-  const halo = paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)");
+  const ink = paletteColor(map, "--map-label", "#1d2125");
+  const halo = paletteColor(map, "--map-halo", "rgba(255, 255, 255, 0.9)");
   map.addSource(GRID_SOURCE, { type: "geojson", data });
   map.addLayer({
     id: "grid-lines",

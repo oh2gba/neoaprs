@@ -116,7 +116,11 @@ const markerPick = ref<Focus | null>(null);
  */
 const minute = computed(() => Math.floor(page.now.value / 60_000));
 
-const { current: mapStyle, credits: mapCredits } = useMapStyle({ page, files, unreadable, map: () => map });
+const {
+  current: mapStyle,
+  credits: mapCredits,
+  pictures: overPictures,
+} = useMapStyle({ page, files, unreadable, map: () => map });
 const filter = useMapFilter();
 const layers = useMapLayers();
 // each station's count of packets as last told, so that a packet heard now is told from the rows
@@ -130,8 +134,13 @@ function drawRoute(): void {
   void map?.getSource<GeoJSONSource>(ROUTE_SOURCE)?.setData(routeFeatures(row, page.stations.value, page.home.value));
 }
 
+/**
+ * The layers of the page, made again with each style: over the satellite pictures the markers and the layers
+ * have the colours that read over them (`over-pictures`, styles/tokens.css), set before the layers read them.
+ */
 function addLayers(): void {
   if (!map) return;
+  map.getCanvasContainer().classList.toggle("over-pictures", overPictures());
   box.add(map);
   addTrackLayers(map);
   drawTracks();

@@ -5,7 +5,7 @@ import "@/test/mockmap";
 import { flushPromises, type VueWrapper } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetLayerTicks } from "@/composables/useMapLayers";
-import { FIREWORKS_MAX, FIREWORKS_MS } from "@/lib/layers/fireworks";
+import { FIREWORKS_MAX, FIREWORKS_MS, FIREWORKS_SPARKS } from "@/lib/layers/fireworks";
 import { cssRule, mediaRule } from "@/test/css";
 import { FakeMap, FakeMarker, resetFakes } from "@/test/fakemap";
 import { tell, type FakeDaemon } from "@/test/context";
@@ -66,7 +66,8 @@ describe("fireworks on the map", () => {
     await heard([station("OH2RDG", { ...IN_VIEW, packets: 4 }), station("OH2XYZ", { lat: 60.3, lon: 25 })]);
     expect(bursts().map((m) => m.lngLat)).toEqual([[IN_VIEW.lon, IN_VIEW.lat]]);
     expect(bursts()[0]?.options).toMatchObject({ anchor: "center" });
-    expect(bursts()[0]?.element.querySelectorAll(".firework-ring")).toHaveLength(1);
+    expect(bursts()[0]?.element.querySelectorAll(".firework-flash")).toHaveLength(1);
+    expect(bursts()[0]?.element.querySelectorAll(".firework-spark")).toHaveLength(FIREWORKS_SPARKS);
     expect(bursts()[0]?.element.getAttribute("aria-hidden")).toBe("true");
   });
 
@@ -133,9 +134,12 @@ describe("fireworks on the map", () => {
     expect(bursts()).toEqual([]);
   });
 
-  it("play for as long as FIREWORKS_MS in the accent, catch no pointer, and are hidden where less motion is asked for", () => {
-    expect(cssRule(".firework-ring")).toMatch(new RegExp(`animation:\\s*firework ${FIREWORKS_MS / 1000}s`));
-    expect(cssRule(".firework-ring")).toMatch(/border:\s*2px solid var\(--accent\)/);
+  it("play for as long as FIREWORKS_MS, sparks of gold flying out round a white-gold flash in the accent, edged dark, catch no pointer, and are hidden where less motion is asked for", () => {
+    for (const part of [".firework-flash", ".firework-spark"])
+      expect(cssRule(part)).toMatch(new RegExp(`animation:\\s*firework[\\w-]* ${FIREWORKS_MS / 1000}s`));
+    expect(cssRule(".firework-flash")).toMatch(/border:\s*2px solid var\(--accent\)/);
+    expect(cssRule(".firework-spark")).toMatch(/var\(--map-spark\)/);
+    expect(cssRule(".firework-burst")).toMatch(/drop-shadow\(.*var\(--map-spark-edge\)\)/);
     expect(cssRule(".firework")).toMatch(/pointer-events:\s*none/);
     expect(mediaRule("(prefers-reduced-motion: reduce)", ".firework")).toMatch(/display:\s*none/);
   });

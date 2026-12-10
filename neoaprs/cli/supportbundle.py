@@ -2,7 +2,8 @@
 
 The zip is renamed into place when complete. Secret values are removed from every member as it is
 written (a safety net behind the redaction by name), every network address becomes a tag of its
-own (`device 1`), and the home folder and the names of the account and the computer are taken out
+own (`device 1`), so does each adapter's serial number and each Bluetooth or network device's address (`<serial 1>`,
+`<mac 1>`), and the home folder and the names of the account and the computer are taken out
 (neoaprs/personal.py), also from logs an older version wrote. Logs are cut to a budget."""
 
 import re
@@ -14,7 +15,7 @@ from pathlib import Path
 
 from neoaprs.personal import Personal, here
 
-from .redaction import AddressTags
+from .redaction import AddressTags, HardwareTags
 
 LOG_BUDGET_BYTES = 12 * 1024 * 1024
 # A shorter secret would match inside ordinary words.
@@ -59,6 +60,7 @@ def write_zip(
     pattern = secret_pattern(secrets)
     names = here() if personal is None else personal
     addresses = AddressTags()
+    hardware = HardwareTags()
     part = path.with_name(path.name + ".part")
     stamp = (when.year, when.month, when.day, when.hour, when.minute, when.second)
     try:
@@ -68,7 +70,7 @@ def write_zip(
                 info.compress_type = zipfile.ZIP_DEFLATED
                 info.external_attr = 0o644 << 16
                 text = names.sub(scrubbed(member.text, pattern), words=member.name in STATES_THE_USER)
-                bundle.writestr(info, addresses.sub(text).encode("utf-8"))
+                bundle.writestr(info, addresses.sub(hardware.sub(text)).encode("utf-8"))
         part.replace(path)
     except BaseException:
         part.unlink(missing_ok=True)

@@ -89,15 +89,15 @@ export function drawMark(name: MarkName, side: number, fill: string, halo: strin
  * Give the map the marks in the colours of the scheme that is on (existing images are redrawn).
  */
 function addTrafficImages(map: MapLibreMap): void {
-  const bad = paletteColor("--bad", "#b9401d");
+  const bad = paletteColor(map, "--bad", "#b9401d");
   const inks: Record<LayerName, { fill: string; halo: string }> = {
     aircraft: {
-      fill: paletteColor("--map-aircraft", "#f0aa1e"),
-      halo: paletteColor("--map-aircraft-edge", "#3a3000"),
+      fill: paletteColor(map, "--map-aircraft", "#f0aa1e"),
+      halo: paletteColor(map, "--map-aircraft-edge", "#3a3000"),
     },
     ships: {
-      fill: paletteColor("--map-layer", "#8e24aa"),
-      halo: paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)"),
+      fill: paletteColor(map, "--map-layer", "#8e24aa"),
+      halo: paletteColor(map, "--map-halo", "rgba(255, 255, 255, 0.9)"),
     },
   };
   const ratio = pixelRatio();
@@ -121,8 +121,8 @@ export function addTrafficLayers(
 ): void {
   addTrafficImages(map);
   if (map.getSource(TRAFFIC_SOURCE)) return;
-  const ink = paletteColor("--map-label", "#1d2125");
-  const halo = paletteColor("--map-halo", "rgba(255, 255, 255, 0.9)");
+  const ink = paletteColor(map, "--map-label", "#1d2125");
+  const halo = paletteColor(map, "--map-halo", "rgba(255, 255, 255, 0.9)");
   const before = firstTopName(map.getStyle().layers);
   map.addSource(TRAFFIC_SOURCE, { type: "geojson", data });
   // The trail of the thing whose card is open goes under the marks, over the grid and circles
@@ -137,8 +137,8 @@ export function addTrafficLayers(
       "line-color": [
         "case",
         ["in", "aircraft:", ["get", "call"]],
-        paletteColor("--map-aircraft", "#f0aa1e"),
-        paletteColor("--map-layer", "#8e24aa"),
+        paletteColor(map, "--map-aircraft", "#f0aa1e"),
+        paletteColor(map, "--map-layer", "#8e24aa"),
       ],
       "line-width": 2,
       "line-opacity": ["get", "opacity"],

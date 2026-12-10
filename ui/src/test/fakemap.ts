@@ -134,6 +134,10 @@ export class FakeMap {
   getContainer(): HTMLElement {
     return this.options.container ?? this.frame;
   }
+  private readonly markers = document.createElement("div");
+  getCanvasContainer(): HTMLElement {
+    return this.markers;
+  }
   getCenter(): { lng: number; lat: number } {
     return this.center;
   }

@@ -1,7 +1,8 @@
 // The base map's style for the station map: made of the daemon's files, the satellite pictures of the
 // map's box (only in that look), the look, the colour scheme and the language, all in one key; when
 // the key changes the style is set again, once. When the daemon makes the files again their addresses
-// change, so that the archive reader starts afresh. The credits are read from the style set.
+// change, so that the archive reader starts afresh. The credits are read from the style set, and whether
+// it draws the satellite pictures (`pictures`).
 import { computed, ref, shallowRef, watch, type Ref } from "vue";
 import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 import { locale } from "@/i18n";
@@ -45,9 +46,13 @@ export function useMapStyle({ page, files, unreadable, map }: Needs) {
   }
   const key = computed(() => JSON.stringify([archives(), imagery(), look.value, page.dark.value, locale.value]));
 
+  let pictures = false;
+
   /** The style as it is now; the map is given it (`map.setStyle`, or a new map) and its key is noted. */
   function current(): StyleSpecification {
-    const style = basemapStyle({ ...archives(), imagery: imagery() }, page.dark.value, glyphsUrl(), look.value);
+    const drawn = imagery();
+    pictures = drawn !== null;
+    const style = basemapStyle({ ...archives(), imagery: drawn }, page.dark.value, glyphsUrl(), look.value);
     [shown, shownFiles] = [key.value, JSON.stringify(archives())];
     credits.value = creditsOf(style);
     return style;
@@ -71,5 +76,5 @@ export function useMapStyle({ page, files, unreadable, map }: Needs) {
     files.value = present;
   });
 
-  return { current, credits };
+  return { current, credits, pictures: () => pictures };
 }

@@ -42,6 +42,10 @@ LEFT_OUT: tuple[tuple[str, str], ...] = (
         "The addresses of the devices on your network and on the Internet",
         'each is replaced by a tag of its own, such as "device 1", the same in every file; this computer is "this computer".',
     ),
+    (
+        "The serial numbers of your adapters and the addresses of your Bluetooth devices",
+        'the maker and the model of each serial port stay; a serial number and a device\'s address are replaced by a tag of their own, such as "<serial 1>" or "<mac 1>", the same in every file, so the two ports of one adapter are still seen to be one.',
+    ),
     ("Your messages as the program keeps them", "they are yours, and a fault is found without them."),
     (
         "The database file itself",

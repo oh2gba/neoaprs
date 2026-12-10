@@ -25,7 +25,8 @@
      lightness; the FM radio's tag is the neutral.
    - Shapes: --radius (control), --radius-box (group, card, menu), --radius-pill (tag); fonts
      --font and --mono; --shadow, petrol.
-   - Map drawing: --map-* and --wx-* (the map keeps its own colours). The receive level bar:
+   - Map drawing: --map-* and --wx-* (the map keeps its own colours; over the Aerial pictures the
+     dark ones, `.over-pictures` at the end). The receive level bar:
      --level-*, an instrument's scale.
    - The HF scope's waterfall: --waterfall-*, a rig's colour scale from the floor to the
      strongest, the same in both themes.
@@ -114,6 +115,9 @@
   --map-layer: #8e24aa; /* the map: a ship (lib/layers/marks.ts) */
   --map-aircraft: #f0aa1e; /* the map: an aircraft, the yellow of the flight-tracking maps */
   --map-aircraft-edge: #3a3000; /* the map: the dark outline round an aircraft, on light and dark ground */
+  --map-spark: #ffc21a; /* the map: a firework's sparks, gold in both themes (styles/map.css) */
+  --map-spark-core: #fff7d6; /* the map: a firework's flash and the heads of its sparks, warm white */
+  --map-spark-edge: #4a3000; /* the map: the dark edge round a firework, so that it reads on light ground */
   --map-satellite: #00796b; /* the map: a satellite, its track and its footprint (lib/layers/satellitelayers.ts) */
   --map-twilight: rgba(11, 26, 58, 0.1); /* the map: the shade where the sun is down (Day and night) */
   --map-night: rgba(11, 26, 58, 0.14); /* the map: the shade added where the sun is more than 6 degrees down */
@@ -232,4 +236,24 @@
     --hop: #6cc58f;
     --hop-text: #0e1f2c;
   }
+}
+
+/* Over the Aerial look's pictures the map's own colours are the dark theme's, in both themes: light words
+   with a dark halo and the lighter lines read over pictures. The class is on the map's markers' container
+   (components/StationMap.vue), not on its controls, whose Layers box is the page's own ground. */
+.over-pictures {
+  --map-label: #e3e6e8;
+  --map-halo: rgba(20, 23, 26, 0.9);
+  --map-mark: #6aa9ee;
+  --map-own: #6aa9ee;
+  --map-direct: #66bb6a;
+  --map-net: #98a2ab;
+  --map-route: #6aa9ee;
+  --map-route-old: #98a2ab;
+  --map-internet: #4dc4de;
+  --map-range: #6aa9ee;
+  --map-layer: #ce93d8;
+  --map-satellite: #4db6ac;
+  --map-twilight: rgba(0, 6, 30, 0.25);
+  --map-night: rgba(0, 6, 30, 0.45);
 }

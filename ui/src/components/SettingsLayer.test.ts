@@ -123,6 +123,26 @@ describe("Settings, Map: aircraft and ships", () => {
     expect(roomOnly(wrapper, ".receiverstatus")).toBe(true);
   });
 
+  it("offers no address field on a page of another device, which may not change it, and keeps the Source and the state", async () => {
+    const daemon = fakeDaemon({
+      config: configValues({ "map/aircraft": "receiver", "map/ships": "receiver" }),
+      map: mapState({
+        layers: [mapLayer("aircraft", { source: "receiver", receiver: receiving(42) }), mapLayer("ships")],
+      }),
+      local: false,
+    });
+    const wrapper = mount(SettingsForm, { props: { scope: "settings" }, global: withDaemon(daemon) });
+    for (const gone of ["#set-map-aircraft_host", "#set-map-ships_host"])
+      expect(wrapper.find(gone).exists(), gone).toBe(false);
+    expect(wrapper.find("#set-map-aircraft").exists()).toBe(true);
+    expect(wrapper.find("#set-map-ships").exists()).toBe(true);
+    expect(wrapper.findAll(".receiverstatus")).toHaveLength(2);
+    expect(roomOnly(wrapper, ".receiverstatus")).toBe(false);
+    await wrapper.find("#set-map-aircraft").setValue("adsbfi");
+    expect(roomOnly(wrapper, ".receiverstatus")).toBe(true);
+    expect(daemon.send).toHaveBeenCalledWith({ cmd: "set_config", values: { "map/aircraft": "adsbfi" } });
+  });
+
   it("shows the address field and its state with a Radarcape chosen, with an empty box and an (i) of one line", async () => {
     const { wrapper } = make({ "map/aircraft": "radarcape" }, [
       mapLayer("aircraft", { source: "radarcape", receiver: receiving(30) }),
