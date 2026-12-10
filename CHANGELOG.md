@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.44.0
+
 - **Map:** two more looks in the Layers box, Street and Aerial; and Fireworks, a short burst where a packet comes in.
 - **Log and support file:** your user name, home folder, computer name and adapters' serial numbers are no longer in them.
 - **Map, own receiver:** its address is set on this computer only.
