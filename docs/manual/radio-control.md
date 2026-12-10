@@ -69,7 +69,11 @@ The last frequency the control read is kept across a restart: the mark shows it,
 
 ## The timetable
 
-Low bands at night, high bands by day: a radio whose frequency you choose on its mark can change it by itself at set times. Open **Timetable** in the radio's box, under Terminal. Each row is a time and a frequency in MHz; **Add time** adds one at the next free hour on the frequency the radio is on, and the cross beside a row removes it. A row's frequency opens the same frequencies as the radio's menu, with **Other** to type one: what you choose there is the row's, and the radio is not changed now. Up to 24 rows. A row holds from its time until the next row's time, around midnight, and the bar under the rows shows the day with a line at now.
+Low bands at night, high bands by day: a radio whose frequency you choose on its mark can change it by itself at set times. Open **Timetable** in the radio's box, under Terminal. Each row is a time and a frequency in MHz; **Add time** adds one at the next free hour on the frequency the radio is on, and the cross beside a row removes it.
+
+A row's frequency opens the same frequencies as the radio's menu, with **Other** to type one: what you choose there is the row's, and the radio is not changed now.
+
+Up to 24 rows. A row holds from its time until the next row's time, around midnight, and the bar under the rows shows the day with a line at now.
 
 The times are on the page's clock, UTC or your own by the setting **Times in UTC**; NeoAPRS keeps them in UTC, so a timetable made in your own time stays put in UTC when the clocks change for summer.
 
