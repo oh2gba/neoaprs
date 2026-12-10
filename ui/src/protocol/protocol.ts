@@ -708,7 +708,7 @@ export interface HelloMessage {
   page: string;
   /** how this daemon was installed, for the steps of an update */
   install: InstallInfo;
-  /** whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, messages/alert_command_on, messages/alert_popup, update/url, map/source, web/allowed_hosts, web/proxy) and runs the alert's Tests; a page of another device does not show them */
+  /** whether this page is on the computer the daemon runs on (the loopback, with a request addressed to it): only such a page changes the settings that name a program or an address the daemon runs or fetches from (messages/alert_command, messages/alert_command_on, messages/alert_popup, update/url, map/source, map/aircraft_host, map/ships_host, web/allowed_hosts, web/proxy) and runs the alert's Tests; a page of another device does not show them */
   local: boolean;
   /** the topics the page is following from the start: all of them (a page may `unsubscribe` from one) */
   topics: string[];
