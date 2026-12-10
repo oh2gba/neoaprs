@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Repeating:** a query held back on a slow radio is told as a query, not as a message for you.
+
 ## 0.44.0
 
 - **Map:** two more looks in the Layers box, Street and Aerial; and Fireworks, a short burst where a packet comes in.

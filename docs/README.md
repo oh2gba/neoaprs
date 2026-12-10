@@ -45,6 +45,8 @@ Every Markdown file of the repository. `tests/test_hygiene.py` fails when a docu
 | `docs/flakes.md` | for developers: the rule for a test that fails on some runs only, the forms that make a test flaky and the right ones, and the log of every flake with its cause and its mend |
 | `docs/security-checks.md` | for developers: the security checks of the gate (`scripts/security-check`): what each is for, fetching their programs, reading a failure, how a finding is accepted and the reason it must carry |
 | `SECURITY.md` | how to report a security fault, and what is in scope |
+| `CONTRIBUTING.md` | how to run it from source, run the checks, and what a change needs |
+| `.github/pull_request_template.md` | the five lines a pull request starts with |
 | `CONVENTIONS.md` | how the code, the tests, the documents and the schema are written; the words; the one table of environment variables |
 | `PROTOCOL.md` | the wire protocol between the daemon and the page: the commands, the messages, the topics and the objects; generated from the models of `neoaprs/web/` by `scripts/gen-protocol.py` |
 | `ROADMAP.md` | what is planned |

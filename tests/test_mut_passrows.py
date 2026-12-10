@@ -47,6 +47,7 @@ def test_a_pass_waiting_for_the_slow_radio_is_dropped_and_told_when_that_radio_h
         (b"}OH2AB>APRS,TCPIP,OH2GBA*:>hello", "internet"),
         (b"?APRS?", "query"),
         (b":OH2GBA   :for the station{3", "for_us"),
+        (b":OH7ZZZ   :?APRSP", "query"),
         (b"!garbage", "unreadable"),
     ],
 )

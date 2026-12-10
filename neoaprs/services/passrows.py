@@ -25,6 +25,7 @@ from neoaprs.crossrule import (
     spliced,
 )
 from neoaprs.interlock import Interlock
+from neoaprs.message import same_call
 from neoaprs.mercury import BUSY_FLOOR_SEC, BUSY_HOLD_MAX_SEC, FRAME_SEC
 from neoaprs.packet import DuplicateKey, Message, Packet, Undecoded
 from neoaprs.pairsetting import own_calls
@@ -305,9 +306,10 @@ class Passer:
         packet = offer.packet
         if from_internet(offer.frame):
             return held("internet")
-        if not_to_pass(packet, own_calls(config.station_call), slow_channel(target.limits)):
+        ours = own_calls(config.station_call)
+        if not_to_pass(packet, ours, slow_channel(target.limits)):
             decoded = packet.decoded
-            for_us = isinstance(decoded, Message) and not packet.info.startswith(b"?") and packet.third_party is None
+            for_us = isinstance(decoded, Message) and any(same_call(decoded.addressee, call) for call in ours)
             return held("internet" if packet.third_party is not None else "for_us" if for_us else "query")
         if isinstance(packet.decoded, Undecoded):
             return held("unreadable")

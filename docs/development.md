@@ -1010,6 +1010,7 @@ How the daemon knows that the chat changed: Apache serves `chat.json` with a fin
 - `.gitleaks.toml` and `osv-scanner.toml`: what the security checks set aside, each entry with its reason: the made-up values the secret scan meets in the commits, and the advisories that cannot reach NeoAPRS with the day each entry ends ([`docs/security-checks.md`](security-checks.md)).
 - `LICENSE`: the GNU General Public License, version 3 (`pyproject.toml` says `GPL-3.0-or-later`).
 - `SECURITY.md`: how to report a security fault, and what is in scope.
+- `CONTRIBUTING.md`: how to run it from source, run the checks, and what a change needs.
 - `CONVENTIONS.md`, `PROTOCOL.md`, `ROADMAP.md` and `CHANGELOG.md`: how the code is written, the wire protocol (generated), what is planned, and what each
   release changed. `pyproject.toml` and `uv.lock` are the only list of dependencies.
 - `data/` (not in git): the live data folder of a run from this folder.
