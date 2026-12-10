@@ -360,6 +360,7 @@ async def test_a_stop_that_cancels_the_end_of_a_run_without_keying_still_stops_i
     assert line.stops == 2, "the stop finds the line and stops it"
 
 
+@pytest.mark.slow("a silent run is ended only at the probe limit of a second, among four program starts")
 async def test_a_run_without_keying_whose_control_port_never_answers_is_ended_and_tried_again(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

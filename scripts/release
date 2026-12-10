@@ -198,6 +198,7 @@ class Release:
         # How many commits self.commit is after self.first.
         self.after = 0
         self.last_tag = ""  # newest release before this one
+        self.rerun_from: dict[int, int] = {}  # a run whose failed jobs were run again: the attempt that failed
         self.refusals: list[str] = []  # what a dry run would stop for
 
     # ---- the tools: git, gh, the shell
@@ -615,13 +616,18 @@ class Release:
             raise Refusal(
                 f"no {workflow} run for {what} was started: look at the Actions tab, then run the same command again"
             )
-        rerun_done = False
+        looks = 0
         while True:
             run = self.settle(workflow, run["databaseId"])
             if run["conclusion"] == "success":
                 return f"done: {workflow} run {run['databaseId']} passed"
+            failed_attempt = self.rerun_from.get(run["databaseId"])
+            if failed_attempt is not None and run.get("attempt", 1) <= failed_attempt and looks < WAIT_FOR_RUN_TRIES:
+                looks += 1  # GitHub does not show the new attempt yet
+                self.pause()
+                continue
             self.show_failure(run)
-            if not self.rerun or rerun_done or run.get("attempt", 1) > 1:
+            if not self.rerun or failed_attempt is not None or run.get("attempt", 1) > 1:
                 again = (
                     "it has been run again already"
                     if self.rerun or run.get("attempt", 1) > 1
@@ -630,13 +636,32 @@ class Release:
                 raise Refusal(
                     f"the {workflow} run {run['databaseId']} failed ({run['url']}); {again}; a failure of the code needs a fix on master and the next version (a tag is never moved)"
                 )
-            say(
-                f"  --rerun: running the failed jobs of run {run['databaseId']} again, once; the test that failed above "
-                "is a flake to write down in docs/flakes.md and mend, not one to forget"
-            )
-            self.gh("run", "rerun", str(run["databaseId"]), "--failed")
-            rerun_done = True
+            self.rerun_failed_jobs(run)
             self.pause()
+
+    def rerun_failed_jobs(self, run: dict[str, Any]) -> None:
+        """--rerun: the failed jobs of a run, once."""
+        say(
+            f"  --rerun: running the failed jobs of run {run['databaseId']} again, once; the test that failed "
+            "is a flake to write down in docs/flakes.md and mend, not one to forget"
+        )
+        self.gh("run", "rerun", str(run["databaseId"]), "--failed")
+        self.rerun_from[run["databaseId"]] = run.get("attempt", 1)
+
+    def rerun_if_failed(self, workflow: str, **find: str) -> None:
+        """--rerun: the newest run of a workflow for the commit, when it failed in its first attempt, is run again
+        at once, so that every run waited for after it is going at the same time."""
+        found = self.runs(workflow, **find)
+        if not found:
+            return
+        run = found[-1]
+        if (
+            run["status"] == "completed"
+            and run["conclusion"] not in ("success", "skipped")
+            and run.get("attempt", 1) == 1
+        ):
+            say(f"  {workflow} run {run['databaseId']} is {run['conclusion']} ({run['url']})")
+            self.rerun_failed_jobs(run)
 
     def settle(self, workflow: str, run_id: int) -> dict[str, Any]:
         """Watch a run until completed, for at most the run limit; `gh run watch` may end early on a
@@ -659,6 +684,7 @@ class Release:
                     "run",
                     "watch",
                     str(run_id),
+                    "--compact",
                     "--exit-status",
                     "--interval",
                     str(max(int(self.interval), 1)),
@@ -674,11 +700,7 @@ class Release:
         failed = [j for j in run.get("jobs", []) if j.get("conclusion") not in ("success", "skipped", None)]
         say(
             f"  FAILED: run {run['databaseId']} {run['url']}"
-            + (
-                f" (commit {run['headSha']}: for gh run list --commit the full sha is needed)"
-                if run.get("headSha")
-                else ""
-            )
+            + (f" (commit {run['headSha']})" if run.get("headSha") else "")
         )
         for job in failed:
             steps = [s["name"] for s in job.get("steps", []) if s.get("conclusion") == "failure"]

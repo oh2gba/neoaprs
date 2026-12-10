@@ -464,17 +464,85 @@ def test_a_fix_after_a_red_ci_run_is_the_release_and_its_changed_tree_is_proven_
     assert rig.count("check") == 2, "the tree changed: scripts/check runs again"
     assert rig.count("check --stage browser") == (2 if browser_again else 1)
     assert len(rig.starting("gh workflow run release.yml")) == 2, "a test build of the fix"
+    assert rig.count("deploy") == 1 and "the server and the site are unchanged since" in done.stdout
 
 
 @pytest.mark.slow(SLOW)
-def test_a_check_that_passed_with_a_slow_test_without_a_reason_is_no_proof(rig: ShipRig) -> None:
+def test_a_fix_in_the_site_after_a_red_ci_run_is_deployed_again(rig: ShipRig) -> None:
+    rig.edit_state(plans={"ci.yml": ["failure"], "realmodems.yml": ["success"], "release.yml": ["success"]})
+    assert rig.ship().returncode == 1
+    rig.edit_state(plans={"ci.yml": ["success"], "realmodems.yml": ["success"], "release.yml": ["success"]})
+    rig.write("site/index.html", "the fix")
+    rig.commit("The fix of the site")
+    assert rig.ship().returncode == 0
+    assert rig.count("deploy") == 2
+
+
+@pytest.mark.slow(SLOW)
+def test_a_green_check_with_a_test_over_2_s_without_a_reason_passes_with_the_test_named(rig: ShipRig) -> None:
+    """Over 5 s, or over the budget, the check itself fails (tests/README.md, Time); 2 s is a note."""
     rig.flag("check-slow")
     done = rig.ship()
-    assert done.returncode == 1 and "1 test(s) over 2 s without @pytest.mark.slow" in done.stdout
-    assert "tests/test_x.py::test_y" in done.stdout and not rig.starting("push ")
-    rig.flag("check-slow", False)
-    again = rig.ship("--dry-run")
-    assert "WARNING, by the last check" in again.stdout, "the gate tells of it at once"
+    assert done.returncode == 0, done.stdout
+    assert (
+        "passed; 1 test(s) over 2 s without @pytest.mark.slow and a reason, to mark or make fast: tests/test_x.py::test_y"
+        in done.stdout
+    )
+    assert "over 2 s" not in done.stdout.split("[3/11] check:", 1)[0], "the gate reads no check of an earlier run"
+
+
+@pytest.mark.slow(SLOW)
+def test_rerun_lets_the_releases_own_red_real_modem_run_through_the_gate_and_reruns_what_failed_at_once(
+    rig: ShipRig,
+) -> None:
+    plans = {"ci.yml": ["success"], "realmodems.yml": ["failure", "success"], "release.yml": ["success"]}
+    rig.edit_state(plans={**plans, "release.yml:dispatch": ["failure", "success"]})
+    first = rig.ship()
+    assert first.returncode == 1 and "the realmodems.yml run" in first.stdout and "--rerun" in first.stdout, (
+        first.stdout
+    )
+    rig.log.write_text("", encoding="utf-8")
+    plain = rig.ship()
+    assert plain.returncode == 1 and "the last realmodems.yml run on master is failure" in plain.stdout, plain.stdout
+    assert f"it is the release's own run; for a runner that failed run `scripts/ship {VERSION} --rerun`" in plain.stdout
+    rig.log.write_text("", encoding="utf-8")
+    done = rig.ship("--rerun")
+    assert done.returncode == 0, done.stdout
+    assert "the stage wait runs its failed jobs again (--rerun)" in done.stdout
+    calls = rig.calls()
+    reruns = rig.starting("gh run rerun")
+    assert len(reruns) == 2 and all(call.endswith(" --failed") for call in reruns), calls
+    watches = rig.starting("gh run watch")
+    assert calls.index(reruns[0]) < calls.index(watches[0]), (
+        "the red run is started again before anything is waited for"
+    )
+    assert_shipped(rig)
+
+
+@pytest.mark.slow(SLOW)
+def test_rerun_starts_every_red_run_of_the_release_again_once_before_it_waits(rig: ShipRig) -> None:
+    rig.edit_state(plans={"ci.yml": ["failure", "success"], "realmodems.yml": ["success"], "release.yml": ["success"]})
+    assert rig.ship().returncode == 1
+    runs = rig.load_state()["runs"]
+    for run in runs:
+        if run["workflow"] == "release.yml" and run["status"] != "completed":
+            run.update(status="completed", conclusion="failure")
+    real = completed("realmodems.yml", 99, "failure")
+    real.update(headSha=rig.commit_of_release(), event="push")
+    runs.append(real)
+    rig.edit_state(
+        runs=runs,
+        plans={"ci.yml": ["failure", "success"], "realmodems.yml": ["failure", "success"], "release.yml": ["success"]},
+    )
+    rig.log.write_text("", encoding="utf-8")
+    done = rig.ship("--rerun")
+    assert done.returncode == 0, done.stdout
+    calls = rig.calls()
+    reruns = rig.starting("gh run rerun")
+    assert len(reruns) == 3 and len(set(reruns)) == 3, calls
+    assert max(calls.index(call) for call in reruns) < calls.index(rig.starting("gh run watch")[0])
+    again = rig.ship("--rerun")
+    assert again.returncode == 0 and len(rig.starting("gh run rerun")) == 3, "once"
 
 
 @pytest.mark.slow(SLOW)
@@ -514,15 +582,22 @@ def test_a_ci_run_going_on_master_is_superseded_by_the_push_and_the_new_one_is_w
 
 
 @pytest.mark.slow(SLOW)
-def test_with_the_packaging_changed_the_test_build_is_proven_on_the_machine_before_the_tag(rig: ShipRig) -> None:
-    rig.write("packaging/windows/setup.iss", "changed")
-    rig.publish("The installer changed")
+@pytest.mark.parametrize(
+    ("path", "trial"),
+    [("packaging/windows/setup.iss", True), ("scripts/build-deb", True), ("packaging/ci/old-release.json", False)],
+)
+def test_with_the_packaging_changed_the_test_build_is_proven_on_the_machine_before_the_tag(
+    rig: ShipRig, path: str, trial: bool
+) -> None:
+    rig.write(path, "changed")
+    rig.publish("The installer changed, or the runners' pin")
     done = rig.ship()
     assert done.returncode == 0, done.stdout
-    trial = rig.state_home / VERSION / "trial" / "release-files" / INSTALLER
+    tried = rig.state_home / VERSION / "trial" / "release-files" / INSTALLER
     calls = rig.calls()
-    assert calls.index(f"winvm --install {trial} --snapshot clean") < calls.index(f"push refs/tags/{TAG}")
-    assert len(rig.starting("winvm --install")) == 2, "and the draft after the tag"
+    if trial:
+        assert calls.index(f"winvm --install {tried} --snapshot clean") < calls.index(f"push refs/tags/{TAG}")
+    assert len(rig.starting("winvm --install")) == (2 if trial else 1), "and the draft after the tag"
 
 
 @pytest.mark.slow(SLOW)

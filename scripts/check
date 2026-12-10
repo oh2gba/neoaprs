@@ -333,14 +333,19 @@ run_stage() {
     printf '%-5s %-12s %4d.%ds\n' "$word" "$name" $(( tenths / 10 )) $(( tenths % 10 )) >"$work/$name.line"
 }
 
-# Print the result line of a finished stage and, under it, the output of a failed one; false for a
-# failed one. A stage that left no line was killed. awk ends the last line, which a killed program
+# Print the result line of a finished stage and, under it, the output of a failed one (of a green
+# pytest, its time lines); false for a failed one. A stage that left no line was killed. awk ends the last line, which a killed program
 # may not have.
 report() {
     local name="$1" line
     { IFS= read -r line <"$work/$name.line"; } 2>/dev/null || printf -v line 'FAIL  %-12s' "$name"
     echo "$line"
-    case "$line" in ok*) return 0 ;; esac
+    case "$line" in ok*)
+        if [ "$name" = pytest ] && [ -z "$only" ]; then  # the time lines of a green run: what to mark or make fast
+            grep -E '^(the tests took|over [0-9.]+ s without a reason)' "$work/$name.log" 2>/dev/null | awk '{ print "      | " $0 }' || true
+        fi
+        return 0 ;;
+    esac
     awk '{ print "      | " $0 }' "$work/$name.log" 2>/dev/null || true
     return 1
 }

@@ -17,6 +17,8 @@ from tests.support.migrated import opened, step_back
 from tests.support.migrated32 import heard_by, newest, through_33
 from tests.test_migrations import GOLDEN, STAMP, raw, shape
 
+pytestmark = pytest.mark.slow("each test runs every migration step from version 21 on")
+
 LATER = "2026-10-21T12:30:00.000000Z"
 INSERT_PACKET = "INSERT INTO packet (heard_at, direction, raw, source, destination, path, kind, summary, decoded) VALUES (?, ?, ?, ?, ?, ?, 'status', 's', '{}')"
 INSERT_STATION = (

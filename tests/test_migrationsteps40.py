@@ -188,18 +188,26 @@ def test_status_rigctld_that_no_radio_can_take_is_dropped_and_the_status_keeps_i
     assert config.status_choice == source
 
 
-def fresh(tmp_path: Path, name: str) -> Path:
-    (tmp_path / name).mkdir()
-    return tmp_path / name / DB_NAME
-
-
+@pytest.mark.parametrize(
+    ("own", "rows", "after"),
+    [
+        ({}, {"status/rigctld": " "}, ({}, {})),
+        ({}, {"status/rigctld": "no place"}, ({}, {"status/source": "off"})),
+        (
+            {(1, "port"): "/dev/ttyUSB0"},
+            {"station/status": "QRV"},
+            ({(1, "port"): "/dev/ttyUSB0"}, {"station/status": "QRV"}),
+        ),
+    ],
+    ids=["empty", "unreadable", "without-it"],
+)
 def test_an_empty_or_unreadable_status_rigctld_goes_and_a_database_without_any_of_it_is_left_alone(
     tmp_path: Path,
+    own: dict[tuple[int, str], str],
+    rows: dict[str, str],
+    after: tuple[dict[tuple[int, str], str], dict[str, str]],
 ) -> None:
-    assert migrated(fresh(tmp_path, "a"), TWO, {}, {"status/rigctld": " "}) == ({}, {})
-    assert migrated(fresh(tmp_path, "b"), TWO, {}, {"status/rigctld": "no place"}) == ({}, {"status/source": "off"})
-    untouched = ({(1, "port"): "/dev/ttyUSB0"}, {"station/status": "QRV"})
-    assert migrated(fresh(tmp_path, "c"), TWO, {(1, "port"): "/dev/ttyUSB0"}, {"station/status": "QRV"}) == untouched
+    assert migrated(tmp_path / DB_NAME, TWO, own, rows) == after
 
 
 def test_the_migrated_settings_are_read_as_the_new_fields_read_them(tmp_path: Path) -> None:

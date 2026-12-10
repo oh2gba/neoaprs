@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Some machines of GitHub's runner image come with an empty ubuntu.sources (actions/runner-images#15501), and apt then
+# finds none of Ubuntu's packages: it is written again, for the archive's mirrors of the machine. Every job on a runner
+# runs it before its first apt; a job in a container has the sources of its image.
+set -euo pipefail
+f="${NEOAPRS_UBUNTU_SOURCES:-/etc/apt/sources.list.d/ubuntu.sources}"
+mirrors="${NEOAPRS_APT_MIRRORS:-/etc/apt/apt-mirrors.txt}"
+release="${NEOAPRS_OS_RELEASE:-/etc/os-release}"
+if [ -e "$f" ] && [ ! -s "$f" ]; then
+    uri=http://archive.ubuntu.com/ubuntu
+    if [ -s "$mirrors" ]; then uri="mirror+file:$mirrors"; fi
+    s="$(. "$release" && echo "$VERSION_CODENAME")"
+    printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+        "$uri" "$s" "$s" "$s" "$s" | sudo tee "$f"
+    echo "::warning::the runner's ubuntu.sources was empty and is written again"
+fi

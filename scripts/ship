@@ -56,13 +56,13 @@ MIN_FREE_BYTES = 10 * 1000**3
 WHO_SEC = 60
 PAGE_BUILD_SEC = 600
 BROWSER_PATHS = ("ui", "neoaprs/page", "tests/browser")
-PACKAGING_PATHS = ("packaging", ":(glob)scripts/build-*")
+# What makes the installer; packaging/ci is the runners' (the pin of the install check changes with every release).
+PACKAGING_PATHS = ("packaging", ":(exclude)packaging/ci", ":(glob)scripts/build-*")
 SITE_PATHS = ("site", "server")
 RELEASE_DBS = "tests/fixtures/releases"
 PIN = "packaging/ci/old-release.json"
 SHOTS_STAMP = "docs/screenshots/taken-from.json"
-# The summary lines of tests/support/timebudget.py.
-TOOK = re.compile(r"the tests took (\d+) s in sum, budget (\d+) s")
+# A line of tests/support/timebudget.py that scripts/check shows under a green pytest.
 UNMARKED = re.compile(r"over [\d.]+ s without a reason \(mark it slow or nightly\): \S+ (\S+)")
 LOCAL_STAGES = ("check", "browser")
 
@@ -94,18 +94,13 @@ def differences(built: Path, committed: Path) -> list[str]:
     return sorted(new.keys() ^ old.keys()) + changed
 
 
-def time_faults(text: str) -> list[str]:
-    """What the timebudget lines of a check's output hold against the run: over the budget, slow without a reason."""
-    faults = []
-    took = TOOK.findall(text)
-    if took and int(took[-1][0]) > int(took[-1][1]):
-        faults.append(f"the tests took {took[-1][0]} s in sum, over the budget of {took[-1][1]} s")
+def unmarked_note(text: str) -> str:
+    """The tests of a green check over 2 s without a reason. Over the budget, or over 5 s, the check itself fails
+    (tests/README.md, Time); under that it is a note to mend, not a stop: a busy machine moves a test across 2 s."""
     unmarked = UNMARKED.findall(text)
-    if unmarked:
-        faults.append(
-            f"{len(unmarked)} test(s) over 2 s without @pytest.mark.slow and a reason: {', '.join(unmarked[:3])}"
-        )
-    return faults
+    if not unmarked:
+        return ""
+    return f"{len(unmarked)} test(s) over 2 s without @pytest.mark.slow and a reason, to mark or make fast: {', '.join(unmarked[:3])}"
 
 
 def node_environment(env: dict[str, str]) -> dict[str, str]:
@@ -286,7 +281,6 @@ class Ship:
         r.check_tag()
         self.check_page()
         self.check_shots()
-        self.time_marks()
         r.check_server()
         if r.run("gh", "auth", "status", check=False).returncode != 0:
             r.refuse("gh is not logged in: gh auth login")
@@ -438,13 +432,6 @@ class Ship:
                 f"the screenshots were taken from another build of the page ({SHOTS_STAMP}): retake them (scripts/screenshots.py), or scripts/screenshots.py --still-current REASON, and commit"
             )
 
-    def time_marks(self) -> None:
-        """The tests' time as the newest check of an earlier run recorded it; the stage check holds its own run to it."""
-        logs = sorted(self.home.glob("*/check.log"), key=lambda p: p.stat().st_mtime)
-        faults = time_faults(logs[-1].read_text(encoding="utf-8", errors="replace")) if logs else []
-        for fault in faults:
-            say(f"  WARNING, by the last check ({logs[-1]}): {fault}; the stage check refuses it")
-
     def last_run(self, workflow: str) -> dict[str, Any] | None:
         runs = self.r.ghjson(
             "run", "list", "--workflow", workflow, "--branch", "master", "--status", "completed",
@@ -462,16 +449,25 @@ class Ship:
                 continue
             if run["conclusion"] == "success":
                 continue
+            own = workflow == "realmodems.yml" and self.target is not None and run.get("headSha") == self.target
+            if own and self.r.rerun:
+                say(
+                    f"  the last {workflow} run on master is the release's own, {run['conclusion']}: the stage wait runs its failed jobs again (--rerun)"
+                )
+                continue
             jobs = self.r.ghjson("run", "view", str(run["databaseId"]), "--json", "jobs").get("jobs", [])
             failed = [j["name"] for j in jobs if j.get("conclusion") not in ("success", "skipped", None)]
             text = f"the last {workflow} run on master is {run['conclusion']} ({run['url']}; failed: {', '.join(failed) or 'no job named'})"
             if workflow == "nightly.yml" and self.no_nightly:
                 say(f"  let through by --no-nightly: {text}. The reason given: {self.no_nightly}")
                 continue
-            self.r.refuse(
-                text
-                + (": mend it, or --no-nightly REASON when the fault is known" if workflow == "nightly.yml" else "")
-            )
+            if workflow == "nightly.yml":
+                text += ": mend it, or --no-nightly REASON when the fault is known"
+            elif own:
+                text += (
+                    f": it is the release's own run; for a runner that failed run `scripts/ship {self.version} --rerun`"
+                )
+            self.r.refuse(text)
 
     def check_vm(self) -> None:
         if "winvm" not in self.commands:
@@ -518,10 +514,8 @@ class Ship:
         code, output = self.tee_run(argv)
         if code != 0:
             raise Refusal(f"{' '.join(argv[-3:])} failed: mend it, commit, and run the same command")
-        faults = time_faults(output)
-        if faults:
-            raise Refusal("; ".join(faults) + " (tests/README.md, Time): mend it, commit, and run the same command")
-        return "passed"
+        note = unmarked_note(output)
+        return f"passed; {note}" if note else "passed"
 
     def stage_check(self) -> str:
         return self.local_proof("check", [str(ROOT / "scripts" / "check")])
@@ -583,8 +577,11 @@ class Ship:
         else:
             r.gh("workflow", "run", "release.yml", "--ref", "master")
             done.append("the test build is started (release.yml on master)")
-        if self.state.get("deployed") == x:
+        deployed = self.state.get("deployed")
+        if deployed == x:
             done.append("the server and the site are deployed already")
+        elif deployed and self.site_unchanged(deployed, x):
+            done.append(f"the server and the site are unchanged since they were deployed from {deployed[:9]}")
         else:
             self.private("deploy")
             self.state["deployed"] = x
@@ -592,14 +589,20 @@ class Ship:
             done.append("the server and the site are deployed")
         return "; ".join(done)
 
+    def site_unchanged(self, deployed: str, rev: str) -> bool:
+        return self.ok("cat-file", "-e", f"{deployed}^{{commit}}") and self.ok(
+            "diff", "--quiet", deployed, rev, "--", *SITE_PATHS
+        )
+
     def stage_wait(self) -> str:
         r, x = self.r, self.x()
+        build = {"commit": x, "branch": "master", "event": "workflow_dispatch"}
+        if r.rerun:
+            r.rerun_if_failed("ci.yml", commit=x, event="push", branch="master")
+            r.rerun_if_failed("realmodems.yml", commit=x)
+            r.rerun_if_failed("release.yml", **build)
         done = [r.step_ci(), r.step_realmodems()]
-        done.append(
-            r.wait_for(
-                "release.yml", f"the test build of {x[:9]}", commit=x, branch="master", event="workflow_dispatch"
-            )
-        )
+        done.append(r.wait_for("release.yml", f"the test build of {x[:9]}", **build))
         return "; ".join(done)
 
     def vm_before_tag(self) -> bool:
@@ -774,7 +777,7 @@ class Ship:
         if (
             deployed
             and self.ok("cat-file", "-e", f"{deployed}^{{commit}}")
-            and not self.ok("diff", "--quiet", deployed, "HEAD", "--", *SITE_PATHS)
+            and not self.site_unchanged(deployed, "HEAD")
         ):
             self.private("deploy")
             self.state["deployed"] = r.git("rev-parse", "HEAD")

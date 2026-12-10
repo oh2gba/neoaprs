@@ -384,6 +384,7 @@ def ended(child: "subprocess.Popen[bytes]") -> None:
     child.communicate(timeout=60)
 
 
+@pytest.mark.slow("a second NeoAPRS migrates the file while the start waits a second past its busy time")
 def test_a_start_while_another_neoaprs_migrates_the_file_waits_for_it_says_so_once_and_comes_up_at_the_newest_version(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

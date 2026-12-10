@@ -382,6 +382,19 @@ def test_a_named_stage_shows_its_output_as_it_is_written_and_a_green_one_too(gat
     )
 
 
+def test_a_green_pytest_shows_its_time_lines_and_nothing_else_of_its_output(gate: Gate) -> None:
+    """The tests over 2 s without a reason do not fail the run (5 s does, in the run itself): a green
+    run still shows them, for the one who runs it or scripts/ship to see."""
+    slow = "over 2 s without a reason (mark it slow or nightly): 2.1s tests/test_x.py::test_y"
+    gate.bodies["pytest"] = f'echo "........ [100%]"; echo "the tests took 9 s in sum, budget 2640 s"; echo "{slow}"'
+    done = gate.run()
+    assert done.returncode == 0, done.stdout
+    lines = done.stdout.splitlines()
+    at = next(i for i, line in enumerate(lines) if line.startswith("ok    pytest "))
+    assert lines[at + 1 : at + 3] == ["      | the tests took 9 s in sum, budget 2640 s", f"      | {slow}"]
+    assert "[100%]" not in done.stdout and lines[at + 3].startswith("ok    ")
+
+
 def test_list_prints_the_names_and_runs_nothing(gate: Gate) -> None:
     done = gate.run("--list")
     assert done.returncode == 0 and done.stdout.split() == STAGES + EXTRA

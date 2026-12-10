@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigkeyer, rigptt
+from neoaprs import direwolf, mercury, mercurychannel, mercurymodem, rigbackends, rigkeyer, rigptt
 from neoaprs.claims import Claims
 from neoaprs.clock import utcnow
 from neoaprs.direwolfdriver import DirewolfDriver
@@ -43,6 +43,7 @@ def _quick(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(rigkeyer, "STOP_SEC", 0.5)
     monkeypatch.setattr(rigkeyer, "RECHECK_SEC", 0.05)
     monkeypatch.setattr(rigptt, "ANSWER_SEC", 0.3)
+    monkeypatch.setattr(rigbackends, "ANSWER_SEC", 0.3)
 
 
 def test_the_rig_kinds_are_read_with_or_without_an_address_and_claim_no_serial_port() -> None:

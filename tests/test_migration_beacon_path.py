@@ -8,12 +8,16 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
+
 from neoaprs.migrations import SCHEMA_VERSION
 from neoaprs.store import DB_NAME
 from tests.support.clock import FixedClock
 from tests.support.migrated import opened, step_back
 from tests.support.migrated31 import flat_row, station_rows, stored_config
 from tests.test_migrations import GOLDEN, raw
+
+pytestmark = pytest.mark.slow("each test runs every migration step from version 14 on")
 
 
 def version_thirteen(path: Path, clock: FixedClock, stored: dict[str, str]) -> None:

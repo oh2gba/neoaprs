@@ -1793,6 +1793,7 @@ def version_five(path: Path, clock: FixedClock) -> None:
     db.close()
 
 
+@pytest.mark.slow("runs the migrations on database files of old versions")
 def test_a_database_of_version_five_gets_the_route_column_empty_for_every_message_there_is_and_keeps_the_rest(
     tmp_path: Path,
 ) -> None:
@@ -2086,6 +2087,7 @@ GOOD_WEATHER = (
 )
 
 
+@pytest.mark.slow("runs the migrations on database files of old versions")
 def test_a_database_of_version_seven_gets_the_empty_weather_table_and_keeps_the_rest(tmp_path: Path) -> None:
     clock = FixedClock()
     old = tmp_path / "old" / DB_NAME

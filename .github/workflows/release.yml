@@ -732,6 +732,8 @@ jobs:
         with:
           name: hamlib-amd64
           path: dist-hamlib
+      - name: Ubuntu's packages for apt
+        run: packaging/ci/ubuntu-sources
       - name: FUSE, which the file mounts itself with, and what a desktop has for the window (the smoke test starts it on Xvfb)
         run: |
           sudo apt-get update
@@ -800,6 +802,8 @@ jobs:
         with:
           name: appimage
           path: dist-appimage
+      - name: Ubuntu's packages for apt
+        run: packaging/ci/ubuntu-sources
       - name: FUSE, which the file mounts itself with
         run: |
           if ! command -v fusermount3 >/dev/null && ! command -v fusermount >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends fuse3; fi
@@ -1020,6 +1024,8 @@ jobs:
           ls -l dist-deb
           dpkg-deb --info dist-deb/*.deb
           dpkg-deb --contents dist-deb/*.deb | grep -v ' ./opt/neoaprs/lib/python3.13/'
+      - name: Ubuntu's packages for apt
+        run: packaging/ci/ubuntu-sources
       - name: Install it with apt, then the command and the daemon against a fake TNC (the Python of the package runs the smoke test, so that nothing of the system's Python is used)
         run: |
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"

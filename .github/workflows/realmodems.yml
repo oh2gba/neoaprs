@@ -41,6 +41,8 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
+      - name: Ubuntu's packages for apt
+        run: packaging/ci/ubuntu-sources
       # The runners' kernels have no sound (no snd-aloop), so the cables are PipeWire null sinks and
       # the ALSA devices of tests/realmodems/asoundrc (docs/realmodems.md); a tone played into one
       # end of the HF cable must be heard at the other.
