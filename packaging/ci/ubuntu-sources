@@ -9,6 +9,7 @@ release="${NEOAPRS_OS_RELEASE:-/etc/os-release}"
 if [ -e "$f" ] && [ ! -s "$f" ]; then
     uri=http://archive.ubuntu.com/ubuntu
     if [ -s "$mirrors" ]; then uri="mirror+file:$mirrors"; fi
+    # shellcheck source=/dev/null
     s="$(. "$release" && echo "$VERSION_CODENAME")"
     printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
         "$uri" "$s" "$s" "$s" "$s" | sudo tee "$f"

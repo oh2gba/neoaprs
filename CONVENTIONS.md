@@ -214,6 +214,9 @@ Every `NEOAPRS_*` variable the code, the scripts, the units or the tests use is 
 | `NEOAPRS_SOAK_RECORD` | `tests/test_soak.py` | the file the soak writes its record of the simulated hours to, one line of JSON each (the nightly workflow keeps it); else the test's folder |
 | `NEOAPRS_SOAK_PLANT` | `tests/test_soak.py` | `packets` plants a leak in the soak (every packet heard kept in a list), to see it fail by the objects it holds; unset, nothing is planted |
 | `NEOAPRS_SOAK_DAYS` | `tests/test_soak.py` | the soak's simulated days, 7 when unset; any other number is a short try that judges only the warnings, the errors and the tables |
+| `NEOAPRS_UBUNTU_SOURCES` | `packaging/ci/ubuntu-sources` | the file of the runner's package sources, for the script's tests |
+| `NEOAPRS_APT_MIRRORS` | `packaging/ci/ubuntu-sources` | the runner's list of mirrors, for the script's tests |
+| `NEOAPRS_OS_RELEASE` | `packaging/ci/ubuntu-sources` | the file that names the system's release, for the script's tests |
 | `NEOAPRS_TEST_SEED` | `scripts/check` | the seed of the random order of the stage `pytest` (pytest-randomly); unset, a new one each run, printed |
 | `NEOAPRS_TEST_BUDGET_SEC` | `tests/support/timebudget.py` | seconds the tests of a run may take in sum, and the switch for the 5 s limit of a test without a slow or nightly marker; `scripts/check` sets it to the budget measured on the project's machine, `0` (and CI) none |
 | `NEOAPRS_TEST_RUN_PID` | `tests/conftest.py`, `tests/support/children.py` | the process of the test run: a stand-in program a test starts ends by itself when it is gone (set by the suite) |
