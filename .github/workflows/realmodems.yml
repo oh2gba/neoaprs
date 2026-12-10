@@ -120,15 +120,16 @@ jobs:
         run: >-
           uv run pytest -v -p no:cacheprovider --confcutdir tests/realmodems
           tests/test_direwolf_real.py tests/test_mercury_leadin.py tests/test_mercury_scope_real.py
-      - name: The stations' folders (each daemon's log and output, the modems' configurations)
-        if: always()
+      - name: The stations' folders (each daemon's log and output, the modems' configurations), when it failed
+        if: failure()
         run: tar czf realmodems-stations.tar.gz -C "$RUNNER_TEMP" realmodems || echo "no folder"
-      - if: always()
+      - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: realmodems-stations
           path: realmodems-stations.tar.gz
           if-no-files-found: ignore
+          retention-days: 14
 
   # The two modems and rigctld for Windows, as the release builds them (release.yml, mercury-windows,
   # direwolf-windows and hamlib-windows), with Direwolf's decoder of recorded audio beside it for the
@@ -156,6 +157,7 @@ jobs:
             modems/direwolf
             modems/hamlib
           if-no-files-found: error
+          retention-days: 1
 
   windows:
     needs: windows-builds

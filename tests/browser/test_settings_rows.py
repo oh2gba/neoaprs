@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from tests.browser import drive
-from tests.browser.drive import LANGUAGES, Demo
+from tests.browser.drive import Demo, by_language
 
 KINDS = ("direwolf", "direwolf-300", "kiss", "kiss-tcp", "mercury-own", "lora-serial", "dummy-lora", "dummy")
 
@@ -98,7 +98,7 @@ def test_the_rows_of_each_settings_box_line_up(browser: Any, many_demo: Demo, fa
 
 
 @pytest.mark.parametrize("width", (360, 1280))
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_no_button_after_a_field_has_its_words_cut(
     browser: Any, many_demo: Demo, faults: Any, language: str, width: int
 ) -> None:

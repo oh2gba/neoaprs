@@ -67,8 +67,8 @@ If the spare is lost or leaked while the key in use is fine, step 3 is a release
 Every file of a release can be built on GitHub without releasing anything: start the release workflow by hand on `master` or any branch (Actions, release, *Run workflow*, choose the branch; or
 `gh workflow run release.yml --ref master`). The run is named "build for testing" in the list of runs. It builds the Windows installer, the AppImage, the macOS app, the two .deb packages with Mercury inside, the source
 tarball and `SHA256SUMS` (and the wheel they are built from, which is not a file of the release), and runs every smoke and update test on them, exactly as a tag's run does; what it skips is the `verify` job (the tag's checks) and the `release` job, so no
-release, no tag and nothing on the version page come of it. About twenty minutes. The files are the artifacts of the run, kept for a few days: `gh run list --workflow release.yml` names the run,
-`gh run download RUN_ID -n release-files` fetches the folder with every file and the notes (`-n windows-installer`, `-n appimage`, `-n macos-app`, `-n deb-amd64`, `-n deb-arm64` or `-n dist` for one of them), and the
+release, no tag and nothing on the version page come of it. About twenty minutes. The files are the artifacts of the run: `gh run list --workflow release.yml` names the run,
+`gh run download RUN_ID -n release-files` fetches the folder with every file and the notes (kept three days; the pieces it is made of, `-n windows-installer`, `-n appimage`, `-n macos-app`, `-n deb-amd64`, `-n deb-arm64` or `-n dist`, one day), and the
 Actions page of the run lists them under *Artifacts*. A tag started by hand (`--ref v<version>`) is not a build for testing but the tag's release run again.
 
 ## Moving the Mercury pin
@@ -154,7 +154,40 @@ A chat of Neo belongs to the first key that came for it (`private/neo/keys/<hash
 **Before a release that changes what goes on the air** (the digipeater, the gateways, messages and acks, beacons, the radios and modems): the nightly tests green on the release's commit, which the gate and CI leave out (`gh workflow run nightly.yml --ref BRANCH`, or `uv run pytest -n 4 -m nightly` here). And for every release, vitest once more in UTC (`cd ui && TZ=UTC npx vitest run`): the gate runs it in `America/St_Johns`, a zone that is neither the tests' viewer's nor UTC, so a test that reads the machine's zone fails in one of the two.
 
 
-**The way** is one command, on `master` with a clean tree that is up to date with origin and has the notes of the release under `## Unreleased` in `CHANGELOG.md` (a one-sentence summary line first, then one short line for each thing a user can see or do;
+**The way** is `scripts/ship VERSION`, from the tree you work in (any branch: it pushes `HEAD` to `master`, never by force), with a clean tree that descends from `origin/master` and the notes under `## Unreleased`:
+
+    scripts/ship 0.9.2 [--dry-run] [--rerun] [--from STAGE] [--no-nightly REASON] [--vm-before-tag | --no-vm-before-tag]
+
+Run it again after any stop and it goes on where it stopped. Each stage writes one line into `~/.local/state/neoaprs/ship/VERSION.log` (with the time) and its output into `VERSION/STAGE.log` beside it; `VERSION.json` there holds what each stage did, on which commit and tree, when and how long. A stage on this machine (check, browser) is kept by the tree it proved: a tree that changed is proven again. A stage on GitHub is asked again each time.
+
+1. **gate** (seconds): the tree clean, `HEAD` descends from `origin/master`, notes under `## Unreleased`, the version greater than the newest release and its tag nowhere else, GitHub's switches, `gh auth`, the server's `neo/read.php`, the last `nightly.yml` and `realmodems.yml` runs on `master` green (a red nightly is refused with the name of the failed job; `--no-nightly REASON` lets it through and writes the reason into the log), the committed page what `ui/` builds (built into a temporary folder, only when `ui/` or the page changed since the last tag), the screenshots taken from that page (`docs/screenshots/taken-from.json`), every private command set and found, the clean Windows machine answering (`winvm --who`), 10 GB free. The time marks of the last check (over the budget, a test over 2 s without a reason) are told here.
+2. **commit** `<version>: the changelog section and the version` (`VERSION` and the changelog section), first: every proof after it carries the real version.
+3. **check**: `scripts/check` on that tree. A run with a test over 2 s without `@pytest.mark.slow` and a reason, or over the budget, is no proof. **browser**: `scripts/check --stage browser`, only when `ui/`, `neoaprs/page/` or `tests/browser/` changed since its last green run.
+4. **push**: the commit to `master` (ci.yml and realmodems.yml start; a ci.yml run that was going on `master` is superseded and the new one waited for), the test build (`release.yml` on `master`), and the private `deploy` (the server and the site).
+5. **wait**: ci.yml, realmodems.yml and the test build of the commit, green (`--rerun` runs the failed jobs of a failed run once).
+6. **trial**: when `packaging/` or `scripts/build-*` changed since the last release (or `--vm-before-tag`), the test build's installer on the clean Windows machine before the tag, so that a fault of the installer does not use up the version number.
+7. **tag** `v<version>` and its release run, which leaves a draft. A tag is never moved.
+8. **vm**: the draft's installer, checked against the draft's `SHA256SUMS`, installed on the clean Windows machine, and an update to it from the previous release's public installer.
+9. **publish**: the version page held at the previous version (`hold`), `SHA256SUMS` signed with the key read through the environment of `signing_env`, the release published, the published installer the same bytes as the one proven, the release checked (`scripts/release --verify`), the hold lifted (`unhold`), the container image started.
+10. **after**: the site deployed again only when `site/` or `server/` changed since the push, the release's database (`scripts/make-release-db`) and the install check's pin (`scripts/check-installs --pin`) committed and pushed, the caches of GitHub refs that no longer exist deleted, and the release's notes printed to take off the backlog.
+
+`--dry-run` runs the gate, prints the table of the stages with what is recorded, and changes nothing (no state, no log). `--from STAGE` starts there when every stage before it is recorded as passed for this release. A fix after a red run: commit it on top (same `VERSION`, same changelog section once the release commit is on `master`) and run the same command; the changed tree is proven again and the tag goes on the fix.
+
+**The private part.** What names a server, an account or a key is a command in `~/.config/neoaprs/ship.toml`, outside every tree and never in git. Every key is needed; a missing one stops the gate before anything is pushed. An example, with made-up commands:
+
+```toml
+# ~/.config/neoaprs/ship.toml (an example: every path here is made up)
+[commands]
+deploy = "/opt/example/deploy-server-and-site --check"  # the server and the site, and their check
+hold = "/opt/example/version-page hold {version}"      # keep the version page at {version}, the previous release
+unhold = "/opt/example/version-page unhold"
+winvm = "/opt/example/windows-machine"                   # takes --who, and --install FILE / --upgrade OLD NEW with --snapshot clean
+signing_env = "/opt/example/print-signing-env"           # prints BWS_ACCESS_TOKEN=... and NEOAPRS_SIGNING_SECRET_ID=... (BWS_SERVER_URL=... if needed)
+```
+
+The output of `signing_env` is read into ship's memory for the signing alone; it is never printed or logged, and only `bws` gets it.
+
+**scripts/release**, the older way and ship's library, still makes a release alone, on `master` with a clean tree that is up to date with origin and has the notes of the release under `## Unreleased` in `CHANGELOG.md` (a one-sentence summary line first, then one short line for each thing a user can see or do;
 `scripts/release-notes.py` prints it as GitHub will show it; overlapping lines merged and only the final behaviour kept):
 
     scripts/release 0.9.2 [--dry-run] [--rerun] [--deploy] [--run-limit MINUTES]

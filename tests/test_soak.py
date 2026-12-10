@@ -1,6 +1,6 @@
 """Seven simulated days of one station with everything on: six Dummy radios of three kinds, the
 gateway to a fake APRS-IS with a feed of its own, the digipeater, a GPS, the aircraft layer and the
-satellites, Sked's chat and the update check against stand-ins, messages and acks
+satellites, Sked's chat and board and the update check against stand-ins, messages and acks
 both ways, bulletins, and a page connected the whole time beside one that comes and goes each hour.
 
 Each simulated hour tests/support/soak.py measures what the daemon holds; the soak fails when a
@@ -38,6 +38,7 @@ from tests.support.env import Env, until, until_started
 from tests.support.fakeaprsis import FakeAprsIs, fake_aprsis
 from tests.support.fakechat import FakeChat, chat_server
 from tests.support.fakelayers import SATELLITES_PATH, FakeLayers, layers_server, satellites_file
+from tests.support.fakeskeds import skeds_server
 from tests.support.fakeversionpage import version_page
 from tests.support.gps import FakeGpsd, fake_gpsd, tpv
 from tests.support.wsclient import WsClient
@@ -208,6 +209,8 @@ async def stand_ins(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, 
         "/frequencies.json", body=json.dumps({"frequencies": [{"band": "30 m", "dial": "10.1462 MHz USB"}]}).encode()
     )
     chat = await chat_server()
+    skeds = await skeds_server()
+    skeds.rows = []
     version = await version_page({"version": "0.0.1", "url": "https://oh2gba.github.io/neoaprs/", "message": ""})
     monkeypatch.setenv("NEOAPRS_UPDATE_CHECK", "1")
     for name, url in (
@@ -217,9 +220,10 @@ async def stand_ins(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[dict[str, 
         ("NEOAPRS_LAYERS_URL", layers.url),
         ("NEOAPRS_OPENWATERS_URL", layers.url),
         ("NEOAPRS_NEO_URL", layers.url + "/neo/"),
+        ("NEOAPRS_SKEDS_URL", skeds.url),
     ):
         monkeypatch.setenv(name, url)
-    yield {"aprsis": aprsis, "gpsd": gpsd, "layers": layers, "chat": chat, "version": version.url}
+    yield {"aprsis": aprsis, "gpsd": gpsd, "layers": layers, "chat": chat, "skeds": skeds, "version": version.url}
 
 
 def forget_what_the_stand_ins_kept(page: WsClient, stand: dict[str, Any]) -> None:
@@ -231,6 +235,7 @@ def forget_what_the_stand_ins_kept(page: WsClient, stand: dict[str, Any]) -> Non
     stand["aprsis"].received.clear()
     stand["gpsd"].received.clear()
     stand["layers"].requests.clear()
+    stand["skeds"].gets.clear()
 
 
 def quick(monkeypatch: pytest.MonkeyPatch, station: list[Station], clock: FixedClock) -> None:

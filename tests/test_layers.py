@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from neoaprs.config import DEFAULTS, Config
-from neoaprs.layerthing import MAX_UNPACKED, LayerTable
+from neoaprs.layerthing import EVERY_SEC, MAX_UNPACKED, LayerTable
 from neoaprs.services.layers import Layers
 from neoaprs.updatefetch import FeedAnswer
 from tests.support.env import remember_stop, until
@@ -563,8 +563,8 @@ async def test_the_question_a_service_sees_carries_the_position_to_one_decimal_a
     )
 
 
-@pytest.mark.slow("serves made-up feeds on the loopback through the layer's rounds")
-async def test_with_the_own_receiver_set_the_internet_is_never_asked() -> None:
+async def test_with_the_own_receiver_set_the_internet_is_never_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(EVERY_SEC, "aircraft_receiver", 0.2)  # the second round soon
     internet, receiver = await layers_server(), await layers_server()
     receiver.route("/tar1090/data/aircraft.json", body=sky(plane("aaaaaa")))
     service = Layers(

@@ -248,6 +248,7 @@ extend-include = [
     "scripts/openwaters-probe",
     "scripts/release",
     "scripts/runner-facts",
+    "scripts/ship",
     "scripts/security-check",
     "scripts/security-tools",
     "scripts/shipped-size",

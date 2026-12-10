@@ -302,6 +302,7 @@ async def test_the_test_and_the_row_of_the_operators_rigctld_answering_warning_a
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     carried(monkeypatch)
+    monkeypatch.setattr(rigcontrol, "READ_SEC", 0.3)  # the readings that see the new mode and the silence come soon
     fake = await FakeRigctld(close_after=0.2).start()
     e, page = await started(tmp_path)
     id = await added(page, "direwolf")

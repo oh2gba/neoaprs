@@ -85,8 +85,11 @@ def at_thirty(path: Path, clock: Clock = utcnow) -> sqlite3.Connection:
     """A new database file as version 30 left it (before the radios were rows), open in autocommit:
     the test inserts the rows of an old installation and runs migration 31 on them."""
     # here, not at the top: migrated.py's step_back calls undo_31 of this module
+    from tests.support.dbtemplate import is_new, lay
     from tests.support.migrated import opened, step_back
 
+    if is_new(Path(path)) and lay(Path(path), clock, "old", 0o600):
+        return sqlite3.connect(path, isolation_level=None)
     opened(path, clock).close()
     db = sqlite3.connect(path, isolation_level=None)
     db.execute("DELETE FROM schema_history WHERE version >= 31")

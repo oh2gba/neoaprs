@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from neoaprs import nodevices
+from neoaprs.layerthing import EVERY_SEC
 from neoaprs.services.layers import Layers
 from neoaprs.updatefetch import FeedAnswer
 from tests.support.env import remember_stop, until
@@ -191,10 +192,10 @@ async def test_a_change_between_the_two_own_receivers_at_the_same_address_makes_
 # ---- a fake Radarcape on the loopback
 
 
-@pytest.mark.slow("serves made-up feeds on the loopback through the layer's rounds")
 async def test_a_fake_radarcape_on_this_computer_is_asked_its_list_without_the_station_and_its_aircraft_reach_the_table(
-    under_the_switch: None,
+    under_the_switch: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setitem(EVERY_SEC, "aircraft_receiver", 0.2)  # the second round soon
     device = await layers_server()
     device.route(PLACE, body=cape(cape_row("461f2a", typ="AT75", cat="A2"), cape_row("4601f6", gda="G")))
     service = Layers(

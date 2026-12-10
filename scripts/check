@@ -199,7 +199,7 @@ stage_architecture() { "$python" -m pytest -q -p no:cacheprovider "${ARCHITECTUR
 # marked nightly are left out, the 30 slowest are printed, and the run fails when its tests took over
 # NEOAPRS_TEST_BUDGET_SEC in sum (tests/support/timebudget.py): the budget is this machine's, so a
 # run on CI (CI set) is not held to it.
-PYTEST_BUDGET_SEC=3600  # seconds in sum: 2,170 to 2,850 measured with four workers, the more the busier the machine
+PYTEST_BUDGET_SEC=2640  # seconds in sum: 2,296 measured with four workers, and 15% for a busier machine
 stage_pytest() {
     local workers="${NEOAPRS_TEST_WORKERS:-auto}" cap=() common=("${ARCHITECTURE_TESTS[@]/#/--ignore=}" "${PAGE_TESTS[@]/#/--ignore=}")
     local seed="${NEOAPRS_TEST_SEED:-$(( RANDOM * 32768 + RANDOM ))}" budget="${NEOAPRS_TEST_BUDGET_SEC:-$PYTEST_BUDGET_SEC}"
@@ -265,11 +265,14 @@ stage_audit() { local status=0; "$python" scripts/security-check --audit || stat
 stage_flaky() { "$python" scripts/flaky; }
 # The browser suite (docs/development.md, "The browser suite"): Chromium on the page of scripts/demo-daemon.
 # The group `browser` of pyproject.toml is added to the venv first; the suite skips with its reason when
-# no Chromium is installed, and never downloads one.
+# no Chromium is installed, and never downloads one. It runs alone, so three workers (each with its own
+# Chromium, and demo daemons on folders and ports of their own) keep to three heavy pieces; a file stays on
+# one worker for its module's daemon. The tests marked nightly are left out.
+BROWSER_WORKERS=3
 stage_browser() {
     command -v uv >/dev/null || { echo "uv is not installed"; return 1; }
     uv_from_cache sync --frozen --inexact --group browser || return 1
-    NEOAPRS_BROWSER=1 "$python" -m pytest -q -rs -p no:cacheprovider --durations=10 tests/browser
+    NEOAPRS_BROWSER=1 "$python" -m pytest -q -rs -p no:cacheprovider -n "$BROWSER_WORKERS" --dist loadfile -m "not nightly" --durations=10 tests/browser
 }
 # The wheel as a user gets it, as the CI job `smoke` does: built, installed into a fresh environment
 # and run against a fake TNC by scripts/smoke.py, with NEOAPRS_NO_DEVICES and NEOAPRS_UPDATE_CHECK

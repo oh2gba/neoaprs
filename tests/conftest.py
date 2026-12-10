@@ -97,6 +97,7 @@ from tests.support.fixtures import (  # noqa: E402
     tmp_data,  # noqa: F401
     ui_port_near_the_pair,  # noqa: F401
 )
+from tests.support.dbtemplate import migrated_from_a_template, migrations_from_zero  # noqa: E402, F401
 from tests.support import guards, markers  # noqa: E402
 from tests.support.guards import (  # noqa: E402
     doors_of_the_module,  # noqa: F401

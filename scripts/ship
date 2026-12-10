@@ -1,0 +1,973 @@
+#!/usr/bin/env python3
+"""Make a release in one command from the tree you stand in; run it again after a stop and it goes on where it stopped.
+
+  scripts/ship VERSION [--dry-run] [--rerun] [--from STAGE] [--no-nightly REASON] [--vm-before-tag | --no-vm-before-tag]
+
+The stages are in STAGES and in docs/MAINTAINING.md, "A release". The steps on GitHub, the signing and the checks of a
+published release are those of scripts/release, loaded here as a library. The private commands (deploy, the hold of the
+version page, the Windows machine, the signing key's environment) come from ~/.config/neoaprs/ship.toml, outside every
+tree. What is done is kept in ~/.local/state/neoaprs/ship/VERSION.json, with the log beside it."""
+
+import argparse
+import contextlib
+import hashlib
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from collections.abc import Callable, Iterator
+from datetime import datetime
+from pathlib import Path
+from types import ModuleType
+from typing import Any, TextIO
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load_release() -> ModuleType:
+    loader = importlib.machinery.SourceFileLoader("neoaprs_release", str(ROOT / "scripts" / "release"))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    if spec is None:
+        raise ImportError("scripts/release cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+rel = load_release()
+rel.COMMAND = "scripts/ship"  # type: ignore[attr-defined]  # the command its messages name
+Refusal = rel.Refusal
+say = rel.say
+
+COMMANDS = ("deploy", "hold", "unhold", "winvm", "signing_env")
+# The names the signing_env command may hand over; nothing else of its output is read.
+SIGNING_NAMES = (*rel.SIGNING_VARIABLES, "BWS_SERVER_URL")
+# The snapshot of the clean Windows machine that every proof starts from.
+VM_SNAPSHOT = "clean"
+MIN_FREE_BYTES = 10 * 1000**3
+WHO_SEC = 60
+PAGE_BUILD_SEC = 600
+BROWSER_PATHS = ("ui", "neoaprs/page", "tests/browser")
+PACKAGING_PATHS = ("packaging", ":(glob)scripts/build-*")
+SITE_PATHS = ("site", "server")
+RELEASE_DBS = "tests/fixtures/releases"
+PIN = "packaging/ci/old-release.json"
+SHOTS_STAMP = "docs/screenshots/taken-from.json"
+# The summary lines of tests/support/timebudget.py.
+TOOK = re.compile(r"the tests took (\d+) s in sum, budget (\d+) s")
+UNMARKED = re.compile(r"over [\d.]+ s without a reason \(mark it slow or nightly\): \S+ (\S+)")
+LOCAL_STAGES = ("check", "browser")
+
+
+def state_home(environ: dict[str, str] | os._Environ[str] = os.environ) -> Path:
+    base = environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "neoaprs" / "ship"
+
+
+def config_path(environ: dict[str, str] | os._Environ[str] = os.environ) -> Path:
+    base = environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / "neoaprs" / "ship.toml"
+
+
+def page_hash(page: Path) -> str:
+    """The hash scripts/screenshots.py writes into docs/screenshots/taken-from.json: every file's path and bytes."""
+    digest = hashlib.sha256()
+    for file in sorted((p for p in page.rglob("*") if p.is_file()), key=lambda p: p.relative_to(page).parts):
+        digest.update(file.relative_to(page).as_posix().encode() + b"\0" + file.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def differences(built: Path, committed: Path) -> list[str]:
+    def files(folder: Path) -> dict[str, Path]:
+        return {p.relative_to(folder).as_posix(): p for p in folder.rglob("*") if p.is_file()}
+
+    new, old = files(built), files(committed)
+    changed = [name for name in sorted(new.keys() & old.keys()) if new[name].read_bytes() != old[name].read_bytes()]
+    return sorted(new.keys() ^ old.keys()) + changed
+
+
+def time_faults(text: str) -> list[str]:
+    """What the timebudget lines of a check's output hold against the run: over the budget, slow without a reason."""
+    faults = []
+    took = TOOK.findall(text)
+    if took and int(took[-1][0]) > int(took[-1][1]):
+        faults.append(f"the tests took {took[-1][0]} s in sum, over the budget of {took[-1][1]} s")
+    unmarked = UNMARKED.findall(text)
+    if unmarked:
+        faults.append(
+            f"{len(unmarked)} test(s) over 2 s without @pytest.mark.slow and a reason: {', '.join(unmarked[:3])}"
+        )
+    return faults
+
+
+def node_environment(env: dict[str, str]) -> dict[str, str]:
+    """npx from the PATH, else from the newest node in ~/.nvm (as scripts/build-page finds it)."""
+    if shutil.which("npx", path=env.get("PATH")):
+        return env
+    found = sorted(
+        Path.home().glob(".nvm/versions/node/v*/bin"),
+        key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)],
+    )
+    return {**env, "PATH": f"{found[-1]}{os.pathsep}{env.get('PATH', '')}"} if found else env
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+class Marked:
+    """A file that gets the time at the head of each line."""
+
+    def __init__(self, file: TextIO) -> None:
+        self.file, self.fresh = file, True
+
+    def write(self, text: str) -> None:
+        for piece in text.splitlines(keepends=True):
+            if self.fresh:
+                self.file.write(time.strftime("%H:%M:%S "))
+            self.file.write(piece)
+            self.fresh = piece.endswith("\n")
+
+    def flush(self) -> None:
+        self.file.flush()
+
+
+class Tee:
+    """sys.stdout while ship runs: the console, the run's log, and the log of the stage that runs."""
+
+    def __init__(self, console: TextIO) -> None:
+        self.console = console
+        self.files: list[Marked] = []
+
+    def write(self, text: str) -> int:
+        self.console.write(text)
+        for file in self.files:
+            file.write(text)
+        return len(text)
+
+    def flush(self) -> None:
+        self.console.flush()
+        for file in self.files:
+            file.flush()
+
+
+class Ship:
+    def __init__(self, args: argparse.Namespace, out: Tee) -> None:
+        self.version: str = args.version
+        self.dry_run: bool = args.dry_run
+        self.no_nightly: str | None = args.no_nightly
+        self.vm_before: bool | None = args.vm_before_tag
+        self.from_stage: str | None = args.from_stage
+        self.out = out
+        self.r = rel.Release(args.version, args.dry_run, args.rerun, False, args.interval, args.run_limit)
+        self.home = state_home()
+        self.path = self.home / f"{self.version}.json"
+        self.folder = self.home / self.version
+        self.state: dict[str, Any] = (
+            json.loads(self.path.read_text(encoding="utf-8"))
+            if self.path.exists()
+            else {"version": self.version, "stages": {}}
+        )
+        self.commands: dict[str, list[str]] = {}
+        # The release: the commit that is proven, pushed and tagged (None before the release commit is made).
+        self.target: str | None = None
+        self.origin: str | None = None
+
+    # ---- the tools
+    def save(self) -> None:
+        if self.dry_run:
+            return
+        self.home.mkdir(parents=True, exist_ok=True)
+        part = self.path.with_suffix(".part")
+        part.write_text(json.dumps(self.state, indent=2) + "\n", encoding="utf-8")
+        part.replace(self.path)
+
+    def ok(self, *args: str) -> bool:
+        return self.r.run("git", *args, check=False).returncode == 0  # type: ignore[no-any-return]
+
+    def tree(self, rev: str) -> str:
+        return self.r.git("rev-parse", f"{rev}^{{tree}}")  # type: ignore[no-any-return]
+
+    def x(self) -> str:
+        if self.target is None:
+            raise Refusal("there is no release commit yet: run without --from")
+        return self.target
+
+    def on_origin(self, sha: str) -> bool:
+        return self.origin is not None and self.ok("merge-base", "--is-ancestor", sha, self.origin)
+
+    def tee_run(self, argv: list[str], timeout: float | None = None) -> tuple[int, str]:
+        """Run a program with its output shown and written into the logs; return its exit code and its output."""
+        lines = []
+        try:
+            with subprocess.Popen(
+                argv,
+                cwd=ROOT,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+                env=rel.child_environment(),
+            ) as process:
+                assert process.stdout is not None
+                for line in process.stdout:
+                    say(f"    {line.rstrip()}")
+                    lines.append(line)
+                code = process.wait(timeout=timeout)
+        except FileNotFoundError:
+            raise Refusal(f"{argv[0]} is not found") from None
+        return code, "".join(lines)
+
+    def private(self, key: str, *extra: str, version: str = "") -> None:
+        """One of the commands of ship.toml; {version} in it is `version`."""
+        argv = [arg.replace("{version}", version) for arg in self.commands[key]] + list(extra)
+        code, _ = self.tee_run(argv)
+        if code != 0:
+            raise Refusal(f"the private command {key} failed (exit code {code}); its output is above and in the log")
+
+    def script(self, name: str, *args: str) -> None:
+        code, _ = self.tee_run([str(ROOT / "scripts" / name), *args])
+        if code != 0:
+            raise Refusal(
+                f"scripts/{name} {' '.join(args)} failed (exit code {code}): mend it and run the same command"
+            )
+
+    def download(self, tag: str, name: str) -> bytes:
+        try:
+            done = subprocess.run(
+                ["gh", "release", "download", tag, "--pattern", name, "--output", "-"],
+                cwd=ROOT,
+                capture_output=True,
+                timeout=600,
+                check=False,
+                env=rel.child_environment(),
+            )
+        except FileNotFoundError:
+            raise Refusal("gh is not installed") from None
+        if done.returncode != 0:
+            raise Refusal(
+                f"{name} of {tag} could not be downloaded: {done.stderr.decode('utf-8', errors='replace').strip()[:300]}"
+            )
+        return done.stdout
+
+    def commit(self, message: str, *paths: str) -> bool:
+        self.r.git("add", "--", *paths)
+        if self.ok("diff", "--cached", "--quiet"):
+            return False
+        self.r.git("commit", "-q", "-m", message)
+        return True
+
+    # ---- the gate
+    def gate(self) -> str:
+        r = self.r
+        rel.parse(self.version)
+        r.first = r.find_commit()
+        tags = sorted(
+            (t[1:] for t in r.git("tag", "--list", "v*").split() if t != r.tag and rel.SEMVER.match(t[1:])),
+            key=rel.parse,
+        )
+        r.last_tag = f"v{tags[-1]}" if tags else ""
+        if tags and rel.parse(self.version) <= rel.parse(tags[-1]):
+            r.refuse(f"{self.version} is not greater than {tags[-1]}, the newest release")
+        r.check_tree()
+        self.check_config()
+        self.check_disk()
+        self.check_origin()
+        self.pick_target()
+        r.check_notes()
+        r.check_tag()
+        self.check_page()
+        self.check_shots()
+        self.time_marks()
+        r.check_server()
+        if r.run("gh", "auth", "status", check=False).returncode != 0:
+            r.refuse("gh is not logged in: gh auth login")
+        problems = r.switch_problems()
+        if problems:
+            r.refuse("a switch of the repository on GitHub is not on: " + "; ".join(problems))
+        self.check_runs()
+        self.check_vm()
+        if self.target:
+            return f"the release is {self.target[:9]}"
+        return "the release commit is made next"
+
+    def check_config(self) -> None:
+        path = config_path()
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            data = {}
+        except (OSError, tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+            self.r.refuse(f"{path} cannot be read: {e}")
+            return
+        table = data.get("commands", {})
+        table = table if isinstance(table, dict) else {}
+        missing = [key for key in COMMANDS if not isinstance(table.get(key), str) or not table[key].strip()]
+        if missing:
+            self.r.refuse(
+                f'{path} does not set {", ".join(missing)} under [commands] (docs/MAINTAINING.md, "The private part"): nothing is pushed without them'
+            )
+        for key in COMMANDS:
+            if key in missing:
+                continue
+            argv = shlex.split(table[key])
+            argv[0] = os.path.expanduser(argv[0])
+            if shutil.which(argv[0]) is None:
+                self.r.refuse(f"the private command {key} of {path} is not found: {argv[0]}")
+            else:
+                self.commands[key] = argv
+
+    def check_disk(self) -> None:
+        free = shutil.disk_usage(ROOT).free
+        if free < MIN_FREE_BYTES:
+            self.r.refuse(f"{free / 1000**3:.1f} GB free beside the tree, {MIN_FREE_BYTES / 1000**3:.0f} GB needed")
+
+    def check_origin(self) -> None:
+        r = self.r
+        if self.dry_run:
+            asked = r.run("git", "ls-remote", "origin", "refs/heads/master", check=False)
+            if asked.returncode != 0 or not asked.stdout.strip():
+                say("  (origin could not be asked: not compared)")
+                return
+            theirs = asked.stdout.split()[0]
+        else:
+            r.git("fetch", "-q", "origin", "master")
+            theirs = r.git("rev-parse", "origin/master")
+        self.origin = theirs
+        if not self.ok("cat-file", "-e", f"{theirs}^{{commit}}") or not self.ok(
+            "merge-base", "--is-ancestor", theirs, "HEAD"
+        ):
+            r.refuse(
+                f"HEAD does not descend from origin/master ({theirs[:9]}): bring the tree up to date with it and run the same command"
+            )
+
+    def loose_defect(self, sha: str) -> str:
+        """Why a commit after a release commit that is not pushed yet is not this release: its VERSION, or notes left
+        under Unreleased (its section may still be mended)."""
+        found = rel.VERSION_LINE.search(self.r.git("show", f"{sha}:neoaprs/__init__.py", check=False))
+        if not found or found.group(1) != self.version:
+            return f"VERSION is {found.group(1) if found else 'not there'} in {sha[:9]}, not {self.version}"
+        sections = rel.changelog_parts(self.r.git("show", f"{sha}:CHANGELOG.md", check=False))[1]
+        if self.version not in sections:
+            return f"CHANGELOG.md has no section {self.version} in {sha[:9]}"
+        if sections.get("Unreleased", "").strip():
+            return f"CHANGELOG.md has notes under `## Unreleased` in {sha[:9]}"
+        return ""
+
+    def pick_target(self) -> None:
+        """The release: the commit the tag names, else HEAD when it is the release commit or a commit after it with
+        the same release in it (a fix); a pushed release commit keeps its changelog section."""
+        r = self.r
+        first = r.first
+        if first is None:
+            return
+        head = r.git("rev-parse", "HEAD")
+        tagged = r.tag_shas()
+        self.target = first
+        if tagged:
+            named = sorted(tagged)[0]
+            if len(tagged) == 1 and self.ok("merge-base", "--is-ancestor", first, named) and not r.defect(named):
+                self.target = named
+        elif head != first:
+            count = r.git("rev-list", "--count", f"{first}..HEAD")
+            why = (
+                "" if self.ok("merge-base", "--is-ancestor", first, "HEAD") else f"{first[:9]} is not under HEAD"
+            ) or (r.defect(head) if self.on_origin(first) else self.loose_defect(head))
+            if why:
+                r.refuse(
+                    f"HEAD is {count} commit(s) after the release commit {first[:9]}, and it is not the same release: {why}; a tag is never moved"
+                )
+            else:
+                self.target = head
+                say(f"  the release is HEAD {head[:9]}, {count} commit(s) after the release commit {first[:9]}")
+        r.commit = self.target
+        r.after = int(r.git("rev-list", "--count", f"{first}..{self.target}"))
+
+    def check_page(self) -> None:
+        r = self.r
+        tree = self.tree("HEAD")
+        if self.state.get("page") == tree:
+            say("  the page: proven to be what ui/ builds, for this tree")
+            return
+        if r.last_tag and self.ok("diff", "--quiet", r.last_tag, "HEAD", "--", "ui", "neoaprs/page"):
+            say(f"  the page: ui/ and neoaprs/page/ unchanged since {r.last_tag}")
+            return
+        with tempfile.TemporaryDirectory(prefix="neoaprs-ship-page-") as out:
+            env = {**node_environment(rel.child_environment()), "NEOAPRS_OUT": out}
+            try:
+                done = subprocess.run(
+                    ["npx", "vite", "build"],
+                    cwd=ROOT / "ui",
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=PAGE_BUILD_SEC,
+                    check=False,
+                )
+                problem = "" if done.returncode == 0 else (done.stderr or done.stdout).strip()[-300:]
+            except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+                problem = str(e)
+            if problem:
+                r.refuse(f"the page could not be built into a temporary folder ({problem}): run scripts/build-page")
+                return
+            differ = differences(Path(out), ROOT / "neoaprs" / "page")
+        if differ:
+            r.refuse(
+                f"the committed page is not what ui/ builds ({', '.join(differ[:4])}): run scripts/build-page and commit neoaprs/page/"
+            )
+            return
+        say("  the page: the committed one is what ui/ builds")
+        self.state["page"] = tree
+        self.save()
+
+    def check_shots(self) -> None:
+        try:
+            taken = json.loads((ROOT / SHOTS_STAMP).read_text(encoding="utf-8"))["page"]
+        except (OSError, ValueError, KeyError, TypeError):
+            taken = None
+        if taken != page_hash(ROOT / "neoaprs" / "page"):
+            self.r.refuse(
+                f"the screenshots were taken from another build of the page ({SHOTS_STAMP}): retake them (scripts/screenshots.py), or scripts/screenshots.py --still-current REASON, and commit"
+            )
+
+    def time_marks(self) -> None:
+        """The tests' time as the newest check of an earlier run recorded it; the stage check holds its own run to it."""
+        logs = sorted(self.home.glob("*/check.log"), key=lambda p: p.stat().st_mtime)
+        faults = time_faults(logs[-1].read_text(encoding="utf-8", errors="replace")) if logs else []
+        for fault in faults:
+            say(f"  WARNING, by the last check ({logs[-1]}): {fault}; the stage check refuses it")
+
+    def last_run(self, workflow: str) -> dict[str, Any] | None:
+        runs = self.r.ghjson(
+            "run", "list", "--workflow", workflow, "--branch", "master", "--status", "completed",
+            "--json", "databaseId,conclusion,url,headSha", "--limit", "5",
+        )  # fmt: skip
+        return max(runs, key=lambda run: run["databaseId"]) if runs else None
+
+    def check_runs(self) -> None:
+        for workflow in ("nightly.yml", "realmodems.yml"):
+            run = self.last_run(workflow)
+            if run is None:
+                self.r.refuse(
+                    f"no finished {workflow} run on master: start one (gh workflow run {workflow} --ref master)"
+                )
+                continue
+            if run["conclusion"] == "success":
+                continue
+            jobs = self.r.ghjson("run", "view", str(run["databaseId"]), "--json", "jobs").get("jobs", [])
+            failed = [j["name"] for j in jobs if j.get("conclusion") not in ("success", "skipped", None)]
+            text = f"the last {workflow} run on master is {run['conclusion']} ({run['url']}; failed: {', '.join(failed) or 'no job named'})"
+            if workflow == "nightly.yml" and self.no_nightly:
+                say(f"  let through by --no-nightly: {text}. The reason given: {self.no_nightly}")
+                continue
+            self.r.refuse(
+                text
+                + (": mend it, or --no-nightly REASON when the fault is known" if workflow == "nightly.yml" else "")
+            )
+
+    def check_vm(self) -> None:
+        if "winvm" not in self.commands:
+            return
+        try:
+            done = subprocess.run(
+                [*self.commands["winvm"], "--who"],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=WHO_SEC,
+                check=False,
+                env=rel.child_environment(),
+            )
+            answered = done.returncode == 0
+        except (OSError, subprocess.TimeoutExpired):
+            answered = False
+        if not answered:
+            self.r.refuse("the clean Windows machine does not answer (winvm --who)")
+
+    # ---- the stages
+    def stage_commit(self) -> str:
+        if self.target:
+            return f"skipped: {self.target[:9]} is the release commit"
+        r = self.r
+        r.step_bump()
+        r.step_changelog()
+        r.git("add", "neoaprs/__init__.py", "CHANGELOG.md")
+        r.git("commit", "-q", "-m", f"{self.version}: the changelog section and the version")
+        self.target = r.first = r.commit = r.git("rev-parse", "HEAD")
+        return f"done: {self.target[:9]}"
+
+    def local_proof(self, name: str, argv: list[str]) -> str:
+        """A proof on this machine, kept for the release's tree: a tree that changed is proven again."""
+        x = self.x()
+        tree = self.tree(x)
+        record = self.state["stages"].get(name, {})
+        if record.get("passed") and record.get("tree") == tree:
+            return f"skipped: passed on this tree at {record['started']}"
+        if self.tree("HEAD") != tree:
+            raise Refusal(
+                f"the tree is not the release's ({x[:9]}), so it cannot be proven here: git switch --detach {x}"
+            )
+        code, output = self.tee_run(argv)
+        if code != 0:
+            raise Refusal(f"{' '.join(argv[-3:])} failed: mend it, commit, and run the same command")
+        faults = time_faults(output)
+        if faults:
+            raise Refusal("; ".join(faults) + " (tests/README.md, Time): mend it, commit, and run the same command")
+        return "passed"
+
+    def stage_check(self) -> str:
+        return self.local_proof("check", [str(ROOT / "scripts" / "check")])
+
+    def browser_record(self) -> str:
+        try:
+            return str(json.loads((self.home / "browser.json").read_text(encoding="utf-8"))["commit"])
+        except (OSError, ValueError, KeyError, TypeError):
+            return ""
+
+    def browser_unchanged(self, rev: str) -> str:
+        green = self.browser_record()
+        if (
+            green
+            and self.ok("cat-file", "-e", f"{green}^{{commit}}")
+            and self.ok("diff", "--quiet", green, rev, "--", *BROWSER_PATHS)
+        ):
+            return green
+        return ""
+
+    def stage_browser(self) -> str:
+        green = self.browser_unchanged(self.x())
+        if green:
+            return f"skipped: ui/, neoaprs/page/ and tests/browser/ unchanged since its green run on {green[:9]}"
+        result = self.local_proof("browser", [str(ROOT / "scripts" / "check"), "--stage", "browser"])
+        if not self.dry_run:
+            (self.home / "browser.json").write_text(json.dumps({"commit": self.x()}) + "\n", encoding="utf-8")
+        return result
+
+    def push_master(self, sha: str) -> str:
+        """Push a commit to master. A ci.yml run on master that is still going is superseded by it (and cancelled),
+        so the new commit's run is waited for."""
+        r = self.r
+        if self.on_origin(sha):
+            return f"{sha[:9]} is on origin/master"
+        going = [run for run in r.runs("ci.yml", branch="master", event="push") if run["status"] != "completed"]
+        r.git("push", "-q", "origin", f"{sha}:refs/heads/master")
+        self.origin = sha
+        if going:
+            say(
+                f"  a ci.yml run on master was going ({going[-1]['url']}): the push supersedes it; its run is waited for"
+            )
+            say(f"  {r.wait_for('ci.yml', sha[:9], commit=sha, event='push', branch='master')}")
+        return f"pushed {sha[:9]} to master"
+
+    def test_builds(self, x: str) -> list[dict[str, Any]]:
+        return self.r.runs("release.yml", commit=x, branch="master", event="workflow_dispatch")  # type: ignore[no-any-return]
+
+    def stage_push(self) -> str:
+        r, x = self.r, self.x()
+        done = [self.push_master(x)]
+        builds = self.test_builds(x)
+        if builds:
+            done.append(f"the test build is started already ({builds[-1]['url']})")
+        elif self.origin != x:
+            raise Refusal(
+                f"master has moved past {x[:9]}, so no test build of it can be started on master: release the newer master with the next version"
+            )
+        else:
+            r.gh("workflow", "run", "release.yml", "--ref", "master")
+            done.append("the test build is started (release.yml on master)")
+        if self.state.get("deployed") == x:
+            done.append("the server and the site are deployed already")
+        else:
+            self.private("deploy")
+            self.state["deployed"] = x
+            self.save()
+            done.append("the server and the site are deployed")
+        return "; ".join(done)
+
+    def stage_wait(self) -> str:
+        r, x = self.r, self.x()
+        done = [r.step_ci(), r.step_realmodems()]
+        done.append(
+            r.wait_for(
+                "release.yml", f"the test build of {x[:9]}", commit=x, branch="master", event="workflow_dispatch"
+            )
+        )
+        return "; ".join(done)
+
+    def vm_before_tag(self) -> bool:
+        if self.vm_before is not None:
+            return self.vm_before
+        last = self.r.last_tag
+        return not last or not self.ok("diff", "--quiet", last, self.target or "HEAD", "--", *PACKAGING_PATHS)
+
+    def previous_installer(self, folder: Path) -> Path | None:
+        """The previous release's public installer, checked against its SHA256SUMS."""
+        last = self.r.last_tag
+        if not last:
+            return None
+        name = f"NeoAPRS-Setup-{last[1:]}.exe"
+        data = self.download(last, name)
+        if sha256(data) != rel.checksums(self.download(last, rel.CHECKSUMS)).get(name):
+            raise Refusal(f"{name} of {last} is not the file its {rel.CHECKSUMS} names")
+        path = folder / name
+        path.write_bytes(data)
+        return path
+
+    def prove_on_vm(self, installer: Path, previous: Path | None) -> None:
+        self.private("winvm", "--install", str(installer), "--snapshot", VM_SNAPSHOT)
+        if previous is not None:
+            self.private("winvm", "--upgrade", str(previous), str(installer), "--snapshot", VM_SNAPSHOT)
+
+    def fresh(self, name: str) -> Path:
+        folder: Path = self.folder / name
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True)
+        return folder
+
+    def stage_trial(self) -> str:
+        r, x = self.r, self.x()
+        if not self.vm_before_tag():
+            return (
+                f"skipped: nothing of the packaging changed since {r.last_tag} (--vm-before-tag proves the test build)"
+            )
+        if r.tag_shas():
+            return "skipped: the tag is made; the draft is proven in the stage vm"
+        green = [run for run in self.test_builds(x) if run.get("conclusion") == "success"]
+        if not green:
+            raise Refusal(f"no green test build of {x[:9]}: the stage wait waits for it")
+        run = green[-1]["databaseId"]
+        if self.state.get("trial", {}).get("run") == run:
+            return f"skipped: the test build {run} is proven on the clean Windows machine"
+        folder = self.fresh("trial")
+        r.gh("run", "download", str(run), "-n", "release-files", "-D", str(folder))
+        files = folder / "release-files"
+        installer = files / f"NeoAPRS-Setup-{self.version}.exe"
+        listed = rel.checksums((files / rel.CHECKSUMS).read_bytes()).get(installer.name)
+        if not installer.is_file() or sha256(installer.read_bytes()) != listed:
+            raise Refusal(f"the test build's {installer.name} is not the file its {rel.CHECKSUMS} names")
+        self.prove_on_vm(installer, self.previous_installer(folder))
+        self.state["trial"] = {"run": run, "hash": listed}
+        self.save()
+        return (
+            f"done: the test build's installer ({str(listed)[:12]}) installs and updates on the clean Windows machine"
+        )
+
+    def stage_tag(self) -> str:
+        return f"{self.r.step_tag()}; {self.r.step_release_run()}"
+
+    def stage_vm(self) -> str:
+        r = self.r
+        release = r.published()
+        if release is None:
+            raise Refusal(f"the release {r.tag} does not exist: its release run did not make the draft")
+        name = f"NeoAPRS-Setup-{self.version}.exe"
+        proven = self.state.get("vm", {}).get("hash")
+        if not release["isDraft"]:
+            return f"skipped: {r.tag} is published" + (
+                f"; its installer {proven[:12]} was proven" if proven else "; only a draft is proven"
+            )
+        listed = rel.checksums(self.download(r.tag, rel.CHECKSUMS)).get(name)
+        if proven and proven == listed:
+            return f"skipped: the draft's installer {proven[:12]} is proven"
+        data = self.download(r.tag, name)
+        if listed is None or sha256(data) != listed:
+            raise Refusal(f"the draft's {name} is not the file its {rel.CHECKSUMS} names")
+        folder = self.fresh("vm")
+        installer = folder / name
+        installer.write_bytes(data)
+        self.prove_on_vm(installer, self.previous_installer(folder))
+        self.state["vm"] = {"hash": listed}
+        self.save()
+        return f"done: the draft's installer ({listed[:12]}) installs, and updates {r.last_tag or 'nothing'}, on the clean Windows machine"
+
+    @contextlib.contextmanager
+    def signing(self) -> Iterator[None]:
+        """The signing key's environment, from the private command, for the stage's signing only."""
+        try:
+            done = subprocess.run(
+                self.commands["signing_env"], cwd=ROOT, capture_output=True, text=True, timeout=120, check=False,
+                env=rel.child_environment(),
+            )  # fmt: skip
+        except (OSError, subprocess.TimeoutExpired):
+            raise Refusal("the private command signing_env did not run") from None
+        if done.returncode != 0:
+            raise Refusal(
+                f"the private command signing_env failed (exit code {done.returncode}); its output is not shown"
+            )
+        found: dict[str, str] = {}
+        for line in done.stdout.splitlines():
+            name, sep, value = line.strip().removeprefix("export ").partition("=")
+            if sep and name in SIGNING_NAMES:
+                found[name] = value.strip().strip("'\"")
+        missing = sorted(set(rel.SIGNING_VARIABLES) - found.keys())
+        if missing:
+            raise Refusal(f"the private command signing_env gave no {', '.join(missing)}")
+        saved = {name: os.environ.get(name) for name in found}
+        os.environ.update(found)
+        try:
+            yield
+        finally:
+            for key, before in saved.items():
+                if before is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = before
+
+    def stage_publish(self) -> str:
+        r = self.r
+        release = r.published()
+        if release is None:
+            raise Refusal(f"the release {r.tag} does not exist: its release run did not make the draft")
+        done = []
+        if release["isDraft"]:
+            if r.last_tag and not self.state.get("hold"):
+                self.private("hold", version=r.last_tag[1:])
+                self.state["hold"] = r.last_tag[1:]
+                self.save()
+            with self.signing():
+                done.append(r.step_sign())
+        else:
+            done.append(r.step_sign())
+        name = f"NeoAPRS-Setup-{self.version}.exe"
+        proven = self.state.get("vm", {}).get("hash")
+        if proven and sha256(self.download(r.tag, name)) != proven:
+            hold = self.state.get("hold")
+            raise Refusal(
+                f"the published {name} is not the one proven on the clean Windows machine ({proven[:12]})"
+                + (f": the version page stays held at {hold}" if hold else "")
+            )
+        done.append(r.step_verify())
+        if self.state.get("hold"):
+            self.private("unhold")
+            del self.state["hold"]
+            self.save()
+            done.append("the hold of the version page is lifted")
+        done.append(r.step_image())
+        return "; ".join(done)
+
+    def delete_dead_caches(self) -> str:
+        r = self.r
+        refs = {
+            parts[1]
+            for parts in (line.split() for line in r.git("ls-remote", "origin").splitlines())
+            if len(parts) == 2
+        }
+        caches = r.ghjson("cache", "list", "--limit", "1000", "--json", "id,ref,key,sizeInBytes") or []
+        dead = [cache for cache in caches if cache.get("ref") and cache["ref"] not in refs]
+        for cache in dead:
+            r.gh("cache", "delete", str(cache["id"]))
+        size = sum(cache.get("sizeInBytes", 0) for cache in dead) / 1000**2
+        return f"{len(dead)} cache(s) of refs that are gone deleted ({size:.0f} MB)"
+
+    def stage_after(self) -> str:
+        r = self.r
+        done = []
+        deployed = self.state.get("deployed")
+        if (
+            deployed
+            and self.ok("cat-file", "-e", f"{deployed}^{{commit}}")
+            and not self.ok("diff", "--quiet", deployed, "HEAD", "--", *SITE_PATHS)
+        ):
+            self.private("deploy")
+            self.state["deployed"] = r.git("rev-parse", "HEAD")
+            self.save()
+            done.append("the server and the site are deployed again")
+        if (ROOT / RELEASE_DBS / f"{r.tag}.sqlite.xz").exists():
+            done.append("the release's database is there")
+        else:
+            self.script("make-release-db", r.tag)
+            if self.commit(f"test(releases): {self.version}'s database, made from its tag", RELEASE_DBS):
+                done.append("the release's database is committed")
+        try:
+            pinned = json.loads((ROOT / PIN).read_text(encoding="utf-8")).get("version")
+        except (OSError, ValueError, AttributeError):
+            pinned = None
+        if pinned != self.version:
+            self.script("check-installs", "--pin", self.version)
+            if self.commit(f"Pin {self.version} for the install check", PIN):
+                done.append("the install check's pin is committed")
+        done.append(self.push_master(r.git("rev-parse", "HEAD")))
+        done.append(self.delete_dead_caches())
+        notes = [
+            line.strip().removeprefix("- ")
+            for line in r.sections()[1].get(self.version, "").splitlines()
+            if line.strip()
+        ]
+        say("  the release's notes, to take off the backlog:")
+        for note in notes:
+            say(f"    {note}")
+        return "; ".join(done)
+
+    # ---- the order
+    def stages(self) -> list[tuple[str, str, Callable[[], str]]]:
+        v, tag = self.version, self.r.tag
+        return [
+            (
+                "gate",
+                "the tree, origin, the notes, the version, GitHub's switches, the server, the last nightly and "
+                "real-modem runs, the page, the screenshots, the private commands, the Windows machine, the disk",
+                self.gate,
+            ),
+            ("commit", f'commit "{v}: the changelog section and the version"', self.stage_commit),
+            ("check", "scripts/check on the release's tree", self.stage_check),
+            ("browser", "the browser suite, when ui/, neoaprs/page/ or tests/browser/ changed since its green run", self.stage_browser),
+            ("push", "push to master, start the test build, deploy the server and the site", self.stage_push),
+            ("wait", "wait for ci.yml, realmodems.yml and the test build of the release", self.stage_wait),
+            ("trial", "the test build's installer on the clean Windows machine, when the packaging changed", self.stage_trial),
+            ("tag", f"tag {tag} and wait for its release run (a draft)", self.stage_tag),
+            ("vm", "the draft's installer on the clean Windows machine: install, and update from the last release", self.stage_vm),
+            ("publish", "hold the version page, sign, publish, the published installer is the proven one, verify, lift the hold, the container image", self.stage_publish),
+            ("after", "the site again if it changed, the release's database, the pin, push, caches of refs that are gone", self.stage_after),
+        ]  # fmt: skip
+
+    def recorded(self, name: str) -> str:
+        record = self.state["stages"].get(name)
+        if record is None:
+            note = "to do"
+        else:
+            word = "passed" if record.get("passed") else "stopped"
+            note = f"recorded: {word} at {record.get('started')} on {str(record.get('commit') or '-')[:9]}: {str(record.get('result'))[:160]}"
+        if name == "browser":
+            green = self.browser_unchanged(self.target or "HEAD")
+            note += f"; {'not needed: unchanged since ' + green[:9] if green else 'runs'}"
+        if name == "trial":
+            note += f"; {'on' if self.vm_before_tag() else 'off'}"
+        return note
+
+    def from_skips(self, names: list[str], name: str) -> bool:
+        """--from STAGE: a stage before it is passed over only when it is recorded as passed (for this tree)."""
+        if not self.from_stage or name == "gate" or names.index(name) >= names.index(self.from_stage):
+            return False
+        record = self.state["stages"].get(name, {})
+        same = name not in LOCAL_STAGES or (self.target is not None and record.get("tree") == self.tree(self.target))
+        if not record.get("passed") or not same:
+            raise Refusal(
+                f"--from {self.from_stage}: the stage {name} before it is not recorded as passed for this release; run without --from"
+            )
+        say(f"  skipped (--from {self.from_stage}): passed at {record['started']}")
+        return True
+
+    def stage(self, name: str, do: Callable[[], str]) -> None:
+        started, clock = datetime.now().isoformat(timespec="seconds"), time.monotonic()
+        log = None
+        if not self.dry_run:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            log = Marked(open(self.folder / f"{name}.log", "a", encoding="utf-8"))  # noqa: SIM115  (closed below)
+            self.out.files.append(log)
+        result, passed = "stopped by an error of ship", False
+        try:
+            result, passed = do(), True
+        except Refusal as e:
+            result, passed = f"stopped: {e}", False
+            raise
+        finally:
+            if log is not None:
+                self.out.files.remove(log)
+                log.file.close()
+            if not self.dry_run:
+                self.state["stages"][name] = {
+                    "commit": self.target,
+                    "tree": self.tree(self.target) if self.target else None,
+                    "result": result,
+                    "passed": passed,
+                    "started": started,
+                    "seconds": round(time.monotonic() - clock),
+                }
+                self.save()
+        if result:
+            say(f"  {result}")
+
+    def run(self) -> int:
+        table = self.stages()
+        names = [name for name, _, _ in table]
+        say(f"{'dry run of ship' if self.dry_run else 'ship'} {self.version} ({self.r.tag})")
+        for number, (name, what, do) in enumerate(table, 1):
+            say(f"[{number}/{len(table)}] {name}: {what}")
+            if self.dry_run and name != "gate":
+                say(f"  {self.recorded(name)}")
+            elif not self.from_skips(names, name):
+                self.stage(name, do)
+        if self.r.refusals:
+            say(f"the dry run found {len(self.r.refusals)} reason(s) to refuse")
+            return 1
+        say("dry run: nothing was changed" if self.dry_run else f"release {self.version} is done")
+        return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Make a release in one command; run it again after a stop and it goes on where it stopped.",
+        epilog="docs/MAINTAINING.md, 'A release'",
+    )
+    parser.add_argument("version", help="the new version, such as 0.9.2 (or 1.0.0-rc1)")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="the gate and the table of the stages; nothing is changed"
+    )
+    parser.add_argument(
+        "--rerun", action="store_true", help="run the failed jobs of a failed run on GitHub again, once"
+    )
+    stage_names = ["gate", "commit", "check", "browser", "push", "wait", "trial", "tag", "vm", "publish", "after"]
+    parser.add_argument(
+        "--from",
+        dest="from_stage",
+        choices=stage_names,
+        metavar="STAGE",
+        help="start at STAGE; the stages before it must be recorded as passed",
+    )
+    parser.add_argument(
+        "--no-nightly",
+        metavar="REASON",
+        help="let a red nightly run through; the reason is written into the log",
+    )
+    parser.add_argument(
+        "--vm-before-tag",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="prove the test build on the clean Windows machine before the tag (default: when the packaging changed)",
+    )
+    parser.add_argument(
+        "--interval", type=float, default=15.0, metavar="SECONDS", help="seconds between looks at GitHub"
+    )
+    parser.add_argument(
+        "--run-limit",
+        type=float,
+        default=rel.RUN_LIMIT_MIN,
+        metavar="MINUTES",
+        help="how long one run on GitHub may take before ship stops (default %(default)g)",
+    )
+    args = parser.parse_args(argv)
+    if args.no_nightly is not None and not args.no_nightly.strip():
+        parser.error("--no-nightly needs a reason")
+    console = sys.stdout
+    out = Tee(console)
+    main_log = None
+    if not args.dry_run:
+        home = state_home()
+        home.mkdir(parents=True, exist_ok=True)
+        main_log = Marked(open(home / f"{args.version}.log", "a", encoding="utf-8"))  # noqa: SIM115  (closed below)
+        out.files.append(main_log)
+    sys.stdout = out
+    try:
+        ship = Ship(args, out)
+        assert [name for name, _, _ in ship.stages()] == stage_names
+        say(f"scripts/ship {' '.join(sys.argv[1:] if argv is None else argv)}")
+        return ship.run()
+    except Refusal as e:
+        say(f"stopped: {e}")
+        return 1
+    finally:
+        sys.stdout = console
+        if main_log is not None:
+            main_log.file.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

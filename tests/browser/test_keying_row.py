@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests.browser import drive
-from tests.browser.drive import LANGUAGES, LONGEST, WIDTHS, Demo
+from tests.browser.drive import LONGEST, WIDTHS, Demo, by_language
 from tests.browser.test_nothing_moves import CHOOSE, faults_of
 from tests.browser.test_radio_control import free_programs
 
@@ -52,7 +52,7 @@ def test_no_keying_moves_anything(browser: Any, sound_demo: Demo, faults: Any, l
 
 
 @pytest.mark.parametrize("width", (360, *WIDTHS))
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_the_closed_keying_choice_shows_its_whole_words(
     browser: Any, sound_demo: Demo, faults: Any, language: str, width: int
 ) -> None:
@@ -90,7 +90,7 @@ CRAMPED = """() => { const out = [];
 
 
 @pytest.mark.parametrize("width", drive.PHONE_WIDTHS)
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_on_a_phone_no_label_of_a_radio_runs_into_its_control_and_no_info_stands_alone(
     browser: Any, sound_demo: Demo, faults: Any, language: str, width: int
 ) -> None:
@@ -116,7 +116,7 @@ RADIOS_MARK = """() => { const m = document.querySelector('.appheader .pill-radi
 
 
 @pytest.mark.parametrize("width", drive.PHONE_WIDTHS)
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_on_a_phone_the_radios_mark_shows_its_whole_words_and_says_the_whole_sentence(
     browser: Any, sound_demo: Demo, faults: Any, language: str, width: int
 ) -> None:

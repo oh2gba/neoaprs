@@ -1,7 +1,7 @@
-"""Nothing moves when a control changes: every tick and every choice of the tabs of settings and forms, in
-English and the two languages with the longest words, at both widths. A control that shows or hides the
-rest of its group by design may lay out its group anew and move what is under the group up or down, never
-sideways."""
+"""Nothing moves when a control changes: every tick and every choice of the tabs of settings and forms, in English
+and the two languages with the longest words, at both widths (the gate: English at both, French on a phone; the rest
+each night). A control that shows or hides the rest of its group by design may lay out its group anew and move what
+is under the group up or down, never sideways."""
 
 import re
 from functools import partial
@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests.browser import drive, rules
-from tests.browser.drive import LONGEST, WIDTHS
+from tests.browser.drive import LONGEST, WIDTHS, gate_en_and_longest_narrow
 
 PANES = ("beacon", "settings", "digipeater", "objects", "nearby", "bulletins")
 MOST_CHOICES = 6  # a longer list is tried at its first, middle and last entries
@@ -91,8 +91,7 @@ def tried(page: Any, tab: str, control_id: str) -> list[str]:
     return found
 
 
-@pytest.mark.parametrize("width", WIDTHS)
-@pytest.mark.parametrize("language", ("en", *LONGEST))
+@pytest.mark.parametrize(("language", "width"), gate_en_and_longest_narrow(("en", *LONGEST), WIDTHS))
 def test_no_tick_or_choice_moves_what_is_round_it(
     browser: Any, fresh_demo: Any, faults: Any, language: str, width: int
 ) -> None:
@@ -200,8 +199,7 @@ def with_modem(page: Any, radio: int, **modem: bool) -> dict[str, Any]:
     return radios
 
 
-@pytest.mark.parametrize("width", (360, 1280))
-@pytest.mark.parametrize("language", ("en", *LONGEST))
+@pytest.mark.parametrize(("language", "width"), gate_en_and_longest_narrow(("en", *LONGEST), (360, 1280)))
 def test_send_now_and_why_a_message_waits_move_nothing(
     browser: Any, own_demo: Any, faults: Any, language: str, width: int
 ) -> None:
@@ -243,8 +241,7 @@ def test_send_now_and_why_a_message_waits_move_nothing(
     assert seen["keyed"][1] == [False, False] and seen["clear"][1] == [True, True], seen
 
 
-@pytest.mark.parametrize("width", WIDTHS)
-@pytest.mark.parametrize("language", ("en", *LONGEST))
+@pytest.mark.parametrize(("language", "width"), gate_en_and_longest_narrow(("en", *LONGEST), WIDTHS))
 def test_the_chat_s_connection_mark_moves_nothing_as_the_state_changes(
     browser: Any, demo: Any, faults: Any, width: int, language: str
 ) -> None:

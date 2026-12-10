@@ -80,5 +80,5 @@ gh run watch <id> --exit-status
 ```
 
 or Actions, realmodems, Run workflow (a workflow that is not on master yet is dispatched by its number: `gh workflow run <workflow id> --ref <branch>`). It
-also runs on every push to master and every night, and `scripts/release` waits for its run of the release commit. The folders of the stations (each
-daemon's log and output, the modems' configurations) are the artifact `realmodems-stations` of every run. Run it by hand on a branch after a change to the pair, the Mercury or Direwolf driver, or a modem's pin.
+also runs on every push to master and every night, and `scripts/ship` (and `scripts/release`) waits for its run of the release commit. The folders of the stations (each
+daemon's log and output, the modems' configurations) are the artifact `realmodems-stations` of a run that failed, kept 14 days. Run it by hand on a branch after a change to the pair, the Mercury or Direwolf driver, or a modem's pin.

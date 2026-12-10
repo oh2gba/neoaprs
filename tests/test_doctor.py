@@ -820,7 +820,7 @@ def test_a_name_the_certificate_authority_cannot_sign_for_is_a_warning_with_the_
     set_up(tmp_path, web_allowed_hosts="aprs.example.org")
     _, out = run(tmp_path, capsys)
     [line] = [line for line in lines_of(out, "warn") if "leaves out" in line]
-    assert "aprs.example.org" in line and "raspberrypi" not in line, line
+    assert line.split("leaves out ", 1)[1].split(": ", 1)[0].split(", ") == ["aprs.example.org"], line
     fix = out.splitlines()[out.splitlines().index(line) + 1]
     assert "move the folder tls" in fix and "data folder" in fix, fix
 

@@ -332,8 +332,9 @@ def test_a_name_allowed_after_the_authority_was_made_is_left_out_with_one_warnin
         certs = s.ensure(HOST, [LAN], ["aprs.example.org", "203.0.113.9"])
     assert "aprs.example.org" not in certs.names and "203.0.113.9" not in certs.names
     assert san(server_cert(tmp_path)) == {HOST, f"{HOST}.local", "localhost", "127.0.0.1", "::1", LAN}
-    warned = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
-    assert len(warned) == 2 and "aprs.example.org" in warned[0] and "203.0.113.9" in warned[1], warned
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert [r.args[0] for r in warnings] == ["aprs.example.org", "203.0.113.9"]
+    warned = [r.getMessage() for r in warnings]
     assert all("move the folder" in w and "tls" in w for w in warned)
     again, _ = store(tmp_path)
     caplog.clear()

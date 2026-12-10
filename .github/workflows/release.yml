@@ -115,6 +115,7 @@ jobs:
           path: dist/*
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # The app as a folder with three programs (console, daemon, desktop app), then the installer
   # around it; the second is installed and uninstalled for real.
@@ -433,12 +434,14 @@ jobs:
             !${{ runner.temp }}/update-e2e/**/*.exe
           if-no-files-found: ignore
           overwrite: true
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-installer
           path: dist-installer/NeoAPRS-Setup-*.exe
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Mercury for the Windows installer: built from the pinned source (scripts/build-mercury
   # --windows) on Linux with the MinGW-w64 cross compiler in a Debian container, with NeoAPRS's two
@@ -477,6 +480,7 @@ jobs:
           path: dist-mercury-windows/mercury-*-windows-*.tar.gz
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Direwolf for the Windows installer: built from the pinned source (scripts/build-direwolf
   # --windows) on Linux with the MinGW-w64 cross compilers in the container of mercury-windows, with
@@ -513,6 +517,7 @@ jobs:
           path: dist-direwolf-windows/direwolf-*-windows-*.tar.gz
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Hamlib's rigctld for the Windows installer: built from the pinned source (scripts/build-hamlib
   # --windows) on Linux with the MinGW-w64 cross compilers in the container of direwolf-windows (the
@@ -551,6 +556,7 @@ jobs:
           path: dist-hamlib-windows/hamlib-*-windows-*.tar.gz
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Direwolf, the FM modem of the Sound card type in every Linux download: built from the pinned
   # source (scripts/build-direwolf) per architecture in ubuntu:22.04, so the program needs glibc
@@ -592,6 +598,7 @@ jobs:
           path: dist-direwolf/direwolf-*-linux-*.tar.gz
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Hamlib's rigctld, the radio's control in every Linux download: built from the pinned source
   # (scripts/build-hamlib) per architecture in ubuntu:22.04, so the program needs glibc 2.35 at most;
@@ -634,6 +641,7 @@ jobs:
           path: dist-hamlib/hamlib-*-linux-*.tar.gz
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Mercury, the HF modem in every Linux download: built from the pinned source
   # (scripts/build-mercury) per architecture in ubuntu:22.04, so the program needs glibc 2.35 at
@@ -678,6 +686,7 @@ jobs:
           path: dist-mercury/mercury-*-linux-*.tar.gz
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # The Linux app as one file: CPython, the wheel and the locked dependencies of its extra app
   # (pywebview, pystray) and PyGObject built from pinned source in an ubuntu:22.04 container
@@ -702,7 +711,8 @@ jobs:
           enable-cache: false  # a release is built from what the lock names, never from a cache
       # the tools the build scripts fetch (CPython, appimagetool and its runtime), kept for as long
       # as their pins stay
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # restore only: a cache saved on a tag would never be read again; the one saved on master is
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/neoaprs-build
           key: neoaprs-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-appimage', 'scripts/build-deb', 'scripts/build-gi') }}
@@ -743,18 +753,20 @@ jobs:
           mkdir -p screenshots
           scripts/smoke-appimage dist-appimage/NeoAPRS-*.AppImage --python "$RUNNER_TEMP/smoke-venv/bin/python" --screenshot screenshots/appimage-window.png
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() }}
+        if: ${{ failure() }}
         with:
           name: appimage-screenshot
           path: screenshots/
           if-no-files-found: warn
           overwrite: true
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: appimage
           path: dist-appimage/NeoAPRS-*.AppImage
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # Update now of the AppImage end to end (scripts/update-e2e.py) on the newest Ubuntu: the file of
   # the job above runs as the daemon and a fake loopback server serves a second one with only its
@@ -775,7 +787,8 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # restore only: a cache saved on a tag would never be read again; the one saved on master is
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/neoaprs-build
           key: neoaprs-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-appimage', 'scripts/build-deb') }}
@@ -847,6 +860,7 @@ jobs:
             !${{ runner.temp }}/update-e2e/*/tmp
           if-no-files-found: ignore
           overwrite: true
+          retention-days: 14
 
   # The macOS app as a disk image: CPython for Apple silicon, the wheel and the locked dependencies
   # of its extra app laid out as NeoAPRS.app, with Mercury built on the same runner (CoreAudio only,
@@ -868,7 +882,8 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # restore only: a cache saved on a tag would never be read again; the one saved on master is
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/neoaprs-build
           key: neoaprs-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-macos-app') }}
@@ -890,9 +905,17 @@ jobs:
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/hamlib.py)"
           [ -n "$version" ] && [ -f "dist-hamlib/hamlib-$version-macos-arm64.tar.gz" ] && [ "$(ls dist-hamlib/*.tar.gz | wc -l | tr -d ' ')" = 1 ] || { echo "::error::the Hamlib macOS archive is missing or is not the only archive"; exit 1; }
           otool -l dist-hamlib/hamlib/rigctld | grep -A4 LC_BUILD_VERSION
+      # The runner's hdiutil sometimes fails to verify the image it has just made ("Resource temporarily
+      # unavailable", docs/flakes.md): only that failure is tried again, three tries at most, a minute apart.
       - name: Build the app and its disk image from the wheel, that Mercury and that rigctld
+        shell: bash  # explicit bash runs with -eo pipefail: a failed build is not hidden by tee
         run: |
-          scripts/build-macos-app --wheel dist/neoaprs-*.whl --mercury dist-mercury/mercury-*-macos-arm64.tar.gz --hamlib dist-hamlib/hamlib-*-macos-arm64.tar.gz --out dist-macos
+          for attempt in 1 2 3; do
+            if scripts/build-macos-app --wheel dist/neoaprs-*.whl --mercury dist-mercury/mercury-*-macos-arm64.tar.gz --hamlib dist-hamlib/hamlib-*-macos-arm64.tar.gz --out dist-macos 2>&1 | tee "$RUNNER_TEMP/build-macos-app.log"; then break; fi
+            grep -q "Resource temporarily unavailable" "$RUNNER_TEMP/build-macos-app.log" && [ "$attempt" != 3 ] || exit 1
+            echo "::warning::hdiutil: Resource temporarily unavailable (a fault of the runner): building again, try $((attempt + 1)) of 3"
+            sleep 60
+          done
           version="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' neoaprs/__init__.py)"
           [ -f "dist-macos/NeoAPRS-$version-arm64.dmg" ] && [ "$(ls dist-macos | wc -l | tr -d ' ')" = 1 ] || { echo "::error::the dmg is missing or is not the only file"; exit 1; }
           ls -l dist-macos
@@ -927,18 +950,20 @@ jobs:
           put "dist-macos/NeoAPRS-$version-arm64.dmg"
           "$python" scripts/install-probe.py verify --command "$place/Contents/MacOS/NeoAPRS" --data "$RUNNER_TEMP/station" --in "$RUNNER_TEMP/station-seen.json" --version "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ always() }}
+        if: ${{ failure() }}
         with:
           name: macos-screenshot
           path: screenshots/
           if-no-files-found: warn
           overwrite: true
+          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-app
           path: dist-macos/NeoAPRS-*.dmg
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # The Debian package for the Raspberry Pi, Debian and Ubuntu (scripts/build-deb: CPython and the
   # locked dependencies in /opt/neoaprs), one per architecture, each built and tried on its own
@@ -966,7 +991,8 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # restore only: a cache saved on a tag would never be read again; the one saved on master is
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/neoaprs-build
           key: neoaprs-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/build-appimage', 'scripts/build-deb') }}
@@ -1073,6 +1099,7 @@ jobs:
           path: ${{ runner.temp }}/installs/logs
           if-no-files-found: ignore
           overwrite: true
+          retention-days: 14
       - name: A service install writes a unit that starts the Python of the package (a HOME and a systemctl of the test's own)
         run: |
           mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/fakebin"
@@ -1098,6 +1125,7 @@ jobs:
           path: dist-deb/neoaprs_*.deb
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   # The experimental Android app: the signed APK, tested on the emulator, a file of the release like the others.
   android:
@@ -1160,6 +1188,7 @@ jobs:
             notes.md
           if-no-files-found: error
           overwrite: true
+          retention-days: ${{ github.ref_type == 'tag' && 1 || 3 }}
 
   # Only a tag makes a release: one pushed, or one the workflow is run on by hand. The release is a
   # draft and stays one: scripts/release signs SHA256SUMS with the project's key, which is not on

@@ -622,5 +622,8 @@ slow. A slow test says why with `@pytest.mark.slow("why it takes this long")`, o
 the gate and CI leave out (`-m "not nightly"`) and `.github/workflows/nightly.yml` runs each night; a marker without a reason of a few words is refused
 at collection. With `NEOAPRS_TEST_BUDGET_SEC` (the gate sets it) the run fails when its tests took longer in sum, or when a test with neither marker
 took over 5 s. A flaky test is quarantined the same way, `@pytest.mark.nightly("quarantined DATE: why")`, and has its row in `docs/flakes.md`.
+A new database file a test opens is a copy of a template that the migrations build once per worker (`support/dbtemplate.py`),
+its `schema_history.applied` stamped by the test's clock; `test_dbtemplate.py` holds the copy to a fresh build byte for byte. The tests of the
+migrations (`test_migration*`, the release databases, `safety/`) and a test that names the fixture `migrations_from_zero` run every step.
 The guard `no_leaked_processes` (`support/guards.py`, `support/children.py`, Linux) ends and fails a test whose processes still run 2 s after its teardown; a worker's session end and a test over its time limit end what is left, and the stand-in programs end by themselves when the run's process is gone (`NEOAPRS_TEST_RUN_PID`). The guard `no_leaked_threads` (`support/guards.py`) fails a test whose threads still run 2 s after its teardown (`THREADS_LEFT_ALLOWED` names the few of the program that end by themselves, each with its reason). `test_flake_rules.py` refuses the forms of a flaky test that can be read from the source: a fixed port, a sleep in a test's body, a thread asserted dead
 without a generous join, a wait for what is expected that gives up within seconds; an exception is an entry with its reason in the file.

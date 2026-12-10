@@ -68,3 +68,40 @@ jobs:
           name: soak-hours
           path: soak-hours.jsonl
           if-no-files-found: ignore
+
+  # The browser suite's tests marked `nightly` (docs/development.md, "The browser suite"): set up as ci.yml's
+  # `browser` job.
+  browser:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false  # no later step uses git with the job's token
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.11"
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --frozen --group browser
+      - name: The version of Playwright, for the key of the cache
+        id: playwright
+        run: echo "version=$(.venv/bin/python -c 'import importlib.metadata as m; print(m.version("playwright"))')" >> "$GITHUB_OUTPUT"
+      - name: The Chromium installed before
+        id: chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - name: Chromium
+        if: steps.chromium.outputs.cache-hit != 'true'
+        run: .venv/bin/playwright install chromium
+      # Noto Sans, of the page's list of fonts, is the font the suite holds the page to (tests/browser/rules.py)
+      - name: The system libraries of Chromium, and Noto Sans
+        run: |
+          sudo .venv/bin/playwright install-deps chromium
+          sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
+      - name: The browser tests the gate leaves to the night (the per-language repeats, the long walks)
+        env:
+          NEOAPRS_BROWSER: "1"
+        run: .venv/bin/python -m pytest -q -rs -p no:cacheprovider -n 3 --dist loadfile -m nightly --durations=10 tests/browser

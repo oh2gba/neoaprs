@@ -227,6 +227,7 @@ def listening_pair(address: str) -> tuple[socket.socket, socket.socket]:
     for port in range(base, base + 50):
         kiss, control = socket.socket(), socket.socket()
         try:
+            # every address only where the test stands in for an upstream Mercury, which listens there
             kiss.bind((address, port))
             control.bind((address, port + CONTROL_OFFSET))
         except OSError:
@@ -353,6 +354,7 @@ async def test_a_listener_of_our_own_run_is_ours_and_one_beside_it_on_every_addr
             if other.family == socket.AF_INET6:
                 other.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
             try:
+                # on every address: the test is about a listener there beside the modem's own on the loopback
                 other.bind(("::" if other.family == socket.AF_INET6 else "0.0.0.0", m.broadcast_port))
             except OSError:
                 pytest.skip("this system does not let a second socket listen beside the modem's")

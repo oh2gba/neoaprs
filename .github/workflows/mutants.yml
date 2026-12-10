@@ -1,7 +1,8 @@
 # Planted faults for the critical modules (scripts/mutants, the table scripts/mutants.toml): each
-# night every group, one job a group (a few minutes each); by hand one group or all. A job fails when a
-# module's score is below the floor the table records; the log shows the change of every survivor.
-# Not part of what a push must pass. No secrets, nothing is published but the scores.
+# night every group, one job a group (a few minutes each); by hand one group or all. The job's summary
+# shows the scores and the survivors of each module, the log the change of every survivor, and the
+# scores are kept 30 days. A job fails only when a module falls more than two points below the score
+# the table records, or under 80. Not part of what a push must pass. No secrets, nothing is published.
 name: mutants
 
 on:
@@ -58,14 +59,15 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --group mutants
-      - name: Planted faults against the floors
+      - name: Planted faults against the recorded scores
         env:
           GROUP: ${{ matrix.group }}
-        run: scripts/mutants --group "$GROUP" --check --show
+        run: scripts/mutants --group "$GROUP" --check --show --summary "$GITHUB_STEP_SUMMARY"
       - name: The scores
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutants-${{ matrix.group }}
           path: build/mutants/scores.json
+          retention-days: 30
           if-no-files-found: ignore

@@ -146,7 +146,7 @@ def test_a_pair_with_a_listener_on_every_address_is_not_free_and_on_mercurys_own
     """The station's case: another Mercury on 0.0.0.0:8100; a bind on 127.0.0.1 beside it could succeed on Windows."""
     with socket.socket() as other:
         other.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        other.bind(("0.0.0.0", 0))
+        other.bind(("0.0.0.0", 0))  # on every address: the case this test is about
         other.listen()
         port = other.getsockname()[1]
         assert not mercuryhelper.pair_free(port)

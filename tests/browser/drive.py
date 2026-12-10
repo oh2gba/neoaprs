@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from neoaprs.cli.localsecret import open_url
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +23,9 @@ PAGE_JS = Path(__file__).with_name("page.js")
 LANGUAGES = ("en", "de", "es", "fi", "fr", "it", "ja", "nl", "pt-BR")
 # The two languages whose catalogues have the most letters (ui/src/i18n): the longest words on the page
 LONGEST = ("fr", "de")
+# What a per-language test runs in the gate: English and the three languages with the most letters in the texts of
+# ui/src/i18n (fr 71,800, de 71,200, it 69,600; en 60,800); the others run each night (`by_language`).
+GATE_LANGUAGES = ("en", *LONGEST, "it")
 WIDTHS = (390, 1280)
 PHONE_WIDTHS = (360, 390)  # a small phone and a common one
 HEIGHT = {390: 844, 1280: 900}
@@ -45,6 +50,24 @@ LOG_LINE = re.compile(r"web page at (http://\S+?)/?\s")
 SHIPS_LINE = re.compile(r"Ships, My own receiver: (127\.0\.0\.1:\d+)")
 # The data folder of each demo's page address, whose secret buys each new context its cookie.
 FOLDERS: dict[str, Path] = {}
+
+
+def by_language(languages: tuple[str, ...] = LANGUAGES) -> list[Any]:
+    """The languages of a per-language test: those outside GATE_LANGUAGES marked nightly."""
+    nightly = pytest.mark.nightly("one more language; English and the three longest hold the page in the gate")
+    return [pytest.param(each, marks=() if each in GATE_LANGUAGES else nightly) for each in languages]
+
+
+def gate_en_and_longest_narrow(languages: tuple[str, ...], widths: tuple[int, ...]) -> list[Any]:
+    """(language, width) of a test that nothing moves: English at every width and the longest language at the
+    narrowest in the gate, the rest each night."""
+    nightly = pytest.mark.nightly("one more language and width; English and French on a phone hold it in the gate")
+    kept = {("en", width) for width in widths} | {(LONGEST[0], min(widths))}
+    return [
+        pytest.param(language, width, marks=() if (language, width) in kept else nightly)
+        for width in widths
+        for language in languages
+    ]
 
 
 def ends_with_the_run() -> None:

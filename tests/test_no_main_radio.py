@@ -320,8 +320,18 @@ def counted(thing: str, radio: Radio, on: tuple[Radio, ...]) -> int:
     }[thing]
 
 
+# The gate runs two days: d (the chosen radio off, the floor of HF and LoRa) and g (a version 26 folder); the
+# other days run each night.
+IN_THE_GATE = ("d FM chosen and off, HF and LoRa on", G.name)
+NIGHTLY_DAY = pytest.mark.nightly("one more station's day through a daemon; days d and g hold the rules in the gate")
+
+
 @pytest.mark.slow("runs a daemon with its radios and services through its loop")
-@pytest.mark.parametrize("day", [*STATIONS, G], ids=lambda day: day.name)
+@pytest.mark.parametrize(
+    "day",
+    [pytest.param(day, marks=() if day.name in IN_THE_GATE else NIGHTLY_DAY) for day in [*STATIONS, G]],
+    ids=lambda day: day.name,
+)
 async def test_the_update_sends_what_0_20_0_sent_on_every_radio_but_the_floor_and_the_mail_of_a_station_without_fm_or_lora(
     tmp_path: Path, quick: None, day: Day
 ) -> None:

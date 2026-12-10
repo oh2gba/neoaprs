@@ -29,7 +29,7 @@ from neoaprs.tncsearch import claimed
 from neoaprs.tncprofile import TNC_TEXT
 from neoaprs.web.radioview import radio_row
 from tests.support.clock import FixedClock
-from tests.support.env import ON_AIR, Env, idle_for, until, until_started
+from tests.support.env import ON_AIR, Env, idle_for, until, until_async, until_started
 from tests.support.ptyline import feed as feed_pty, heard as heard_pty, posix_only
 
 ME = "OH2GBA"
@@ -280,9 +280,12 @@ async def test_a_query_heard_on_the_text_radio_and_on_a_kiss_radio_beside_it_is_
         await idle_for(0.2)
         e.feed(as_text)
     await until(lambda: e.tnc.stats.packets >= 2)
-    await idle_for(1.5)
-    answers = [p for p in await ours(e) if p.radio_id == kiss_id]
-    assert answers, "the KISS radio heard the query too: it is answered there"
+
+    async def answered() -> bool:
+        return any(p.radio_id == kiss_id for p in await ours(e))
+
+    await until_async(answered)  # the KISS radio heard the query too: it is answered there
+    await idle_for(0.5)  # a second ack would have come by now
     acks = [p for p in await ours(e) if p.info.startswith(f":{'OH2ABC-7':<9}:ack".encode())]
     assert len(acks) == (1 if query is ASKS_NUMBERED else 0), (
         "one transmission heard on two radios is acked once",

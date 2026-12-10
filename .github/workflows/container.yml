@@ -113,6 +113,7 @@ jobs:
           path: digests/${{ matrix.arch }}
           if-no-files-found: error
           overwrite: true
+          retention-days: 1
 
   publish:
     needs: build

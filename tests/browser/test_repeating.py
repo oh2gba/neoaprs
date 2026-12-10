@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from tests.browser import drive
-from tests.browser.drive import LANGUAGES, LONGEST, Demo
+from tests.browser.drive import LONGEST, Demo, by_language
 from tests.browser.test_axe import findings as axe_findings
 from tests.browser.test_every_screen import digi_log, digi_tell, findings, open_everything, pair_on
 
@@ -78,7 +78,7 @@ def holds_together(browser: Any, demo: Demo, faults: Any, language: str, width: 
 
 
 @pytest.mark.parametrize("width", (360, 1280))
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_the_repeating_tab_holds_together_with_one_radio_and_its_list(
     browser: Any, one_radio: Demo, faults: Any, language: str, width: int
 ) -> None:
@@ -86,7 +86,7 @@ def test_the_repeating_tab_holds_together_with_one_radio_and_its_list(
 
 
 @pytest.mark.parametrize("width", (360, 1280))
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_the_repeating_tab_holds_together_with_six_radios_the_gateway_and_its_list(
     browser: Any, six_radios: Demo, faults: Any, language: str, width: int
 ) -> None:
@@ -317,7 +317,7 @@ IN_CAUTION = "() => document.querySelector('.widecaution')?.contains(document.ac
 
 
 @pytest.mark.parametrize("width", (360, 1280))
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_choosing_wide_asks_first_and_the_answer_is_saved_never_asked_again_when_the_tab_opens(
     browser: Any, own_demo: Any, faults: Any, language: str, width: int
 ) -> None:

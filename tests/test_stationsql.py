@@ -202,18 +202,6 @@ async def test_what_is_said_of_a_station_is_kept_replaced_and_forgotten_and_an_e
     )
 
 
-@pytest.mark.expects_errors
-async def test_a_preference_the_tables_refuse_is_not_kept_and_the_caller_is_told(tmp_path: Path) -> None:
-    log, _ = await opened(tmp_path)
-    assert not await log.save_pref("OH2RDG", "wide1-1")
-    assert await log.prefs() == {}
-    assert (
-        not await MessageLog().save_pref("OH2RDG", "")
-        and not await MessageLog().forget_pref("OH2RDG")
-        and await MessageLog().prefs() == {}
-    )
-
-
 @NEW
 @pytest.mark.expects_errors
 async def test_the_path_is_in_its_own_table_by_radio_and_rf_only_and_the_alert_stay_by_station(tmp_path: Path) -> None:

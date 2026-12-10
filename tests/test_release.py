@@ -156,9 +156,9 @@ def test_verify_fails_early_on_an_unfinished_changelog_a_page_that_is_not_the_so
         and "sleep 30" in verify
     ), "a CI run still going is waited for, 20 minutes at most"
     ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}" in ci, (
-        "a push to master is checked to the end: the tag's verify asks for that run"
-    )
+    assert "contains(github.event.head_commit.message, ': the changelog section and the version')" in ci and (
+        "format('-{0}', github.sha)" in ci
+    ), "a release commit's run has a group of its own and is checked to the end: the tag's verify asks for that run"
 
 
 def test_the_installer_script_is_per_user_and_does_what_the_manual_says() -> None:

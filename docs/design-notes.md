@@ -2395,6 +2395,22 @@ or hears a signal (the plane's one carrier sense), as an operator sees the busy 
 nothing after the modem's cap, so the wait is that long at most. `send_taken` resends when the daemon refuses
 all the same (the channel went busy, or a frame of the station's own went out, between the look and the send).
 
+## scripts/ship
+
+`scripts/ship VERSION` is the release as one command from one working copy; it loads scripts/release as a library
+for the steps on GitHub, the signing and the checks of a published release. The release commit is made first, so
+every proof carries the real version and nothing is proven twice: `scripts/check` and the browser suite run once
+on the release commit's tree and are kept by that tree (a changed tree is proven again), the browser suite only
+when ui/, neoaprs/page/ or tests/browser/ changed since its last green run. The candidate goes straight to master
+(`HEAD:refs/heads/master`, never forced), where ci.yml and realmodems.yml start; the test build of release.yml and
+the deploy run beside them. The installer on the clean Windows machine is the draft's (the exact bytes a user
+gets, a draft is never offered), and the published one must have the same hash; the version page is held at the
+previous version from the signing until the published release is checked. The steps on GitHub are asked again on
+each run; the local ones are read from the state file. Everything private (deploy, the hold, the Windows machine,
+the signing key's environment) is a command in `~/.config/neoaprs/ship.toml`, outside every tree; a missing one
+stops the gate before anything is pushed. ci.yml cancels a superseded run on master but never the run of a
+release commit (a group of its own, told by the commit's message).
+
 ## scripts/release
 
 `scripts/release VERSION` makes a release in one command and can be run again after any failure: what is done is

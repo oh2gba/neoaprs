@@ -25,9 +25,14 @@ env:
   NEOAPRS_UPDATE_CHECK: "0"  # no smoke-step daemon asks the version page
   UV_FROZEN: "1"  # uv never changes uv.lock here: a stale lock fails (uv lock --check below)
 
+# Every branch, master too, keeps only the run of its newest push. The run of a release commit (the commit
+# scripts/ship and scripts/release make: "<version>: the changelog section and the version") has a group of its
+# own, so a later push never cancels it: the tag's verify job and scripts/ship wait for that run. A run of any
+# other commit on master that a release is waited for (a fix after the release commit) is not told apart here:
+# scripts/ship pushes nothing while it waits for it.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}  # a branch keeps only its newest run; every push to master is checked to the end
+  group: "ci-${{ github.ref }}${{ github.event_name == 'push' && contains(github.event.head_commit.message, ': the changelog section and the version') && format('-{0}', github.sha) || '' }}"
+  cancel-in-progress: true
 
 jobs:
   python:
@@ -199,7 +204,7 @@ jobs:
   # The HF net simulation with real Mercury instances (scripts/mercury-sim; docs/development.md,
   # "The simulators"): the pinned Mercury built as the release's `mercury` job builds it, five
   # instances on the suite's simulated channel, a daemon on each, and a scenario checked to the end.
-  # About six minutes. The report is an artifact, with the logs on failure. The same as
+  # About six minutes. The report and the logs are an artifact when it failed. The same as
   # `scripts/check --stage sim`.
   sim:
     runs-on: ubuntu-26.04
@@ -238,8 +243,8 @@ jobs:
       - name: The simulation
         shell: bash  # explicit bash runs with -eo pipefail: the step's status is the simulation's, not tee's
         run: uv run scripts/mercury-sim --report mercury-sim.json --keep 2>&1 | tee mercury-sim.log
-      - name: The report
-        if: always()
+      - name: The report, when it failed
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mercury-sim
@@ -247,6 +252,7 @@ jobs:
             mercury-sim.json
             mercury-sim.log
           if-no-files-found: ignore
+          retention-days: 14
       - name: The folders of the run (the daemons' logs, Mercury's output), when it failed
         if: failure()
         run: |
@@ -258,6 +264,7 @@ jobs:
           name: mercury-sim-folders
           path: mercury-sim-folders.tar.gz
           if-no-files-found: ignore
+          retention-days: 14
 
   # The container image (packaging/container/Dockerfile) built from a .deb of this tree, without the
   # modems and rigctld (the release run proves the image of its .deb with them, and container.yml the

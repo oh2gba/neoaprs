@@ -41,8 +41,11 @@ def old_database(path: str | Path, clock: Clock = utcnow) -> sqlite3.Connection:
     """A new database file put at version 30, the one before migration 31, empty: the
     connection on which a test inserts rows of that version and then runs the steps."""
     # here, not at the top: migrated.py's step_back takes undo_32 and undo_33 from this module
+    from tests.support.dbtemplate import is_new, lay
     from tests.support.migrated import opened, step_back
 
+    if is_new(Path(path)) and lay(Path(path), clock, "old", 0o600):
+        return connect(path)
     opened(path, clock).close()
     db = connect(path)
     if schema_version(db) > 30:

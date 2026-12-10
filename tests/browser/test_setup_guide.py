@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from tests.browser import drive, rules
-from tests.browser.drive import LANGUAGES, Demo
+from tests.browser.drive import Demo, by_language
 from tests.browser.test_every_screen import EDGE_GAP
 
 TICK_TOP = "() => document.querySelector('#setup-server').getBoundingClientRect().top"
@@ -38,7 +38,7 @@ def step_findings(page: Any) -> list[str]:
 
 
 @pytest.mark.parametrize("width", (*drive.PHONE_WIDTHS, 1280))
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", by_language())
 def test_the_call_step_holds_together_and_its_complaint_moves_nothing(
     browser: Any, no_call: Demo, faults: Any, language: str, width: int
 ) -> None:

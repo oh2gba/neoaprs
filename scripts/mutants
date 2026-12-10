@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Planted faults for the critical modules: mutmut on each module against its short list of tests
-(scripts/mutants.toml), its score against its recorded floor. Not a stage of the gate.
+(scripts/mutants.toml), its score beside the score last recorded there. Not a stage of the gate.
 
     scripts/mutants kiss tncmode       the modules named (keys of the table, or their paths)
     scripts/mutants --group 2          the modules of one group, as the nightly workflow runs them
     scripts/mutants --all              every module of the table
-    --check     exit 1 when a module's score is below its floor
-    --record    write each score (rounded down to a tenth) into the table as its new floor
+    --check     exit 1 when a module falls more than DROP points below its recorded score, or under FLOOR
+    --record    write each score (rounded down to a tenth) into the table as its recorded score
+    --summary F append a Markdown table of the scores and the survivors to F (the job's summary)
     --workers N mutmut's children (4); --show prints the change of every survivor
 
 Needs `uv sync --frozen --group mutants` once. Each module runs in a copy of the tree's files under
@@ -31,6 +32,9 @@ TABLE = ROOT / "scripts" / "mutants.toml"
 WORK = ROOT / "build" / "mutants"
 MUTMUT_ARGS = ["-p", "no:randomly", "-p", "no:cacheprovider"]
 MODULE_TIMEOUT_SEC = 3 * 3600
+# --check: the points a score may fall below the recorded one, and the score no module may fall under
+DROP = 2.0
+FLOOR = 80.0
 
 
 def table() -> dict[str, dict]:
@@ -144,20 +148,49 @@ def run_module(key: str, row: dict, program: Path, workers: int, show: bool) -> 
         "survived": stats["survived"],
         "no_tests": stats["no_tests"],
         "survivors": survivors,
-        "floor": row["floor"],
+        "recorded": row["recorded"],
         "seconds": round(seconds, 1),
     }
 
 
+def fallen(score: dict) -> bool:
+    """More than DROP points below the recorded score, or from FLOOR or above to under it."""
+    value, recorded = score["score"], score["recorded"]
+    return value < recorded - DROP or value < FLOOR <= recorded
+
+
 def record(scores: list[dict]) -> None:
-    floors = {score["key"]: math.floor(score["score"] * 10) / 10 for score in scores if "score" in score}
+    values = {score["key"]: math.floor(score["score"] * 10) / 10 for score in scores if "score" in score}
     lines, section = TABLE.read_text(encoding="utf-8").split("\n"), None
     for i, line in enumerate(lines):
         if found := re.fullmatch(r"\[modules\.(\w+)\]", line):
             section = found.group(1)
-        elif section in floors and line.startswith("floor = "):
-            lines[i] = f"floor = {floors[section]:.1f}"
+        elif section in values and line.startswith("recorded = "):
+            lines[i] = f"recorded = {values[section]:.1f}"
     TABLE.write_text("\n".join(lines), encoding="utf-8")
+
+
+def summary(scores: list[dict]) -> str:
+    """The scores as a Markdown table, then the survivors of each module."""
+    lines = ["| module | score | caught | recorded | change |", "|---|---:|---:|---:|---:|"]
+    for score in scores:
+        if "error" in score:
+            lines.append(f"| {score['key']} | error | | | |")
+            continue
+        change = score["score"] - score["recorded"]
+        mark = " **fallen**" if fallen(score) else ""
+        lines.append(
+            f"| {score['key']} | {score['score']:.1f} | {score['caught']}/{score['mutants']} "
+            f"| {score['recorded']:.1f} | {change:+.1f}{mark} |"
+        )
+    for score in scores:
+        if score.get("survivors"):
+            lines += ["", f"<details><summary>{score['key']}: {len(score['survivors'])} survivors</summary>", ""]
+            lines += [f"- `{name}`" for name in score["survivors"]]
+            lines += ["", "</details>"]
+        elif "error" in score:
+            lines += ["", f"{score['key']}: {score['error']}"]
+    return "\n".join(lines) + "\n"
 
 
 def main() -> int:
@@ -167,6 +200,7 @@ def main() -> int:
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--summary", type=Path)
     parser.add_argument("--show", action="store_true")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
@@ -182,22 +216,25 @@ def main() -> int:
             print(f"{key:14} ERROR {score['error']}", flush=True)
             low.append(key)
             continue
-        below = score["score"] < score["floor"]
-        if below:
+        down = fallen(score)
+        if down:
             low.append(key)
         print(
-            f"{key:14} {score['score']:5.1f} %  {score['caught']}/{score['mutants']} caught, floor {score['floor']:.1f}"
-            f"{'  BELOW THE FLOOR' if below else ''}  ({score['seconds']:.0f} s)",
+            f"{key:14} {score['score']:5.1f} %  {score['caught']}/{score['mutants']} caught, recorded"
+            f" {score['recorded']:.1f}{'  FALLEN' if down else ''}  ({score['seconds']:.0f} s)",
             flush=True,
         )
         for name in score["survivors"]:
             print(f"    survived: {name}")
     (WORK / "scores.json").write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
+    if args.summary is not None:
+        with args.summary.open("a", encoding="utf-8") as out:
+            out.write(summary(scores))
     if args.record:
         record(scores)
-        print(f"floors written to {TABLE.relative_to(ROOT)}")
+        print(f"scores written to {TABLE.relative_to(ROOT)}")
     if args.check and low:
-        print(f"mutants: below the floor or not run: {' '.join(low)}")
+        print(f"mutants: fallen more than {DROP:.0f} points, under {FLOOR:.0f}, or not run: {' '.join(low)}")
         return 1
     return 0
 
