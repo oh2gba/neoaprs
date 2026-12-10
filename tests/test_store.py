@@ -136,7 +136,7 @@ async def test_the_checkpoint_moves_the_log_into_the_file_on_the_thread(tmp_path
 
 
 @posix_only
-async def test_the_file_and_its_log_are_private_to_this_user(tmp_path: Path) -> None:
+async def test_the_file_and_its_log_are_private_to_this_user(tmp_path: Path, migrations_from_zero: None) -> None:
     path = tmp_path / DB_NAME
     store = await store_at(path)
     await store.put_setting("a", "1")
