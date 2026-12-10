@@ -14,6 +14,11 @@ from tests.browser.test_nothing_moves import CHOOSE
 from tests.browser.test_settings_rows import OPEN_ALL
 
 DIAL_MHZ = "14.105"
+# The status rows' arrows closed: a status fold opened behind a radio's row holds the list of the stations reported,
+# which goes with Enable off; OPEN_ALL opens a fold only if the radio's status had come before it.
+CLOSE_STATUS = """() => {
+  for (const d of document.querySelectorAll('#pane-settings details.statusfold')) d.open = false;
+}"""
 
 
 @pytest.fixture
@@ -54,8 +59,10 @@ def test_the_box_keeps_its_height_with_enable_and_the_state_and_a_controlled_one
     plain, controlled = psk_demo.radios["plain"], psk_demo.radios["controlled"]
     with drive.opened(browser, psk_demo.url, faults, width=width, tab="settings") as page:
         page.evaluate(OPEN_ALL)
-        drive.settle(page)
         drive.until(lambda: line_of(page, plain) == "Held back: no frequency known", drive.STEP_MS / 1000, "no dial")
+        drive.until(lambda: line_of(page, controlled) not in ("", "Off"), drive.STEP_MS / 1000, "the controlled one")
+        page.evaluate(CLOSE_STATUS)
+        drive.settle(page)
         first = height(page, plain)
         page.evaluate(CHOOSE, [f"set-radio-{plain}-dial", "other"])
         number = page.locator(f"#set-radio-{plain}-dial-number")

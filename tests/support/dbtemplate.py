@@ -1,7 +1,12 @@
 """A new database file as a copy: the migrations run once per worker into a template, and a test that opens a
 file that is not there yet gets the template's bytes, its `schema_history.applied` stamped by the test's clock.
-The tests of the migrations themselves (FROM_ZERO) still migrate from zero; tests/test_dbtemplate.py holds a copy
-to a fresh build, byte for byte."""
+The tests of the chain of steps (FROM_ZERO) still migrate from zero; tests/test_dbtemplate.py holds a copy to a
+fresh build with `differences`.
+
+A copy and a fresh build are the same database without being the same bytes on every SQLite: the header's file
+change counter and version-valid-for number (offsets 24 and 92) count the writes, the SQLite version number
+(offset 96) is the last writer's, and a row the stamp rewrote may be put elsewhere in its page or on another page,
+leaving the old bytes as free space that nothing reads. `differences` compares what is read instead."""
 
 import os
 import sqlite3
@@ -14,8 +19,10 @@ from neoaprs import dbopen, migrations
 from neoaprs.clock import Clock, to_unix, utcnow
 from neoaprs.dbfile import DEFAULT_BUSY_MS
 
-# Test files and folders that migrate from zero: the steps, their faults and the databases of the releases.
-FROM_ZERO = ("test_migration", "test_make_release_db", "test_release_databases", "test_properties_releases")
+# Test files and folders that migrate from zero: the chain of steps, its faults and the databases of the releases.
+# The tests of one step (test_migration_<n>.py and the like) build the newest file and step it back, which the
+# template does as well; the step under test still runs when they open it again.
+FROM_ZERO = ("test_migrations.py", "test_make_release_db", "test_release_databases", "test_properties_releases")
 FROM_ZERO_FOLDERS = ("safety",)
 
 REAL_OPEN = migrations.open_database
@@ -83,6 +90,34 @@ def lay(path: Path, clock: Clock, shape: str = "newest", mode: int = 0o666) -> b
     finally:
         db.close()
     return True
+
+
+# The settings of the file a reader depends on; the page count and the free pages are where SQLite put the rows.
+PRAGMAS = ("user_version", "application_id", "journal_mode", "page_size", "auto_vacuum", "encoding")
+
+
+def _contents(path: Path) -> dict[str, object]:
+    """What a reader of the file gets: the schema's text, every table's rows by rowid, the settings of the file."""
+    db = sqlite3.connect(str(path), isolation_level=None)
+    try:
+        found: dict[str, object] = {pragma: db.execute(f"PRAGMA {pragma}").fetchone()[0] for pragma in PRAGMAS}
+        found["integrity"] = db.execute("PRAGMA integrity_check").fetchall()
+        found["schema"] = db.execute("SELECT type, name, tbl_name, sql FROM sqlite_schema ORDER BY 1, 2").fetchall()
+        for (table,) in db.execute("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").fetchall():
+            try:
+                rows = db.execute(f'SELECT rowid, * FROM "{table}" ORDER BY rowid').fetchall()
+            except sqlite3.OperationalError:  # WITHOUT ROWID
+                rows = sorted(db.execute(f'SELECT * FROM "{table}"').fetchall(), key=repr)
+            found[f"table {table}"] = rows
+        return found
+    finally:
+        db.close()
+
+
+def differences(a: Path, b: Path) -> list[str]:
+    """What a reader would find different between the databases `a` and `b`, by name; empty when they are the same."""
+    one, other = _contents(a), _contents(b)
+    return [name for name in sorted(one.keys() | other.keys()) if one.get(name) != other.get(name)]
 
 
 def open_from_template(

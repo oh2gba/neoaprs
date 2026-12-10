@@ -194,6 +194,19 @@ jobs:
       - name: Chromium
         if: steps.chromium.outputs.cache-hit != 'true'
         run: .venv/bin/playwright install chromium
+      # Some machines of the runner image come with an empty ubuntu.sources (actions/runner-images#15501), and apt
+      # then finds none of Ubuntu's packages: it is written again, for the archive's mirrors of the machine.
+      - name: Ubuntu's packages for apt
+        run: |
+          f=/etc/apt/sources.list.d/ubuntu.sources
+          if [ -e "$f" ] && [ ! -s "$f" ]; then
+            uri=http://archive.ubuntu.com/ubuntu
+            if [ -s /etc/apt/apt-mirrors.txt ]; then uri=mirror+file:/etc/apt/apt-mirrors.txt; fi
+            . /etc/os-release
+            s="$VERSION_CODENAME"
+            printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "$uri" "$s" "$s" "$s" "$s" | sudo tee "$f"
+            echo "::warning::the runner's ubuntu.sources was empty and is written again"
+          fi
       # Noto Sans, of the page's list of fonts, is the font the suite holds the page to (tests/browser/rules.py)
       - name: The system libraries of Chromium, and Noto Sans
         run: |
@@ -220,6 +233,17 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
+      - name: Ubuntu's packages for apt (as in the job browser)
+        run: |
+          f=/etc/apt/sources.list.d/ubuntu.sources
+          if [ -e "$f" ] && [ ! -s "$f" ]; then
+            uri=http://archive.ubuntu.com/ubuntu
+            if [ -s /etc/apt/apt-mirrors.txt ]; then uri=mirror+file:/etc/apt/apt-mirrors.txt; fi
+            . /etc/os-release
+            s="$VERSION_CODENAME"
+            printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "$uri" "$s" "$s" "$s" "$s" | sudo tee "$f"
+            echo "::warning::the runner's ubuntu.sources was empty and is written again"
+          fi
       - name: The tools of the Mercury build
         run: |
           sudo apt-get update
@@ -311,6 +335,17 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
+      - name: Ubuntu's packages for apt (as in the job browser)
+        run: |
+          f=/etc/apt/sources.list.d/ubuntu.sources
+          if [ -e "$f" ] && [ ! -s "$f" ]; then
+            uri=http://archive.ubuntu.com/ubuntu
+            if [ -s /etc/apt/apt-mirrors.txt ]; then uri=mirror+file:/etc/apt/apt-mirrors.txt; fi
+            . /etc/os-release
+            s="$VERSION_CODENAME"
+            printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "$uri" "$s" "$s" "$s" "$s" | sudo tee "$f"
+            echo "::warning::the runner's ubuntu.sources was empty and is written again"
+          fi
       - name: The tools of the build (the configure script asks for a C++ compiler and pkg-config)
         run: |
           sudo apt-get update
@@ -361,6 +396,17 @@ jobs:
           version: "0.13.11"
           python-version: "3.13"
           enable-cache: true
+      - name: Ubuntu's packages for apt (as in the job browser)
+        run: |
+          f=/etc/apt/sources.list.d/ubuntu.sources
+          if [ -e "$f" ] && [ ! -s "$f" ]; then
+            uri=http://archive.ubuntu.com/ubuntu
+            if [ -s /etc/apt/apt-mirrors.txt ]; then uri=mirror+file:/etc/apt/apt-mirrors.txt; fi
+            . /etc/os-release
+            s="$VERSION_CODENAME"
+            printf 'Types: deb\nURIs: %s\nSuites: %s %s-updates %s-backports %s-security\nComponents: main restricted universe multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' "$uri" "$s" "$s" "$s" "$s" | sudo tee "$f"
+            echo "::warning::the runner's ubuntu.sources was empty and is written again"
+          fi
       - name: PipeWire, its Pulse server, pactl and the ALSA plug-ins
         run: |
           sudo apt-get update
