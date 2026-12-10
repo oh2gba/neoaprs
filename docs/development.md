@@ -296,7 +296,7 @@ group `browser` of `pyproject.toml`) on the built page `neoaprs/page/` of a daem
 (`--any-port --traffic --satellites`) on a folder of its own: a call, a place, the three Dummy radios, the made-up
 aircraft, ships and satellites. Nothing opens a device or reaches a server but this computer's.
 
-The stage runs on three workers, a file per worker, and leaves out the tests marked `nightly` (the per-language repeats beyond English, French, German and Italian); the nightly run on GitHub has them.
+The stage runs on three workers, a file per worker (one worker on a machine with fewer than eight cores, as GitHub's runners), and leaves out the tests marked `nightly` (the per-language repeats beyond English, French, German and Italian); the nightly run on GitHub has them.
 
 ```
 scripts/check --stage browser                                   # the whole suite, as CI's job `browser`

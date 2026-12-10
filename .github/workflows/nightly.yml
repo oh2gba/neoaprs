@@ -115,4 +115,4 @@ jobs:
       - name: The browser tests the gate leaves to the night (the per-language repeats, the long walks)
         env:
           NEOAPRS_BROWSER: "1"
-        run: .venv/bin/python -m pytest -q -rs -p no:cacheprovider -n 3 --dist loadfile -m nightly --durations=10 tests/browser
+        run: .venv/bin/python -m pytest -q -rs -p no:cacheprovider -m nightly --durations=10 tests/browser

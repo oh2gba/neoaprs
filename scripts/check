@@ -267,8 +267,10 @@ stage_flaky() { "$python" scripts/flaky; }
 # The group `browser` of pyproject.toml is added to the venv first; the suite skips with its reason when
 # no Chromium is installed, and never downloads one. It runs alone, so three workers (each with its own
 # Chromium, and demo daemons on folders and ports of their own) keep to three heavy pieces; a file stays on
-# one worker for its module's daemon. The tests marked nightly are left out.
-BROWSER_WORKERS=3
+# one worker for its module's daemon. A machine with fewer than eight cores (GitHub's runners) runs one worker:
+# on four cores three Chromiums starve each other's frames and the tests of drawing and movement fail. The
+# tests marked nightly are left out.
+if [ "$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)" -ge 8 ]; then BROWSER_WORKERS=3; else BROWSER_WORKERS=1; fi
 stage_browser() {
     command -v uv >/dev/null || { echo "uv is not installed"; return 1; }
     uv_from_cache sync --frozen --inexact --group browser || return 1
