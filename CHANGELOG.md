@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.44.1
+
 - **Repeating:** a query held back on a slow radio is told as a query, not as a message for you.
 
 ## 0.44.0
