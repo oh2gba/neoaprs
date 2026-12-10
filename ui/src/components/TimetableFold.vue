@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // A radio's timetable (`radio/<id>/timetable`, lib/timetable.ts), a row of its box that opens (DisclosureBox, as
 // Spectrum, PSK Reporter and Terminal), for a radio whose frequency its control sets. Rows of a time on the page's
-// clock and a frequency in MHz, each with a remove; Add time; then the day bar, which shows which frequency holds
+// clock and a frequency in MHz, each with a remove; the frequency opens the radio's menu of frequencies (DialMenu, its
+// frequencies and Other only), whose choice sets the row; Add time; then the day bar, which shows which frequency holds
 // when with a line at now, and its (i). A finished field stores the whole timetable when every row is right; a wrong
 // field is marked and nothing is stored. The rows stay where they were typed until the box is shown again; a row keeps
 // its UTC time until its time is typed anew, and the fields are shown again when the clock's offset changes.
 import { computed, ref, watch } from "vue";
+import DialMenu from "@/components/DialMenu.vue";
 import DisclosureBox from "@/components/DisclosureBox.vue";
 import IconButton from "@/components/IconButton.vue";
 import TabInfo from "@/components/TabInfo.vue";
@@ -13,7 +15,7 @@ import type { Settings } from "@/composables/useSettings";
 import type { SettingsFormState } from "@/composables/useSettingsForm";
 import { useDaemonContext } from "@/composables/useDaemonContext";
 import { t } from "@/i18n";
-import { exactMhzText } from "@/lib/dial";
+import { exactMhzText, hzOfMhz, rowDial } from "@/lib/dial";
 import { clockZone, zoneText } from "@/lib/format";
 import type { PageRadio } from "@/lib/radios";
 import { boxIds, inputId } from "@/lib/settingsradio";
@@ -21,6 +23,7 @@ import {
   DAY_MIN,
   dayStretches,
   draftsOf,
+  hzOfField,
   nextTime,
   nowMinute,
   offsetNow,
@@ -35,7 +38,7 @@ import { LIMITS } from "@/protocol/lists";
 
 const props = defineProps<{ radio: PageRadio; settings: Settings; form: SettingsFormState }>();
 const ids = boxIds();
-const { now } = useDaemonContext();
+const { now, frequencies } = useDaemonContext();
 const key = computed(() => `radio/${props.radio.id}/timetable`);
 const stored = computed(() => props.settings.draft[key.value] ?? "");
 const zone = computed(() => clockZone());
@@ -84,6 +87,43 @@ function edit(i: number, part: "time" | "mhz", text: string): void {
     return { time: text, mhz: draft.mhz };
   });
 }
+/** The row whose frequency menu is open, where it opens, and the row's frequency controls. */
+const menuOf = ref<number | null>(null);
+const menuAt = ref({ x: 0, y: 0 });
+const mhzButtons = ref<HTMLElement[]>([]);
+/** The row a choice is for: the menu says it closes before it says what was chosen. */
+let menuRow: number | null = null;
+const menuDials = computed(() => {
+  const draft = menuOf.value === null ? undefined : drafts.value[menuOf.value];
+  if (draft === undefined) return [];
+  return [rowDial(props.radio, frequencies.value?.frequencies ?? [], hzOfMhz(draft.mhz))];
+});
+function openMenu(i: number): void {
+  const box = mhzButtons.value[i]?.getBoundingClientRect();
+  menuAt.value = { x: box?.left ?? 0, y: (box?.bottom ?? 0) + 4 };
+  menuOf.value = i;
+  menuRow = i;
+}
+function toggleMenu(i: number): void {
+  if (menuOf.value === i) menuOf.value = null;
+  else openMenu(i);
+}
+function menuKey(event: KeyboardEvent, i: number): void {
+  if (event.key !== "ArrowDown" || menuOf.value === i) return;
+  event.preventDefault();
+  openMenu(i);
+}
+/** A press on the frequency while its menu is open closes it by the click alone. */
+function pressMenu(event: PointerEvent, i: number): void {
+  if (menuOf.value === i) event.stopPropagation();
+}
+/** A frequency of the menu: the row takes it and is stored as a finished field. */
+function chooseMhz(hz: number): void {
+  const i = menuRow;
+  if (i === null || drafts.value[i] === undefined) return;
+  edit(i, "mhz", exactMhzText(hz));
+  finish("mhz", i);
+}
 function remove(i: number): void {
   drafts.value = drafts.value.filter((_, at) => at !== i);
   marked.value = new Set();
@@ -129,25 +169,39 @@ const fieldId = (part: string, i: number): string => ids(`${inputId(key.value)}-
           @keydown.enter.prevent="finish('time', i)"
         />
         <span class="unit muted">{{ zoneWord }}</span>
-        <input
+        <button
           :id="fieldId('mhz', i)"
-          :value="draft.mhz"
+          :ref="(el) => (mhzButtons[i] = el as HTMLElement)"
+          type="button"
           class="input mono timetable-mhz"
           :class="{ invalid: wrong('mhz', i) }"
           :aria-invalid="wrong('mhz', i)"
-          :aria-label="t('skeds.frequency')"
-          type="text"
-          inputmode="decimal"
-          autocomplete="off"
-          spellcheck="false"
-          @input="edit(i, 'mhz', ($event.target as HTMLInputElement).value)"
-          @blur="finish('mhz', i)"
-          @keydown.enter.prevent="finish('mhz', i)"
-        />
+          :aria-label="`${t('skeds.frequency')} ${draft.mhz} ${t('dial.unit')}`"
+          aria-haspopup="menu"
+          :aria-expanded="menuOf === i"
+          @click="toggleMenu(i)"
+          @keydown="menuKey($event, i)"
+          @pointerdown="pressMenu($event, i)"
+        >
+          {{ draft.mhz }}
+        </button>
         <span class="unit muted">{{ t("dial.unit") }}</span>
         <IconButton kind="delete" :label="t('settings.timetable.remove', { time: draft.time })" @click="remove(i)" />
       </li>
     </ul>
+    <Teleport v-if="menuOf !== null && menuDials.length > 0" to="body">
+      <DialMenu
+        :dials="menuDials"
+        :x="menuAt.x"
+        :y="menuAt.y"
+        :trigger="mhzButtons[menuOf] ?? null"
+        :label="t('skeds.frequency')"
+        row
+        :read="hzOfField"
+        @close="menuOf = null"
+        @choose="(_, hz) => chooseMhz(hz)"
+      />
+    </Teleport>
     <div class="timetable-add">
       <button :id="ids(`${inputId(key)}-add`)" type="button" class="btn" :disabled="full" @click="add">
         {{ t("settings.timetable.add") }}
@@ -199,6 +253,13 @@ const fieldId = (part: string, i: number): string => ids(`${inputId(key.value)}-
 .timetable-row .input {
   width: 100%;
   min-width: 0;
+}
+/* the frequency is a button in the field's shape: its text where a field's would be, cut rather than widened */
+.timetable-mhz {
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
 }
 .timetable-row .unit {
   white-space: nowrap;

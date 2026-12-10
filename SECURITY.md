@@ -2,7 +2,7 @@
 
 ## Reporting a fault
 
-Please do not open a public issue for a security fault. Write to **neo@oh2gba.eu**.
+Please do not open a public issue for a security fault. Write to **neo@oh2gba.eu**, or use GitHub's private report: the **Security** tab of this repository, **Report a vulnerability**.
 
 Say what you found, how to reproduce it, and which version of NeoAPRS you ran (Settings, the Update check group, or `neoaprs --version`). You get an answer by e-mail, and the fix comes in a release. Tell us if you want to be credited, and by which name.
 

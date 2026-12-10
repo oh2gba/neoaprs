@@ -9,7 +9,8 @@
 // frequency, and a choice puts that radio's entries in their place. The lines are taken when it opens and stay while it is open; while a
 // choice waits for the radio they are off. It opens under the mark (`x`, `y`) and behaves as every menu of
 // the page (useContextMenu); `choose` is a frequency in Hz, `settings` the radio's own place in Settings
-// (null in the list of radios: the mark's own place).
+// (null in the list of radios: the mark's own place). For a row of a radio's timetable (`row`) it holds only the
+// frequencies and Other, read by `read`: a choice sets the row, never the radio.
 import { computed, ref } from "vue";
 import TagMark from "@/components/TagMark.vue";
 import { useContextMenu } from "@/composables/useContextMenu";
@@ -18,13 +19,18 @@ import { confirms } from "@/lib/ime";
 import { hzOfMhz, mhzText, type RadioDial, type SendWhat } from "@/lib/dial";
 import type { RadioId } from "@/lib/radios";
 
-const props = defineProps<{
-  dials: readonly RadioDial[];
-  x: number;
-  y: number;
-  trigger: HTMLElement | null;
-  label: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    dials: readonly RadioDial[];
+    x: number;
+    y: number;
+    trigger: HTMLElement | null;
+    label: string;
+    row?: boolean;
+    read?: (text: string) => number | null;
+  }>(),
+  { row: false, read: hzOfMhz },
+);
 const emit = defineEmits<{
   close: [];
   choose: [radio: RadioId, hz: number];
@@ -96,7 +102,7 @@ function typed(event: KeyboardEvent): void {
     if (!confirms(event)) return;
     event.preventDefault();
     if (dial.value?.pending) return;
-    const hz = hzOfMhz(other.value);
+    const hz = props.read(other.value);
     otherWrong.value = hz === null;
     if (hz !== null) choose(hz);
     return;
@@ -208,37 +214,39 @@ function press(what: SendWhat): void {
         </button>
       </li>
     </template>
-    <li v-if="dial === null || dial.tunes" class="ctxmenu-line" role="separator"></li>
-    <li role="none">
-      <button
-        :ref="(el) => (buttons[settingsAt] = el as HTMLElement)"
-        type="button"
-        role="menuitem"
-        class="ctxmenu-item"
-        tabindex="-1"
-        data-item="settings"
-        @click="settings"
-      >
-        <span v-if="dial !== null && dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
-        >{{ t("dial.radio_settings") }}
-      </button>
-    </li>
-    <template v-if="dial !== null">
-      <li v-for="(what, i) in SENDS" :key="what" role="none">
+    <template v-if="!row">
+      <li v-if="dial === null || dial.tunes" class="ctxmenu-line" role="separator"></li>
+      <li role="none">
         <button
-          :ref="(el) => (buttons[settingsAt + 1 + i] = el as HTMLElement)"
+          :ref="(el) => (buttons[settingsAt] = el as HTMLElement)"
           type="button"
           role="menuitem"
           class="ctxmenu-item"
-          :aria-disabled="sendsOff"
           tabindex="-1"
-          :data-item="what"
-          @click="press(what)"
+          data-item="settings"
+          @click="settings"
         >
-          <span v-if="dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
-          >{{ t(what === "beacon" ? "beacon.beacon_now" : "beacon.send_status_now") }}
+          <span v-if="dial !== null && dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
+          >{{ t("dial.radio_settings") }}
         </button>
       </li>
+      <template v-if="dial !== null">
+        <li v-for="(what, i) in SENDS" :key="what" role="none">
+          <button
+            :ref="(el) => (buttons[settingsAt + 1 + i] = el as HTMLElement)"
+            type="button"
+            role="menuitem"
+            class="ctxmenu-item"
+            :aria-disabled="sendsOff"
+            tabindex="-1"
+            :data-item="what"
+            @click="press(what)"
+          >
+            <span v-if="dial.tunes" class="ctxmenu-mark" aria-hidden="true"></span
+            >{{ t(what === "beacon" ? "beacon.beacon_now" : "beacon.send_status_now") }}
+          </button>
+        </li>
+      </template>
     </template>
   </ul>
 </template>

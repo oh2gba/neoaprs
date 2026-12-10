@@ -96,7 +96,7 @@ export const reshown = (
 export const offsetNow = (nowMs: number, zone: string = clockZone()): number => shownMinute(0, nowMs, zone);
 
 /** The frequency of a typed number of MHz, at least the lowest dial; null if it is none. */
-function hzOfField(mhz: string): number | null {
+export function hzOfField(mhz: string): number | null {
   const hz = hzOfMhz(mhz);
   return hz !== null && hz >= LIMITS.radio.dialMinMhz * 1_000_000 ? hz : null;
 }

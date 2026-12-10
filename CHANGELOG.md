@@ -6,6 +6,7 @@
 - **Log and support file:** your user name, home folder, computer name and adapters' serial numbers are no longer in them.
 - **Map, own receiver:** its address is set on this computer only.
 - **Neo:** its (i) says plainly what goes with a line; your conversation has a key of its own.
+- **Timetable:** a row's frequency opens the radio's frequency menu.
 - **NeoAPRS server:** support files are kept 7 days, not 30.
 - **Setup guide:** the tick Connect to the NeoAPRS server; nothing is asked of that server before the guide is finished.
 - **Manual:** a new page, What leaves your computer.

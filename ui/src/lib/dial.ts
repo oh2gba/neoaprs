@@ -1,5 +1,5 @@
 // A radio's dial on the page: the frequency part of its mark in the top bar and the lines of the mark's menu
-// (DialMenu.vue), from the radio's control on its row (`rig`) and its timetable, and what the menu sends now. The rig is the truth: the page shows what the
+// (DialMenu.vue, also for a row of the timetable), from the radio's control on its row (`rig`) and its timetable, and what the menu sends now. The rig is the truth: the page shows what the
 // control reads, sends a choice (`radio_dial`) and never judges a frequency or names a mode it would want.
 import type { PageRadio, RadioId } from "@/lib/radios";
 import { numberOfDial } from "@/lib/dials";
@@ -130,6 +130,27 @@ export function radioDial(
     chosen: timetable === true ? null : (chosen?.hz ?? null),
     timetable,
     sends: sendsNow(radio, receiveOnly),
+  };
+}
+
+/** The frequencies of a radio's menu for a row of its timetable: the same lines, the row's frequency checked, nothing
+ * waiting and no Timetable line. */
+export function rowDial(radio: PageRadio, frequencies: readonly FrequencyRow[], hz: number | null): RadioDial {
+  const lines = linesOf(radio, frequencies, radio.row.rig?.hz ?? null);
+  const chosen = hz === null ? null : (lines.find((line) => line.hz === toLine(hz) || line.hz === hz) ?? null);
+  return {
+    radio: radio.id,
+    name: radio.name,
+    tunes: true,
+    hz,
+    muted: false,
+    pending: false,
+    mode: "",
+    warns: false,
+    lines,
+    chosen: chosen?.hz ?? null,
+    timetable: null,
+    sends: false,
   };
 }
 

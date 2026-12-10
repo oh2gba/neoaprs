@@ -1,10 +1,12 @@
 // A radio's Timetable in its box of the Radio group (TimetableFold.vue): a fold after Terminal and above Set-up, only
 // for a radio whose frequency its control sets; rows of a time on the page's clock and a frequency, Add time, a
-// remove per row and the day bar with its line at now and its (i); stored in UTC.
+// remove per row and the day bar with its line at now and its (i); stored in UTC. A row's frequency opens the radio's
+// menu of frequencies (DialMenu), whose choice or Other sets the row.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { flushPromises as flush, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { nextTick } from "vue";
 import SettingsForm from "@/components/SettingsForm.vue";
 import { setViewerZone, takeClock } from "@/lib/format";
 import type { RadioRow } from "@/protocol/protocol";
@@ -39,6 +41,7 @@ function make(radio: RadioRow = CONTROLLED, own: Record<string, string> = values
     attachTo: document.body,
   });
   mounted.push(wrapper);
+  document.body.querySelectorAll(".dialmenu").forEach((menu) => menu.remove());
   const box = wrapper.findAll("fieldset.subbox").find((f) => f.find("legend").text() === "Mercury radio");
   if (!box) throw new Error("no Mercury radio box");
   const fold = () => box.find<HTMLDetailsElement>("details.timetablefold");
@@ -50,8 +53,8 @@ function make(radio: RadioRow = CONTROLLED, own: Record<string, string> = values
       .map((input) => input.element.value);
   const mhz = () =>
     fold()
-      .findAll<HTMLInputElement>(".timetable-mhz")
-      .map((input) => input.element.value);
+      .findAll(".timetable-mhz")
+      .map((button) => button.text());
   return { wrapper, daemon, box, fold, sets, times, mhz };
 }
 
@@ -100,9 +103,6 @@ describe("the Timetable of a radio", () => {
     expect(times()).toEqual(["09:00", "21:00"]);
     await tell(daemon, { now: Date.parse("2026-10-26T12:00:00Z") });
     expect(times(), "shown at UTC+2").toEqual(["08:00", "20:00"]);
-    const frequency = fold().findAll<HTMLInputElement>(".timetable-mhz")[0];
-    await frequency?.trigger("blur");
-    expect(sets()).toEqual([]);
     const time = fold().findAll<HTMLInputElement>(".timetable-time")[1];
     await time?.setValue("21:30");
     await time?.trigger("blur");
@@ -138,10 +138,6 @@ describe("the Timetable of a radio", () => {
     await second?.trigger("blur");
     expect(second?.classes()).toContain("invalid");
     expect(first?.classes()).not.toContain("invalid");
-    const frequency = fold().findAll<HTMLInputElement>(".timetable-mhz")[0];
-    await frequency?.setValue("abc");
-    await frequency?.trigger("keydown", { key: "Enter" });
-    expect(frequency?.attributes("aria-invalid")).toBe("true");
     expect(sets()).toEqual([]);
   });
 
@@ -174,5 +170,119 @@ describe("the Timetable of a radio", () => {
         .findAll(".daybar-part")
         .map((p) => p.text()),
     ).toEqual(["7.0475", "14.105", "7.0475"]);
+  });
+});
+
+const menu = () => document.querySelector<HTMLElement>(".dialmenu");
+const menuItems = () => [...document.querySelectorAll<HTMLElement>(".dialmenu [role^='menuitem']")];
+const other = () => document.querySelector<HTMLInputElement>(".dialmenu .dialother input");
+const key = (target: Element | null, name: string) =>
+  target?.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+
+describe("the frequency of a timetable row", () => {
+  const two = () => values({ "radio/2/timetable": "06:00=7041000,18:00=3585000" });
+
+  it("is a button in the field's shape showing the row's frequency, which opens the radio's menu on a click", async () => {
+    const { fold } = make(CONTROLLED, two());
+    const button = fold().findAll(".timetable-mhz")[1];
+    expect(button?.element.tagName).toBe("BUTTON");
+    expect(button?.classes()).toEqual(expect.arrayContaining(["input", "mono"]));
+    expect([button?.attributes("aria-haspopup"), button?.attributes("aria-expanded")]).toEqual(["menu", "false"]);
+    expect(button?.attributes("aria-label")).toBe("Frequency 3.585 MHz");
+    await button?.trigger("click");
+    await nextTick();
+    expect(button?.attributes("aria-expanded")).toBe("true");
+    expect(menuItems().map((item) => item.textContent?.trim())).toEqual([
+      "✓3.5850 (80 m)",
+      "✓7.0541 (40 m)",
+      "✓14.1070 (20 m)",
+      "✓28.1800 (10 m)",
+      "✓50.6200 (6 m)",
+      "✓7.0410",
+    ]);
+    const checked = menuItems().filter((item) => item.getAttribute("aria-checked") === "true");
+    expect(checked.map((item) => item.dataset["hz"])).toEqual(["3585000"]);
+    expect(document.activeElement).toBe(menuItems()[0]);
+    expect(other()).not.toBeNull();
+    expect(menu()?.querySelector("[data-item]"), "no Timetable, Radio settings or sending").toBeNull();
+    expect(menu()?.querySelector(".ctxmenu-line")).toBeNull();
+  });
+
+  it("opens on the keyboard: Enter and Space as a button, and Arrow Down", async () => {
+    const { fold } = make(CONTROLLED, two());
+    const button = fold().find(".timetable-mhz");
+    expect(button.element.tagName, "Enter and Space press a button").toBe("BUTTON");
+    await button.trigger("keydown", { key: "ArrowDown" });
+    await nextTick();
+    expect(menu()).not.toBeNull();
+    expect(document.activeElement?.getAttribute("role")).toBe("menuitemradio");
+  });
+
+  it("sets the row to a frequency picked from the list and stores it, without tuning the radio", async () => {
+    const { fold, mhz, sets, daemon } = make(CONTROLLED, two());
+    const button = fold().findAll(".timetable-mhz")[0];
+    await button?.trigger("click");
+    await nextTick();
+    document.querySelector<HTMLElement>(".dialmenu [data-hz='14107000']")?.click();
+    await nextTick();
+    expect(menu()).toBeNull();
+    expect(mhz()).toEqual(["14.107", "3.585"]);
+    expect(sets()).toEqual([{ "radio/2/timetable": "06:00=14107000,18:00=3585000" }]);
+    expect(daemon.send.mock.calls.some(([c]) => c.cmd === "radio_dial")).toBe(false);
+    expect(document.activeElement).toBe(button?.element);
+  });
+
+  it("takes a frequency typed as Other on Enter, and marks a wrong one and keeps the menu open", async () => {
+    const { fold, mhz, sets } = make(CONTROLLED, two());
+    await fold().findAll(".timetable-mhz")[1]?.trigger("click");
+    await nextTick();
+    const field = other();
+    for (const wrong of ["abc", "0.05"]) {
+      if (field) field.value = wrong;
+      field?.dispatchEvent(new Event("input"));
+      key(field, "Enter");
+      await nextTick();
+      expect(field?.getAttribute("aria-invalid"), wrong).toBe("true");
+      expect(menu()).not.toBeNull();
+    }
+    if (field) field.value = "10,1476";
+    field?.dispatchEvent(new Event("input"));
+    await nextTick();
+    expect(field?.getAttribute("aria-invalid")).toBe("false");
+    key(field, "Enter");
+    await nextTick();
+    expect(menu()).toBeNull();
+    expect(mhz()).toEqual(["7.041", "10.1476"]);
+    expect(sets()).toEqual([{ "radio/2/timetable": "06:00=7041000,18:00=10147600" }]);
+  });
+
+  it("closes on Escape without a change and gives the focus back to the row's frequency", async () => {
+    const { fold, mhz, sets } = make(CONTROLLED, two());
+    const button = fold().find(".timetable-mhz");
+    await button.trigger("click");
+    await nextTick();
+    key(document.activeElement, "Escape");
+    await nextTick();
+    expect(menu()).toBeNull();
+    expect(document.activeElement).toBe(button.element);
+    expect(mhz()).toEqual(["7.041", "3.585"]);
+    expect(sets()).toEqual([]);
+  });
+
+  it("still offers Other where the station has no list of frequencies", async () => {
+    const { fold } = make(hfRow({ rig: rigRow({ hz: null }) }, { frequencies: [] }), two());
+    await fold().find(".timetable-mhz").trigger("click");
+    await nextTick();
+    expect(menuItems()).toEqual([]);
+    expect(other()).not.toBeNull();
+    expect(document.activeElement).toBe(other());
+  });
+
+  it("keeps its shape whatever frequency it shows: its column's room, its text cut rather than widened", () => {
+    const vue = readFileSync(resolve(__dirname, "TimetableFold.vue"), "utf8");
+    const rule = /\.timetable-mhz \{([^}]*)\}/.exec(vue)?.[1] ?? "";
+    expect(rule).toMatch(/overflow: hidden;/);
+    expect(rule).toMatch(/white-space: nowrap;/);
+    expect(vue).toMatch(/grid-template-columns: 7ch auto minmax\(0, 11ch\) auto auto;/);
   });
 });
