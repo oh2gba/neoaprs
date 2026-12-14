@@ -103,8 +103,8 @@ def _numbers(items: list[str]) -> tuple[tuple[float, float, float], ...]:
     """Return the coefficients in groups of three; a short group or a non-number ends the list."""
     groups = []
     for i in range(0, min(len(items), 3 * _ANALOG) - 2, 3):
-        triple = items[i : i + 3]
-        if not all(_NUMBER.match(t.strip()) for t in triple):
+        triple = [t.strip() for t in items[i : i + 3]]
+        if not all(_NUMBER.match(t) for t in triple):
             break
         numbers = (float(triple[0]), float(triple[1]), float(triple[2]))
         if not all(abs(n) <= VALUE_LIMIT for n in numbers):

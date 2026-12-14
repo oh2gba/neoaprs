@@ -164,6 +164,10 @@ def test_later_messages_replace_earlier_ones_of_their_kind_only() -> None:
     assert definition_of("EQNS.1,2,x,0,1,0").coefficients == ()
 
 
+def test_a_control_character_beside_a_coefficient_is_no_fault() -> None:
+    assert definition_of("EQNS.\x1f0,1 ,0").coefficients == ((0.0, 1.0, 0.0),)
+
+
 @pytest.mark.parametrize("text", ["", "Hello", "PARM", "parm.x", "ack12", "PARMS.x"])
 def test_other_messages_are_not_definitions(text: str) -> None:
     assert apply_definition(TelemetryDefinition(), text) is None and not is_definition(text)
