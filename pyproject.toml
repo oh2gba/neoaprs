@@ -69,7 +69,7 @@ dev = [
     "pytest-asyncio==1.5.0",
     "mypy==2.4.1",
     "ruff==0.17.7",
-    "hypothesis==6.170.43",
+    "hypothesis==6.173.0",
     "coverage==7.18.0",
     "pytest-xdist==3.8.0",
     "pytest-randomly==5.1.0",
