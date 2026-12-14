@@ -68,8 +68,8 @@ dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "mypy==2.4.1",
-    "ruff==0.17.6",
-    "hypothesis==6.170.28",
+    "ruff==0.17.7",
+    "hypothesis==6.170.43",
     "coverage==7.18.0",
     "pytest-xdist==3.8.0",
     "pytest-randomly==5.1.0",
@@ -81,7 +81,7 @@ dev = [
 # runner); the lock holds the hash of the source and of every package it needs.
 pyinstaller = [
     "pyinstaller==6.22.3",
-    "pyinstaller-hooks-contrib==2026.10",
+    "pyinstaller-hooks-contrib==2026.11",
 ]
 # Planted faults for the critical modules (scripts/mutants, the nightly workflow mutants.yml); not
 # installed by default: `uv sync --frozen --group mutants`.
@@ -92,7 +92,7 @@ mutants = [
 # the built page, and axe-playwright-python carries axe-core's rules. Its own group, installed by
 # that stage, so neither the program nor the other tools carry it.
 browser = [
-    "playwright==1.65.3",
+    "playwright==1.66.0",
     "axe-playwright-python==0.1.10",
 ]
 
