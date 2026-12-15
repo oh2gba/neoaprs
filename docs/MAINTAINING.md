@@ -104,7 +104,7 @@ GitHub's runners and the container of `scripts/check-in-container` follow `packa
 3. `scripts/check-in-container`, `scripts/check-in-container --job sim`, `scripts/check-installs` and `scripts/check-windows`, all green.
 4. Push to a `ci/**` branch first and read the lines of the facts step there.
 
-Dated: after 1 December 2026 GitHub's `windows-2025` label moves to Visual Studio 2027 (announcement 15373, marked read until 2026-12-15 in `runner.json`). Dispatch `release.yml` on a branch and read the `windows` job (the compile of PyInstaller's bootloader finds the compiler) before that announcement is marked read for good.
+Dated: from December 2026 GitHub's `windows-2025` label moves to Visual Studio 2027 (announcement 15373, marked read until 2027-01-12 in `runner.json`; on 14 December 2026 the label still gave Visual Studio 2026). The same day holds announcement 15315 (drive `D:` as ReFS). Dispatch `release.yml` on a branch and read the `windows` job (the compile of PyInstaller's bootloader finds the compiler) before that announcement is marked read for good.
 
 The container image's base moves with the releases: `FROM debian:<stable>-slim@sha256:...` of `packaging/container/Dockerfile` takes the digest of `docker buildx imagetools inspect debian:<stable>-slim` in the commit of a release's level check; nothing rebuilds an image between releases. After a release, the run of `container.yml` must be green and `docker pull ghcr.io/oh2gba/neoaprs:<version>` answer.
 
