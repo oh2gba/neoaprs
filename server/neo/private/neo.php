@@ -228,14 +228,15 @@ function neo_env(string $name, string $default): string
 }
 
 /**
- * The path of FILE of Neo's keep (claude.key, pack.txt): in keep/ beside this file, where server/deploy.sh
- * puts them, else in a folder of the account's home that holds pack.txt, where an older deploy put them.
+ * The path of FILE of Neo's keep: pack.txt in keep/ beside this file, where server/deploy.sh puts it, else in a
+ * folder of the account's home that holds pack.txt. The key, claude.key, is only ever in that folder of the
+ * home, outside the web folder: server/deploy.sh never uploads it, and keep/ is not looked at for it.
  */
 function neo_private(string $file): string
 {
     $folder = neo_env('NEO_PRIVATE', '');
     if ($folder !== '') return "$folder/$file";
-    if (is_file(__DIR__ . "/keep/$file")) return __DIR__ . "/keep/$file";
+    if ($file !== 'claude.key' && is_file(__DIR__ . "/keep/$file")) return __DIR__ . "/keep/$file";
     // the host may show the web root at another path than the account's home, so the home is asked
     // first; else it is three folders up from this file
     $homes = [];
@@ -251,7 +252,7 @@ function neo_private(string $file): string
             if (is_file(dirname($pack) . "/$file")) return dirname($pack) . "/$file";
         }
     }
-    return __DIR__ . "/keep/$file";
+    return $file === 'claude.key' ? dirname(__DIR__, 3) . '/claude.key' : __DIR__ . "/keep/$file";
 }
 
 /** The chat of a hash as it is served; an empty one when there is none. */

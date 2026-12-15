@@ -34,7 +34,7 @@ HOST = "sftp://host.invalid:2222"
 CURL = """#!/usr/bin/env bash
 printf '%s\\n' "=== curl" "$@" >> "$CURL_ARGS"
 for a in "$@"; do case "$a" in "rm "*) if [ -e "$CURL_ARGS.rm-fails" ]; then exit 21; fi ;; esac; done
-for a in "$@"; do case "$a" in */claude.key) if [ -f "$a" ]; then cp "$a" "$CURL_ARGS.key"; fi ;; esac; done
+for a in "$@"; do case "$a" in */claude.key) cp "$a" "$CURL_ARGS.key" 2>/dev/null || : ;; esac; done
 """
 PACK_SCRIPT = """import sys
 from pathlib import Path
@@ -121,7 +121,7 @@ def tools(tmp_path: Path) -> Path:
 
 
 def keyed(tools: Path, *more: str) -> None:
-    """The settings name Neo's key, and the stand-in lists it."""
+    """Old settings that still name an entry of Neo's key, and the stand-in lists it."""
     write_bws(tools, KEYED)
     conf = tools.parent / "conf"
     write_settings(
@@ -174,7 +174,7 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
     assert langs == [f"{HOST}/private/keep/lang/en.txt", f"{HOST}/private/keep/lang/fi.txt"], "beside the pack"
     assert "-*chmod 600 /private/keep/lang/fi.txt" in args
     assert f"{HOST}/lang/fi.txt" not in args, "the guidance goes up inside the language files only"
-    assert "no key of Neo" in done.stderr and not any(a.endswith("claude.key") for a in args)
+    assert not any(a.endswith("claude.key") for a in args)
     expected = {
         "server/version.php",
         "server/latest.php",
@@ -229,8 +229,8 @@ def test_the_list_shows_the_same_without_asking_the_network(repo: Path, tools: P
         "private/keep/pack.txt",
         "private/keep/lang/en.txt",
         "private/keep/lang/fi.txt",
-        "private/keep/claude.key",
     } <= {line.strip() for line in listed.splitlines()}
+    assert not any("claude.key" in line for line in listed.splitlines()), "the key is never part of an upload"
     assert "lang/fi.txt" not in {line.strip() for line in listed.splitlines()}
     assert not any(word in listed for word in ("draft.html", "leaked.txt", "ignored.txt", "send.php.orig", "gone.html"))
     assert "skipped, not tracked by git" in done.stderr and "draft.html" in done.stderr
@@ -547,42 +547,18 @@ def test_what_the_endpoints_share_goes_up_before_the_endpoints_that_need_it() ->
     assert not any(line.startswith("lang/") for line in listed), "the guidance goes up inside the language files only"
 
 
-def test_the_key_of_neo_goes_to_the_closed_folder_from_a_file_that_is_gone_after(repo: Path, tools: Path) -> None:
+def test_the_key_of_neo_is_never_uploaded_even_when_old_settings_still_name_it(repo: Path, tools: Path) -> None:
     keyed(tools)
     done, args = run(repo, tools, "--site")
     assert done.returncode == 0, done.stderr
-    [local] = [flag for flag, to in zip(args, args[1:], strict=False) if to == f"{HOST}/private/keep/claude.key"]
-    assert (repo.parent / "curl-args.txt.key").read_text().strip() == "sk-made-up-key"
-    assert "-*chmod 600 /private/keep/claude.key" in args
+    assert not any("claude.key" in a for a in args), "no upload names the key"
     assert not any("sk-made-up-key" in a for a in args), "the key is never on curl's command line"
-    assert not Path(local).exists(), "the file of the key is removed"
+    assert not (repo.parent / "curl-args.txt.key").exists(), "no file of the key was made for curl"
+    assert "sk-made-up-key" not in done.stdout + done.stderr
 
 
-def test_the_key_of_neo_is_read_with_a_second_token_when_the_first_one_does_not_see_it(repo: Path, tools: Path) -> None:
-    write_bws(tools, login_entries())
-    by_token = (
-        (tools / "bws")
-        .read_text(encoding="utf-8")
-        .replace(
-            "#!/usr/bin/env bash\n",
-            "#!/usr/bin/env bash\n"
-            f'if [ "$BWS_ACCESS_TOKEN" = neo-token-made-up ]; then echo \'[{{"key":"{KEY_ENTRY}","value":"sk-made-up-key"}}]\'; exit 0; fi\n',
-            1,
-        )
-    )
-    second = tools.parent / "conf" / "secrets-neo"
-    keyed(tools, f"NEO_KEY_TOKEN_FILE={second}")
-    (tools / "bws").write_text(by_token, encoding="utf-8")
-    second.write_text("# the second account\nBWS_ACCESS_TOKEN=neo-token-made-up\n", encoding="utf-8")
-    done, args = run(repo, tools, "--site")
-    assert done.returncode == 0, done.stderr
-    assert (repo.parent / "curl-args.txt.key").read_text().strip() == "sk-made-up-key"
-    assert "no key of Neo" not in done.stderr
-    assert not any("made-up" in a and "token" in a for a in args), "no token on curl's command line"
-
-
-def test_the_key_and_the_pack_go_first_in_a_session_of_their_own_and_mode_600(repo: Path, tools: Path) -> None:
-    """The code that reads them comes after them, and the folders' upload never names them."""
+def test_the_pack_goes_first_in_a_session_of_its_own_and_mode_600(repo: Path, tools: Path) -> None:
+    """The code that reads it comes after it, and the folders' upload never names it."""
     keyed(tools)
     done, args = run(repo, tools, "--site")
     assert done.returncode == 0, done.stderr
@@ -593,10 +569,9 @@ def test_the_key_and_the_pack_go_first_in_a_session_of_their_own_and_mode_600(re
         f"{HOST}/private/keep/pack.txt",
         f"{HOST}/private/keep/lang/en.txt",
         f"{HOST}/private/keep/lang/fi.txt",
-        f"{HOST}/private/keep/claude.key",
     ]
     assert first[first.index("--create-file-mode") + 1] == "600"
-    assert "--create-file-mode" not in second and not any(a.endswith(("pack.txt", "claude.key")) for a in second)
+    assert "--create-file-mode" not in second and not any(a.endswith("pack.txt") for a in second)
     assert not any("/lang/" in a for a in second)
     assert not any(a.endswith(".htaccess") and "/private/" in a for a in second), "the rules went up with the keep"
     assert "-*chmod 644 /private/.htaccess" in first and "-*chmod 644 /private/keep/.htaccess" in first
@@ -624,9 +599,7 @@ def test_a_tracked_file_in_the_keep_folder_stops_the_upload(repo: Path, tools: P
     git(repo, "add", "--force", "--", name)
     for option in ("--site", "--list"):
         done, args = run(repo, tools, option)
-        assert done.returncode == 2 and "holds only Neo's key, pack and language files" in done.stderr and args == [], (
-            option
-        )
+        assert done.returncode == 2 and "holds only Neo's pack and language files" in done.stderr and args == [], option
 
 
 def test_the_keep_folder_of_the_repository_holds_only_its_rule_and_git_ignores_the_rest() -> None:
@@ -636,7 +609,7 @@ def test_the_keep_folder_of_the_repository_holds_only_its_rule_and_git_ignores_t
     done = subprocess.run(
         ["git", "-C", str(ROOT), "check-ignore", "-q", "server/neo/private/keep/claude.key"], capture_output=True
     )
-    assert done.returncode == 0, "a key put there by hand is never committed"
+    assert done.returncode == 0, "a file put there by hand is never committed"
 
 
 # What would tell the host, the account's folders, the maintainer's own files or the Bitwarden entries.

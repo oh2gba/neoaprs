@@ -1243,7 +1243,7 @@ def hosted(tmp_path: Path) -> Path:
     return private
 
 
-def test_the_key_and_the_pack_are_looked_for_in_the_closed_folder_of_the_site_first(
+def test_the_pack_is_looked_for_in_the_closed_folder_of_the_site_first_and_the_key_never_there(
     hosted: Path, tmp_path: Path
 ) -> None:
     keep = hosted / "keep"
@@ -1254,8 +1254,8 @@ def test_the_key_and_the_pack_are_looked_for_in_the_closed_folder_of_the_site_fi
     older.mkdir()
     (older / "pack.txt").write_text("AN OLDER PACK\n")
     (older / "claude.key").write_text("sk-older\n")
-    for name in ("pack.txt", "claude.key"):
-        assert neo_private(hosted, name, tmp_path / "home") == str(keep / name)
+    assert neo_private(hosted, "pack.txt", tmp_path / "home") == str(keep / "pack.txt")
+    assert neo_private(hosted, "claude.key", tmp_path / "home") == str(older / "claude.key")
 
 
 def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home_is_used(
@@ -1282,8 +1282,13 @@ def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home
     assert neo_private(hosted, "claude.key", home) == str(older / "claude.key"), "each file by itself"
 
 
-def test_with_neither_place_the_closed_folder_is_named(hosted: Path, tmp_path: Path) -> None:
-    assert neo_private(hosted, "claude.key", tmp_path / "empty") == str(hosted / "keep" / "claude.key")
+def test_with_neither_place_the_closed_folder_is_named_for_the_pack_and_the_key_has_its_own_place_outside(
+    hosted: Path, tmp_path: Path
+) -> None:
+    assert neo_private(hosted, "pack.txt", tmp_path / "empty") == str(hosted / "keep" / "pack.txt")
+    (hosted / "keep").mkdir()
+    (hosted / "keep" / "claude.key").write_text("sk-in-the-web-folder\n")
+    assert neo_private(hosted, "claude.key", tmp_path / "empty") == str(hosted.parents[2] / "claude.key")
 
 
 def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_data_it_names_when_asked() -> None:

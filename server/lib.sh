@@ -72,8 +72,8 @@ bws_list() {
 }
 
 # Reads bws's list on stdin; the arguments are the script's name, the mode, the entry's name and where
-# that name comes from. `value`: the entry's value. `login`: the entry's JSON
-# login, checked, as six lines (protocol, host, port, user, folder without its last slash, password).
+# that name comes from. `login`: the entry's JSON login, checked, as six lines (protocol, host, port,
+# user, folder without its last slash, password).
 # Exit 3 when the entry is not in the list. A message names the entry and the field, never a value.
 LIB_ENTRY_PY='
 import json, re, sys
@@ -90,9 +90,6 @@ if not found:
 value = found[0].get("value")
 if not isinstance(value, str):
     stop("the entry %s has no value" % name)
-if mode == "value":
-    print(value)
-    sys.exit(0)
 try:
     login = json.loads(value)
 except ValueError:
@@ -121,14 +118,6 @@ if folder and (not re.fullmatch(r"(/[A-Za-z0-9._~-]+)+", folder) or "/.." in fol
     stop("the entry %s: the folder is not an absolute path of plain names" % name)
 print("\n".join([fields["protocol"], fields["host"], port, fields["user"], folder, fields["password"]]))
 '
-
-# The value of the entry NAME, read with the token of FILE; exit 3 when the token does not see it.
-entry_value() {
-  local list
-  read_token "$2"
-  list="$(bws_list)" || lib_fail "bws could not list the secrets of the token in $2"
-  python3 -c "$LIB_ENTRY_PY" "$(basename "$0")" value "$1" "the token in $2" <<<"$list"
-}
 
 # Sets SFTP (sftp://host:port), REMOTE_ROOT (the site's folder as the login sees it, "" for its
 # root) and fcurl from the login entry that LOGIN_ENTRY names, read with the token of TOKEN_FILE.

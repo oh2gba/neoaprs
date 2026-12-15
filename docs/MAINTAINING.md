@@ -123,10 +123,6 @@ The settings file is lines of `KEY=value`; a line that starts with `#` is a comm
 TOKEN_FILE=~/.neoaprs/secrets
 # the Bitwarden Secrets Manager entry that holds the site's login
 LOGIN_ENTRY=example_site_login
-# the entry that holds the key of Neo's AI service (deploy.sh --site); without it the key on the server stays
-NEO_KEY_ENTRY=example_neo_key
-# a second token file, for when the login's token does not see that entry
-NEO_KEY_TOKEN_FILE=~/.neoaprs/secrets-neo
 # the ignore list of usage-report.sh (default: usage-ignore beside this file)
 USAGE_IGNORE=~/.neoaprs/usage-ignore
 ```
@@ -141,7 +137,9 @@ The login entry's value is one JSON object, with made-up values:
 
 `folder` is the site's folder as the login sees it (`/` or empty when its root is the site); `port` may be left out (22). Only `sftp` is spoken. The login goes to curl as a config on its standard input, never on its command line, and is never printed. A missing settings file, key, token file, entry or field stops a script with one line that names the file and what is missing, before anything is asked of the host. `server/deploy.sh --list`, `usage-report.sh --local` and every `--help` need no settings.
 
-Neo's key and pack lie in the site's closed folder `private/keep/` (mode 600, put there by `deploy.sh --site` in a session of its own before the code that reads them). Three things keep them from being served: the rule of `private/` (`Require all denied`), the folder's own `.htaccess` with the same rule, and the mode, which lets only the account read them. Nothing that git tracks may lie in that folder but its `.htaccess`, and `.gitignore` keeps a copy of the key out of a commit.
+Neo's pack and language files lie in the site's closed folder `private/keep/` (mode 600, put there by `deploy.sh --site` in a session of its own before the code that reads them). Three things keep them from being served: the rule of `private/` (`Require all denied`), the folder's own `.htaccess` with the same rule, and the mode, which lets only the account read them. Nothing that git tracks may lie in that folder but its `.htaccess`.
+
+Neo's key (`claude.key`, the Claude API key) never lies in the web folder at all: it is a file of mode 600 in a folder of the account's home beside a copy of `pack.txt`, outside everything the web serves, and `deploy.sh` never uploads it (the site's login does not reach that folder). `neo.php` finds it there and looks for it nowhere else. To change the key, put the new file there by hand with the account's main login, and keep no copy on a computer; the key's one other home is the secret store.
 
 ## A chat's key, claimed or lost
 

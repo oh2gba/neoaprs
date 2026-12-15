@@ -1,2 +1,2 @@
-# Neo's key and pack (server/deploy.sh) are never served, whatever the rule of private/ says.
+# Neo's pack and language files (server/deploy.sh) are never served, whatever the rule of private/ says.
 Require all denied

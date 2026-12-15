@@ -8,10 +8,9 @@
 #   server/deploy.sh --site   # first, in a session of its own, the rules that close private/ and
 #                             private/keep/ (their .htaccess, mode 644), then Neo's keep: private/keep/pack.txt
 #                             and private/keep/lang/<code>.txt (a file for each language of the
-#                             page), made now by scripts/neo-pack from this checkout, and
-#                             private/keep/claude.key, the Claude API key (the entry NEO_KEY_ENTRY
-#                             of the settings, read with the login's token, else with that of
-#                             NEO_KEY_TOKEN_FILE), both created with mode 600; then, in a second
+#                             page), made now by scripts/neo-pack from this checkout, created with
+#                             mode 600 (the Claude API key is never uploaded: it lies outside the web
+#                             folder, where server/neo/private/neo.php finds it); then, in a second
 #                             session, the version page and the project page (site/ as it is, and
 #                             server/neo/ as it is but lang/, whose guidance reaches the server only
 #                             inside the keep's language files: the .htaccess, the page-view endpoint with its
@@ -33,7 +32,7 @@
 # Masterclass remarks (private/deckfeedback/) live on the server only and are never uploaded or
 # removed (any of the three in site/ would overwrite the live one, so the upload refuses to start
 # while there is one). Nothing git tracks may lie in private/keep/ but its .htaccess, so the upload
-# of the folders never meets the key, the pack or the language files. The login, the token and the entries' names come
+# of the folders never meets the pack or the language files. The login, the token and the entries' names come
 # from the settings file (server/lib.sh); nothing secret is stored in this repository or printed.
 case "${1:-}" in -h|--help) awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit 0 ;; esac
 set -euo pipefail
@@ -42,7 +41,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"  # server/
 SITE="$(cd "$ROOT/../site" && pwd)"
 PAGE=(version.php latest.php log/.htaccess)
 SITE_URL=https://neo.oh2gba.eu
-KEEP=private/keep  # Neo's key, pack and language files (server/neo/private/neo.php neo_private)
+KEEP=private/keep  # Neo's pack and language files (server/neo/private/neo.php neo_private)
 RULES=(private/.htaccess "$KEEP/.htaccess")  # under server/neo: they close the keep, so they go up before it
 
 # local path and remote path relative to the site's folder, tab-separated: the version page, and
@@ -73,7 +72,7 @@ refuse_odd() {
       mode="${e%% *}"; f="${e#*$'\t'}"
       case "$mode" in 100644|100755) ;; *) echo "deploy.sh: $d/$f is tracked as a link or a submodule, not a file: nothing is uploaded" >&2; exit 2 ;; esac
       if [[ $f == *[[:cntrl:]]* ]]; then echo "deploy.sh: a tracked name under $d has a control character: nothing is uploaded" >&2; exit 2; fi
-      if [[ $f == "$KEEP/"* && $f != "$KEEP/.htaccess" ]]; then echo "deploy.sh: $d/$f is tracked, and $KEEP/ holds only Neo's key, pack and language files: nothing is uploaded" >&2; exit 2; fi
+      if [[ $f == "$KEEP/"* && $f != "$KEEP/.htaccess" ]]; then echo "deploy.sh: $d/$f is tracked, and $KEEP/ holds only Neo's pack and language files: nothing is uploaded" >&2; exit 2; fi
     done < <(git -C "$d" ls-files -s -z)
   done
 }
@@ -108,7 +107,6 @@ case "${1:-}" in
     printf '  %s\n' "${RULES[@]}"
     printf '  %s\n' "$KEEP/pack.txt"
     while IFS= read -r code; do [ -z "$code" ] || printf '  %s\n' "$KEEP/lang/$code.txt"; done <<< "$langs"
-    printf '  %s\n' "$KEEP/claude.key"
     manifest | awk -F'\t' '{printf "  %s\n", $2}'; exit 0 ;;
   "") ;;
   *) echo "deploy.sh: unknown option $1" >&2; exit 2 ;;
@@ -121,29 +119,12 @@ done
 . "$ROOT/lib.sh"
 server_login
 
-# Neo's key: the entry NEO_KEY_ENTRY, read with the login's token, else with that of NEO_KEY_TOKEN_FILE.
-neo_key() {
-  local entry other code=0
-  entry="$(setting NEO_KEY_ENTRY)"
-  [ -n "$entry" ] || return 1
-  entry_value "$entry" "$LOGIN_TOKEN_FILE" 2>/dev/null || code=$?
-  [ "$code" -eq 3 ] || return "$code"
-  other="$(setting NEO_KEY_TOKEN_FILE)"
-  [ -n "$other" ] || return 1
-  entry_value "$entry" "$other"
-}
-
 if [ "$with_site" = 1 ]; then
   NEOWORK="$(umask 077; mktemp -d)"
   trap 'rm -rf "$NEOWORK"' EXIT
   python3 "$ROOT/../scripts/neo-pack" "$NEOWORK/pack.txt" >/dev/null
   kept=(pack.txt)
   for f in "$NEOWORK"/lang/*.txt; do [ ! -f "$f" ] || kept+=("lang/${f##*/}"); done
-  if (umask 077; neo_key > "$NEOWORK/claude.key") && [ -s "$NEOWORK/claude.key" ]; then
-    kept+=(claude.key)
-  else
-    echo "deploy.sh: no key of Neo (NEO_KEY_ENTRY in $SERVER_SETTINGS): the key on the server stays as it is (none: Neo gives the fixed reply)" >&2
-  fi
   KEEPARGS=()
   for f in "${RULES[@]}"; do KEEPARGS+=(-T "$ROOT/neo/$f" "$SFTP$REMOTE_ROOT/$f" -Q "-*chmod 644 $REMOTE_ROOT/$f"); done
   for f in "${kept[@]}"; do KEEPARGS+=(-T "$NEOWORK/$f" "$SFTP$REMOTE_ROOT/$KEEP/$f" -Q "-*chmod 600 $REMOTE_ROOT/$KEEP/$f"); done
