@@ -47,13 +47,13 @@ Not affected: packets heard direct or through digipeaters, and what your station
 - Without **Show Internet stations**, NeoAPRS requests no stations from APRS-IS; nothing from it is shown or kept except service answers (below).
 - Passcode: worked out from the call without its SSID. Nothing to type or request.
 
-Services on APRS-IS: `ANSRVR`, `OTA`, `EMAIL-2` (the Services list of the Messages and Email tabs). While the tick is on and the login verified:
+Services on APRS-IS: `ANSRVR`, `OTA`, `EMAIL-2` (the Services list of the Messages and Email tabs). A message to one goes over the Internet connection, not a radio, when the Internet way is chosen (the **Send on** choice of the Email tab is **Internet**, or no radio can send) and **Send what I hear** is on with the login verified. Then:
 
 - a message to a service goes over the Internet connection, not a radio, so it reaches the service from anywhere, over Mercury too;
 - its ack and the service's answers to your call return the same way and are acked there; the chain under the message and the answer's tag say **Internet**;
 - a message from any other APRS-IS station is never taken.
 
-Without the tick, or while the login is not up, the message goes on its radio as usual. A message waiting for its next attempt takes whichever way is open then.
+With a radio chosen as the way, the message goes on that radio as usual. With **Internet** chosen and the connection not up, the message waits.
 
 A heard packet is not put on APRS-IS when:
 
@@ -116,7 +116,7 @@ The general query `?IGATE?`, which stations on the air send to find the iGates n
 ```
 
 - `MSG_CNT`: messages sent from the internet to the radio; always 0, because nothing of the internet is ever sent on the air.
-- `LOC_CNT`: stations heard direct (no digipeater) in the last hour on Packet and LoRa radios.
+- `LOC_CNT`: stations heard direct (no digipeater) in the last hour, on any radio.
 - `UPL_CNT`: packets put on APRS-IS since start (a Dire Wolf count).
 
 Sent after a random 0 to 120 s wait, by the asking station's path; once one is taken, no other for 10 minutes, as for `?APRS?` ([Answers to queries](beacon.md#answers-to-queries)). Not answered with **Send what I hear** off, while the login is connecting or was refused, or under **RX only**.
