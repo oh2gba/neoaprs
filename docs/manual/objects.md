@@ -1,53 +1,67 @@
 # Objects and items of your own
 
-An object is a marker you put on the map for something that is not a station: a repeater, a meeting point, an event. Everyone near you sees it, as long as you send it. The (i) in the head of the box **Add an object** says so with a picture.
+An object is a marker on the map for something that is not a station: a repeater, a meeting point, an event. Other stations see it as long as you send it. The (i) in the head of **Add an object** shows this with a picture.
 
-The Objects tab makes an object, shows it on the map as yours, changes it and kills it. NeoAPRS sends it on the air by a schedule of its own. The tab is three group boxes one under the other: **Add an object**, the form, always first (with no object selected it adds a new one, with one selected it is **Edit NAME** and changes that one; a click on a row scrolls up to it), **My objects**, the list, and **Local info** ([below](#asking-for-local-info)), last. An object's category is the tag at the right of its row.
+The Objects tab has three group boxes, one under the other, the tab scrolling as a whole:
 
-- An **object** (chapter 11 of the specification) has a name of 1 to 9 characters and a time stamp.
-- An **item** has a name of 3 to 9 characters and no time stamp. The tab does not make new ones (the specification advises against the item format on the air), but an item you made before is listed, can be changed and killed, and is sent as before.
+| Box | Holds |
+|---|---|
+| **Add an object** | The form. With no object selected it adds one; with one selected it is **Edit NAME** and changes it. |
+| **My objects** | The list, oldest first, with a count. The category is the tag at the right of a row. |
+| **Local info** | Asks other stations for their objects ([below](#asking-for-local-info)). |
 
-Objects of other stations that you hear are stations of their own on the map, named by the object and marked with who reported them. A copy of one of yours that comes back is none of them ([below](#heard-back-and-taken-over)).
+- An **object** has a name of 1 to 9 characters and a time stamp.
+- An **item** has a name of 3 to 9 characters and no time stamp. The tab does not make new items; an existing item is listed, can be changed and killed, and is sent as before.
+- Objects of other stations that you hear are stations of their own on the map, named by the object, with "reported by CALL" after its kind. A copy of one of yours that comes back is none of them ([below](#heard-back-and-taken-over)).
 
 ## Making one
 
-The form is the first box of the tab, above the list of your objects (oldest first), and the tab scrolls as a whole. It is the box that every tab writes in. With no row selected it makes a new object, and it starts with no place at all: the map stays where it is until you choose one. The last row is **Send on** and the main button, **Add**, with "N left" for the comment at its right end.
+The form is the first box. A new object starts with no place: a pin shows, and the map moves to it, only when you click the map, type a place or pick the locator. The last row is **Send on** and the main button (**Add**), with "N left" for the comment at its right end.
 
-**Esc** gives up what is in the form: it leaves the selected row, if there is one, drops what you changed, and empties the form without saving (name, place, symbol back to the repeater, comment, Moving and Advanced), and the pin of the place on the map goes. Esc works from inside a field of the form too, and while the map waits for a click it ends that first. The form has no Cancel button: without a keyboard, a tap on a row of My objects loads that object and drops what was not saved, and a tap on the row being changed gives the blank form back.
+| Field | Rule |
+|---|---|
+| **Name** | Printable ASCII, case-sensitive, none of `!`, `_`, `|`, `~`, no blank at either end. Not your own call, not the name of a station you know. Read-only while changing an object. Adding a name that exists changes that object. |
+| **Symbol** | As in the My station tab: a click opens the picker. A new object has the repeater symbol. |
+| **Location** | As in the My station tab ([beacon.md](beacon.md#the-location)): **Choose on map** (**Cancel** while the map waits), the place as text, latitude, longitude and locator behind a click on the place (open by itself when a coordinate is wrong). |
+| **Comment** | 43 characters, 36 behind a course and speed. Printable ASCII, no `|` or `~`. |
+| **Moving** | Closed heading with **Course** (0 to 359 deg) and **Speed** (0 to 1850 km/h): each, both or neither. Open when the object already has one. Empty: the object does not move. Up and Down step by 1, with Shift by 10; the course goes round at 360, the speed stops at 0 and at the most. |
+| **Advanced** | Closed heading; open by itself when the object has a category or the tick. Holds **Category** and **Send only when asked**. |
+| **Send on** | Only while several radios that can send are on: each radio by name and, last, **All radios**. Kept with the object and applied by the main button, which stands right after the list. A new object starts with the radios of the one saved last ([radio.md](radio.md#what-goes-on-which-radio)). |
 
-- **Name.** Printable ASCII, case-sensitive, none of `!`, `_`, `|` and `~`, no blank at either end. It is never your own call, and never the call of a station that was heard.
-- **Symbol.** The picture and its name, as in the My station tab: a click on it opens the picker.
-- **Location.** As in the My station tab and the setup guide ([beacon.md](beacon.md#the-location)): a plain **Choose on map** button and a click on the map (Cancel while the map waits), the place as text beside the button, and the latitude, longitude and locator behind a click on the place (closed until you click it, and open by itself when a coordinate is wrong). A new object has no place until you give one: the map shows a pin where it is, and moves to it, only when you click the map or type a place or pick the locator, never just because the tab opens.
-- **Comment.** 43 characters, 36 behind a course and speed.
-- **Moving.** A closed heading with the **course** in degrees and the **speed** in km/h: each, both or neither. It is open when the object you change already has a course or a speed; empty, the object does not move. In either field Up and Down step the value by one, with Shift by ten; the course goes round at 360, the speed stops at 0 and at its most.
-- **Advanced.** A closed heading, as in the My station tab, with the rarely needed fields under it. It is open by itself when the object you change has a category or the tick, and closed for a new object.
-    - In My objects each object has the tags of its radios beside its category while several radios are on.
-  - **Category.** What kind of place the object is, to offer it to the stations that ask for local info ([below](#objects-sent-only-when-asked)). The choice has the usual kinds in plain words (2 m repeater, 70 cm repeater, fuel station, food, hospital, ham radio club and more), **None** first, which offers nothing, and **Other…** last, which shows a field **Code** for a word of your own: 1 to 8 letters and digits, written in capitals, and not `INFO` or `NEXT`. What goes on the air is the standard code of the kind (`RP70`, `FOOD`), so that other programs find it too.
-  - **Send only when asked.** Shown once there is a category. Off: the object is sent on the schedule as always. On: it is kept and shown, and sent only to a station that asks for it.
-- **Send on**, the last row, only while several radios that can send are on: a list of them by their names and, last, **All radios**, the radios the object goes out on, kept with the object and applied by the main button, which stands right after the list (alone at its place with one radio). A new object starts with the radios of the one saved last ([radio.md](radio.md#what-goes-on-which-radio)).
-- An object kept on some radios but not all (as the ticks of earlier versions allowed) shows them as one entry, "Packet and LoRa", until you pick another; one none of whose radios is on shows no radio, and its row says "waiting" until you pick one or its radio is on again.
+- **Category** offers the kinds in plain words (2 m repeater, 70 cm repeater, fuel station, food, hospital, ham radio club and more), **None** first (offers nothing; it also clears **Send only when asked**) and **Other…** last. **Other…** shows **Code**: 1 to 8 letters and digits, written in capitals, not `INFO` or `NEXT`. On the air goes the standard code of the kind (`RP70`, `FOOD`), so other programs find it too.
+- **Send only when asked** shows once there is a category. Off: the object is sent on the schedule. On: it is kept and shown, and sent only to a station that asks ([below](#objects-sent-only-when-asked)). Its (i) has a picture.
+- Name, comment, course, speed, category and code each have an (i) with one line; **Symbol** has its (i) with a picture, as in the My station tab.
+- An object kept on some radios but not all shows them as one entry, "Packet and LoRa", until you pick another. One none of whose radios is on shows no radio, and its row says "waiting" until you pick one or its radio is on again.
+- A field with something wrong is orange and says what. The main button waits until there is a name and a place and nothing is wrong; without a place its hover says "Choose a place first". While the station is **RX only** it is off, except when you change a paused object.
+- At most 50 objects and items at once. Nothing is made while the call is not set.
 
-Each field has a small **i** after it that says in one line what it is for.
+**Esc** gives up the form: it leaves the selected row, drops unsaved changes and empties the form (name, place, symbol back to the repeater, comment, Moving, Advanced); the place pin leaves the map. It works inside a field, and while the map waits for a click it ends that first. There is no Cancel button: a tap on a row loads that object and drops unsaved input; a tap on the row being changed gives the blank form back.
 
-A field with something wrong is orange and says what. The main button waits until there is a name and a place and nothing is wrong (without a place its hint says "Choose a place first"). Adding a name that is there changes that object. You can have at most 50 objects and items at once, and nothing is made while the call is not set.
+**Changing one.** Click its row (or Enter or Space on it): the row is highlighted, the object is selected on the map (its card opens and the map goes to it; on a phone the tab stays; the map has it when you go there) and the form has it, scrolled into sight. Ctrl (Cmd on a Mac) adds its card to the open ones. The main button reads **Save**. Once the daemon has the changed object the selection is let go and the form is clear. **Esc**, or a click on the row again, leaves the selection. An object whose kill is going out cannot be selected.
 
-**On the map** an object of yours has a dashed ring and a marker that you can drag. Where you drop it is its new place (the same as a change in the form, with everything else as it was). It never times out. Its card has **Edit** (the Objects tab opens with the object selected) and **Kill**, in place of Message and Forget, and none of a station's fields.
+**In the list** each row shows the symbol, name, "object" or "item", the comment, and a state line:
 
-**Changing one.** Click its row, as you would a row of the Nearby tab: the row is highlighted, the object is selected on the map (its card opens and the map goes to it; on a phone the tab stays, the map has it when you go there), and the form under the list has it. The name stays, as it is the object's identity; the main button now reads **Save**. When the daemon has the changed object the selection is let go of and the form is clear for the next one. **Esc**, or a click on its row again, leaves the selection. An object whose kill is going out cannot be selected.
+| State line | Meaning |
+|---|---|
+| "sent 3 times, next in 12 min" | Count and next send. "not sent yet", "sent once" also. |
+| "sent 3 times, waiting" | The next send is more than 5 s past because the radio or call is not ready. |
+| "killing, sent once" | The kill is going out. |
+| "paused" | You paused it. |
+| "sent only when asked" | Never sent on the schedule. |
 
-**In the Objects tab** each object has an x that asks twice (the second press after "sure?") and kills it. A row says how often the object was sent and when it goes out next ("sent 3 times, next in 12 min"), "waiting" when that time has passed because the radio is away, "killing" for an object whose kill is going out, "paused" for one you paused, and "sent only when asked" for one that is never sent on the schedule. An object with a category shows it after its kind.
+With several radios on, a row has the tags of the radios it goes out on (first two, then "+n"). The x kills the object and asks twice (the second press after "sure?"). **Pause** beside it stops sending without killing: the object stays in the list and on the map, dimmed, and other stations keep it until it fades from their maps. **Resume** sends it again at once and restarts the schedule; a change made while paused goes out then. Killing a paused object still sends the kill.
 
-**Pause** beside the x stops sending an object without killing it: it stays in your list and on your map, dimmed, and other stations keep seeing it until it fades from their maps by itself. **Resume** in the same place sends it again at once and starts its schedule anew; a change made while it was paused goes out then, and killing a paused object still sends the kill.
+**On the map** an object of yours has a dashed ring and a marker you can drag; where you drop it is its new place, all else unchanged. It never times out. Its card has **Edit** (opens the tab with the object selected) and **Kill** (asks again with "Really kill?") in place of Message and Forget, and none of a station's fields.
 
 ## The packet
 
-A packet from your call to `APZNEO`, by the path of each radio it goes on ([radio.md](radio.md#the-path)): an object has no path of its own, and one it had in an earlier version is gone. The information field is the object's `;`, its name padded with blanks to nine characters, `*` for a live object, the time stamp, the position, the course and speed when it has them, and the comment.
+From your call to `APZNEO`, by the path of each radio it goes on ([radio.md](radio.md#the-path)); an object has no path of its own. The information field is `;`, the name padded with blanks to nine characters, `*` for a live object, the time stamp, the position, the course and speed when it has them, and the comment.
 
-- The time stamp is the day, hour and minute of the moment of sending, in UTC with a `z`. Each copy carries its own.
-- The position is the uncompressed form rounded to the hundredth of a minute.
+- The time stamp is day, hour and minute of the moment of sending, in UTC with a `z`. Each copy carries its own.
+- The position is uncompressed, rounded to the hundredth of a minute.
 - The course is `CSE/SPD`: three digits of degrees (360 is north, 000 is none) and three of knots.
 
-These are the specification's own examples. An object at 2345 hours zulu on the 9th, heading 88 degrees at 36 knots:
+An object at 2345 zulu on the 9th, heading 88 degrees at 36 knots:
 
 ```
 OH2GBA>APZNEO,WIDE1-1,WIDE2-1:;LEADER   *092345z4903.50N/07201.75W>088/036
@@ -59,13 +73,13 @@ An item (`)`, the name, `!`, no time stamp; the Hurricane Brenda symbol `\@`):
 OH2GBA>APZNEO,WIDE1-1,WIDE2-1:)BRENDA!4903.50N\07201.75W@088/036
 ```
 
-A killed object or item is the same packet with `_` where the `*` or the `!` was: `;LEADER   _092345z4903.50N/07201.75W>088/036`. The specification's table of data types lists a `-` in front of the name for a killed object, which no program on the air reads. Every APRS program kills with the `_`, and so does NeoAPRS.
+A killed object or item is the same packet with `_` where the `*` or the `!` was: `;LEADER   _092345z4903.50N/07201.75W>088/036`. The specification's table lists a `-` before the name for a killed object; no program on the air reads it. NeoAPRS kills with the `_`, as every APRS program does.
 
 ## When it is sent
 
-The schedule is the decay algorithm of the specification's "Packet Timing" (chapter 2): transmit a new packet once and n seconds later, double n each time, and when n reaches the net cycle time continue at that rate. A new or changed object goes out at once, then after 1, 2, 4, 8 minutes and so on, never more than the net cycle time of its path apart, and on a Mercury or LoRa radio every 30 minutes at most once the first sends are out (the radio's beacon floor; an object on a Packet and a Mercury radio together keeps that pace on both), until it is changed (the decay starts again) or killed.
+The schedule is the decay of the specification's "Packet Timing": a new or changed object goes out at once, then after 1, 2, 4, 8 minutes and so on, never more than the net cycle time of its path apart, until it is changed (the decay starts again) or killed. On a Mercury radio, a LoRa radio and a Packet radio on HF the long interval is 30 minutes in place of the net cycle time (the radio's beacon floor): 0, 1, 3, 7, 15, 31, 61, then every 30. On two such radios the pace is kept on both.
 
-The net cycle time follows the number of digipeaters of the path (chapter 2, point 4):
+The net cycle time follows the number of digipeaters of the path:
 
 | digipeaters | net cycle time |
 |---|---|
@@ -75,66 +89,70 @@ The net cycle time follows the number of digipeaters of the path (chapter 2, poi
 
 A `WIDEn-N` counts the N hops it has left. `RFONLY`, `NOGATE` and the markers of the internet count none.
 
-So with `WIDE1-1,WIDE2-1` the packets go out at minute 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...). With `WIDE2-2`, a Packet radio's Default, they go at 0, 1, 3, 7, 15, 31 and then every 20 minutes (51, 71 ...), as with `WIDE1-1,WIDE2-1`. With `WIDE2-1` they go at 0, 1, 3, 7, 15, 25 and then every 10. With `WIDE3-3` they go at 0, 1, 3, 7, 15, 31, 61 and then every 30. On a Mercury radio, a LoRa radio and Packet on HF the Default path is `WIDE1-1`, one hop. An object on several radios keeps the rate of the longest path among them, the same on each.
+| Path | Minutes after the first send |
+|---|---|
+| `WIDE1-1,WIDE2-1` or `WIDE2-2` (a Packet radio's Default) | 0, 1, 3, 7, 15, 31, then every 20 (51, 71 ...) |
+| `WIDE2-1` | 0, 1, 3, 7, 15, 25, then every 10 |
+| `WIDE3-3` | 0, 1, 3, 7, 15, 31, 61, then every 30 |
 
-- No packet of one object goes out less than a minute after the one before it, a change included. A change asked for sooner waits.
-- At most one packet of yours of this kind (an object or a bulletin) goes out every 10 seconds on each radio, whatever is due. A restart with many objects, or a radio that comes back, sends no burst. An object on two radios may go out on one a few seconds after the other.
-- A **kill** is sent three times (at once, a minute later and three minutes after the kill). Then the object is forgotten: removed from the database and from the list. It leaves the map as soon as it is killed. The kill goes on every radio the object went out on, also one that carried it while its own radio was off. An object that was never sent is removed at once and nothing is said of it.
+On a Mercury radio, a LoRa radio and Packet on HF the Default path is `WIDE1-1`, one hop. An object on several radios keeps the rate of the longest path among them, the same on each.
+
+- No packet of one object goes out less than a minute after the one before it, a change included; a change asked for sooner waits.
+- At most one packet of yours of this kind (an object or a bulletin) goes out every 10 seconds on each radio, whatever is due. A restart with many objects, or a radio that comes back, sends no burst. An object on two radios may go out on one a few seconds after the other. Each timed send also has the radio's random pause ([beacon.md](beacon.md#the-random-pause)).
+- A **kill** is sent three times (at once, a minute later, three minutes after the kill), then the object is forgotten: removed from the database and the list. It leaves the map as soon as it is killed. The kill goes on every radio the object went out on, also one that carried it while its own radio was off. An object that was never sent, or is **Send only when asked**, is removed at once.
 
 ## The call and the radio
 
-Nothing is made or sent while the call is not set (the log says `no object sent: set your call first`, once). Nothing is sent on a radio while it is not usable: not connected, silent, not yet confirmed, or settling after KISS ON.
+Nothing is made or sent while the call is not set (the log says once `no object sent: set your call first`). Nothing is sent on a radio while it is not usable: not connected, silent, not yet confirmed, or settling after KISS ON.
 
-What is due then is not skipped and not made up. The log says once for the outage `the object is due and the radio is silent: it goes out when the radio is back`. The first moment the radio is usable one packet goes out for each object that was due, however many intervals went by, and the schedule goes on from there.
+What is due then is not skipped and not made up. The log says once for the outage `the object is due and the radio is silent: it goes out when the radio is back`. The first moment the radio is usable one packet goes out for each object that was due, however many intervals went by, and the schedule goes on from there. A frame that cannot be made is logged once, `the object NAME cannot be sent: REASON (it waits)`, and waits.
 
-A frame that cannot be made is told once.
-
-The first transmission is not tried by NeoAPRS's tests: make an object, then look for it on aprs.fi or on another station's screen, before you leave objects on the air.
+Before you leave objects on the air, make one and look for it on aprs.fi or on another station's screen.
 
 ## Objects sent only when asked
 
-Some objects are not worth a place on the air all the time: the pubs, the petrol stations, the repeaters round the town. Give them a **category** and tick **Send only when asked**, and NeoAPRS keeps them and sends them to a station that asks. This is the local info of APRSISCE/32 and YAAC. APRS calls it QRU, the Morse abbreviation for "have you anything for me?": a station asks with a message to the addressee `QRU` (not to your call).
+For objects not worth a place on the air all the time (pubs, petrol stations, repeaters round the town): give them a **category** and tick **Send only when asked**. This is the local info of APRSISCE/32 and YAAC. A station asks with a message to the addressee `QRU` (not to your call).
 
-An object that has a category but is not ticked is sent on the schedule as well, and is also given to a station that asks. An object that is ticked is never sent on the schedule: nothing goes out when you make or change it, and killing it removes it at once.
+- An object with a category but not ticked is sent on the schedule and also given to a station that asks.
+- A ticked object is never sent on the schedule: nothing goes out when you make or change it.
+- A paused object is given to nobody. `?APRSO` also gives your live objects.
+- Every station that keeps objects in a category answers, if in range. The older spelling with `?` before the word (`?INFO`, `?POST 20000`) and small letters are understood too.
 
-Every station that keeps objects in a category answers, if it is in range. The older APRSISCE spelling with a `?` before the word (`?INFO`, `?POST 20000`) and small letters are understood too.
-
-| the message | the answer |
+| The message | The answer |
 |---|---|
-| `INFO` (or `?`) | a message to the asker with the categories you have near it and how many objects each has: `de OH2GBA-10:FOOD(3) FUEL(1) Max 5@50km`. The last part is the most objects it will send and the distance. A long list is two messages, the first ending in `+`; what does not fit is left out |
-| `FOOD` | the objects of the group, the nearest first, at most 5, as object packets 10 seconds apart, and then a message `Sent 3 FOOD Objects Max 5@50km de OH2GBA-10`. When more are near: `Sent 5 of 12 FOOD Objects, NEXT for more. de OH2GBA-10` |
-| `NEXT` | the following objects of the group that station asked for last (for an hour) |
-| `INFO 250`, `FOOD 250` | the same within 250 km instead of 50 km |
+| `INFO` (or `?`) | A message to the asker with the categories you have near it and the count of each: `de OH2GBA-10:FOOD(3) FUEL(1) Max 5@50km`. The last part is the most objects sent and the distance. A long list is two messages, the first ending in `+`; what does not fit is left out. |
+| `FOOD` | The objects of that category, nearest first, at most 5, as object packets 10 seconds apart, then `Sent 3 FOOD Objects Max 5@50km de OH2GBA-10`. When more are near: `Sent 5 of 12 FOOD Objects, NEXT for more. de OH2GBA-10`. |
+| `NEXT` | The following objects of the category that station asked for last (kept for an hour). |
+| `INFO 250`, `FOOD 250` | The same within 250 km instead of 50 km. |
 
-"Near" is the distance from the asker's last position that you heard to the object. A station whose position you do not know is offered every object, since it asked you and so can hear you. A server with nothing near the asker does not answer.
-
-- The answers go back on the radio the request came in on, by the path of the station that asked with `RFONLY` added, so that iGates keep them off the internet, are not retried and have no message id. A request is a broadcast and is **never acked**, also when it carries an id: an ack from your call would match nothing at the asker. Nothing is sent while that radio is not connected or the call is not set.
-- Only a request heard on the radio is answered. One that came over the internet is not (the asker is not in your radio range).
-- The same request from the same station within 30 seconds is answered once.
-- A request for local info is not kept in Messages. While you have no object with a category it is a message to another station like any, and is kept as one you overheard. Your own server waits about 5 seconds before its first answer, so that the digipeaters have finished repeating the request.
-- `?APRSO` also gives these objects. A paused object is given to nobody.
-- You can have 50 objects and items at once, these among them.
+- "Near" is the distance from the asker's last heard position to the object. A station whose position you do not know is offered every object. Nothing near the asker: no answer.
+- Answers go back on the radio the request came in on, by the path of the asker with `RFONLY` added: iGates keep them off the internet, they are not retried and have no message id. A request is a broadcast and is never acked, also when it carries an id.
+- Only a request heard on the radio is answered, not one from the internet. Nothing is sent while that radio is not connected or the call is not set.
+- The same request from the same station within 30 seconds is answered once. The first answer waits about 5 seconds so the digipeaters have finished repeating the request.
+- A request for local info is not kept in Messages. While you have no object with a category it is a message to another station like any, and is kept as one you overheard.
+- The 50-object limit includes these.
 
 ## Asking for local info
 
-The group box **Local info**, the last of this tab, asks the stations round you for their objects: repeaters, events and places. **Ask** sends `INFO`, with the distance in km of the field (it starts at the map radius); each station that answers is listed with its categories in plain words and the number of objects in each, and a press on one asks for it (the code is in its hover text). The objects arrive as ordinary objects on the map and in the Stations tab, with the tag **Local info**. The answers of the stations are shown here only, not in Messages.
+**Local info** asks the stations round you for their objects: repeaters, events and places. The (i) in its head shows asking with a picture; the distance field has an (i) too.
 
-- A request is one message, sent once by radio only (`RFONLY` after the path), with no id. It is not kept as a message of yours and not sent again.
-- **Send on.** The distance, the list of the radios and **Ask** are one row, as Ask around in the Nearby tab. The list is there while several radios that can send are on: each radio by its name and, last, **All radios**; a pick is kept at once. The request goes once on every radio chosen that is connected. The status row then begins with the names of the radios the request went on.
-- While several radios are on, a station that answers has the tag of the radio it answered on. A press on one of its categories, and **Ask again**, go on that radio.
-- The request goes on each radio by that radio's path ([radio.md](radio.md#the-path)), as Ask around does. It always goes with `RFONLY` after the path, so that the iGates keep it off the internet; there is no tick for it.
-- Nothing is sent while the station is **RX only**, your call is not set or no radio chosen is connected. One request goes on the air per minute on each radio, whatever it says: Ask waits for the minute of every radio the request goes on, and the daemon refuses another sooner (the status row says why).
-- Under a station's categories its row says **sent 1 · 1 arrived**: how many objects its closing line says it sent and how many were heard. When fewer arrived, once 30 seconds have passed since that line, the row is on a lime plate and **Ask again** asks for the same once more (the same waits as Ask: the same request once a minute, any two ten seconds apart). A request can lose an object to a collision with the stations still repeating it. **in Stations** opens the Stations tab and flashes the first of them.
-- A station with nothing within its range (50 km unless you named a distance) stays silent: "no answer" in the status row means that, or that none is in radio range.
-- The stations that answered are forgotten an hour after they answered.
-- With the [Dummy packet radio](radio.md#the-dummy-packet-radio) the made-up club station Q1CLB answers with local info (the categories 70 cm repeater and Food), so that you can try it without a radio.
+- **Ask** sends `INFO` with the distance in km of the field (1 to 20000; starts at the map radius; empty: the stations' own, usually 50 km). Each station that answers is listed with its categories in plain words and the number of objects in each. A press on a category asks for it; its hover shows the name with the code. The answers of the stations show here only, not in Messages.
+- The objects arrive as ordinary objects on the map and in the Stations tab, with the tag **Local info** (its hover names the server).
+- The request is one message, sent once by radio only (`RFONLY` after the path), with no id, never kept as a message of yours, never repeated. It goes by each radio's path ([radio.md](radio.md#the-path)); there is no tick for `RFONLY`.
+- **Send on:** the distance, the list of radios and **Ask** are one row, as **Ask around** in the Nearby tab. The list shows while several radios that can send are on: each radio by name and, last, **All radios**; a pick is kept at once. The request goes once on every chosen radio that is connected. The status row, headed **Asked**, then begins with the names of the radios.
+- A station that answers has the tag of the radio it answered on while several radios are on. A press on one of its categories, and **Ask again**, go on that radio.
+- Nothing is sent while the station is **RX only**, the call is not set or no chosen radio is connected. Per radio the same request goes once a minute and any two requests 10 seconds apart; a request waits for every radio it goes on. The button is off and its hover or the status row (**Not sent**) says why, such as "Next request in 40 s".
+- Status row: "HH:MM · waiting for answers…" for the first minute, then "HH:MM · 2 servers answered" or "HH:MM · no answer". A fold under it shows "Last request: INFO 50". "no answer" means no station has anything within its range (50 km unless you named a distance), or none is in radio range.
+- Under a station's categories its row says **sent 1 · 1 arrived** (how many objects its closing line says it sent, how many were heard; "1 arrived" when no closing line came). When fewer arrived, 30 seconds after that line the row is on a lime plate and **Ask again** repeats the same request (same waits as Ask). A request can lose an object to a collision with stations still repeating it. **in Stations** opens the Stations tab and flashes the first of them.
+- Stations that answered are forgotten an hour after they answered.
+- With the [Dummy packet radio](radio.md#the-dummy-packet-radio) the made-up club station Q1CLB answers (70 cm repeater and Food), so you can try it without a radio.
 
 ## Heard back, and taken over
 
-A packet from your own call that comes back (a digipeater's copy of your object, an iGate's, the TNC's echo) is no report of an object. It counts as proof that you are heard (it moves the time you were last heard) and nothing else. So there is never a second object of the same name.
+A packet from your own call that comes back (a digipeater's copy of your object, an iGate's, the TNC's echo) is no report of an object. It only counts as proof that you are heard: it moves the time you were last heard. So there is never a second object of the same name.
 
-The specification's "Replacement" is kept: any station may take over reporting an object by sending it, and the original station ceases to transmit it. When another station reports a live object with the name of one of yours, yours is dropped without a kill (the log says who took it over) and the map shows theirs. Another station's kill of the name does not end yours.
+Any station may take over reporting an object by sending it. When another station reports a live object with the name of one of yours, yours is dropped without a kill (the log says who took it over) and the map shows theirs. Another station's kill of the name does not end yours.
 
 ## Kept
 
-Your objects are kept in the database after every change and every packet. A restart goes on where the schedule stopped: the objects are on the map at once, nothing is sent for the restart, a kill that was not sent yet is sent, a paused object stays paused, and the next packet is due when the schedule says. They are not in the station cache.
+Your objects are stored after every change and every packet. After a restart the objects are on the map at once and nothing is sent for the restart; a kill not yet sent is sent, a paused object stays paused, and the next packet is due when the schedule says. They are not in the station cache.
