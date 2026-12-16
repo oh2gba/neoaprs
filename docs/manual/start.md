@@ -83,7 +83,7 @@ The Settings and My station tabs have no Save and no Revert: a setting is in for
 - The page checks the value first and says what is wrong under the field; nothing is sent until it is right. When the daemon refuses a change, the reason is under the field, what you typed stays and the old value stays in force.
 - Fields that belong together go as one change: **Latitude** with **Longitude**, and the **Address** with the **Port** of a radio on the network (the radio restarts once).
 - Changes reach the daemon one at a time, in the order made.
-- Nothing appears beside a field, and there is no toast and no Undo, so nothing moves; a screen reader says "Saved".
+- Nothing appears beside a field, so nothing moves; a screen reader says "Saved".
 - Two changes ask first: turning off **Allow access from the network** on a page opened from another device ("This device will lose the page. Turn off?"), and turning off **Connect to the NeoAPRS server**.
 - A comment too long for the power you set says "Shorten the comment to 36 first" at the power.
 
