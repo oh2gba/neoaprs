@@ -1,16 +1,6 @@
 # Settings
 
-The settings are rows of the database, read at the start. Most are on the page, in the My station tab and the Settings tab, and apply as you change them ([start.md](start.md#how-settings-apply)). The rest are changed with the command line:
-
-- `neoaprs db list` shows every setting.
-- `neoaprs db get KEY` shows one. A key of a service, a passcode, the alert command, the update address and the map source show only their length, in the list too; the access key `web/key` is printed by `get` in full.
-- `neoaprs db set KEY VALUE` changes one. The value is checked as the daemon checks it, and the daemon takes it at its next start.
-
-The daemon may be running while you use them. `db set` refuses a key that is not a setting, except `update/not_counted`; `db get` also shows a row of the state below, such as `update/install_id`, the number of this installation.
-
-The settings the table below marks `neoaprs db set` only are not on the page: they are changed with the command line alone.
-
-The table below is made from the program, so it lists every setting there is, with its default, and cannot drift. The column "where" says where on the page the setting is.
+Most settings are on the page ([start.md](start.md#how-settings-apply)); the rest only with `neoaprs db`: `list`, `get KEY`, `set KEY VALUE` (checked as the daemon checks it, taken at the next start; a non-setting key is refused except `update/not_counted`). `list` shows secrets only by length.
 
 <!-- doc-settings:settings -->
 | key | default | where | what it is |
@@ -68,38 +58,28 @@ The table below is made from the program, so it lists every setting there is, wi
 
 ## Aircraft and ships
 
-In Settings, Map, under the Radius, are a box **Aircraft** and a box **Ships**, each with a row **Source** that chooses where the map's aircraft or ships come from. Out of the box both are **None**: the Layers box of the map has no row for them and nothing is asked. A row is in the Layers box only once a source is chosen here ([page.md](page.md#aircraft-and-ships)).
+Settings, Map, under the Radius: boxes **Aircraft** and **Ships**, each with **Source** (default **None**: the map's Layers box has no row and nothing is asked; the row appears once a source is chosen, [page.md](page.md#aircraft-and-ships)). Changes apply at once, no restart.
 
-| box | the choices of Source | key |
+| box | choices of Source | key |
 |---|---|---|
 | **Aircraft** | **None**, **adsb.fi**, **adsb.lol**, **Radarcape**, **My own receiver** | `map/aircraft` |
 | **Ships** | **None**, **Fintraffic**, **Open Waters**, **My own receiver** | `map/ships` |
 
-- adsb.fi and adsb.lol are services on the internet, asked for the map's circle round your position (the Radius, at most 300 km). Fintraffic's feed of Finnish waters is in the list only where the map's circle reaches those waters (57.7 to 65.8 N, 16.5 to 32.5 E). Where it does not, the list has **None**, **Open Waters** and **My own receiver**, and a Fintraffic stored earlier counts as None until the station is back in range.
-- **Open Waters** (Open Waters AIS) is a free service of ships from many places, asked for the map's circle round your position. It needs no key and no account: choose it and the ships come.
-- **Radarcape** is for a jetvision Radarcape on your network: choose it and type its address, and that is all; NeoAPRS asks the Radarcape for its list of aircraft itself. **My own receiver** is for any other ADS-B receiver whose aircraft tar1090, dump1090 or readsb serves (on a Raspberry Pi, for one); in the Ships list it is an AIS receiver. Each of them shows a row **Receiver's address** under it, with a state line. Your own receiver is not cut by the Radius: everything it hears is shown.
-- **The address** is the name or the address of the computer the receiver runs on, such as `pi.local` or `192.168.1.20`. Left empty, the receiver is looked for on this computer; a Radarcape is a device of its own, so with Radarcape chosen an empty address asks nothing and the state line says **No answer from the receiver**.
-  - For a Radarcape it is the name or address of the Radarcape (`192.168.1.160`), with a `:port` only if its web server is on another port than 80.
-  - For My own receiver of aircraft a whole `http://` or `https://` address of the receiver's `aircraft.json` is taken as typed, and a name or address is tried with the known places of that file (on ports 80 and 8080); a `:port` after the name is allowed, and an IPv6 address goes in brackets (`[fe80::1]`).
-  - For ships it is the name or address of the computer that sends the AIS sentences, with a `:port` if it is not 10110.
-  - A text that is not an address is refused with a message and not saved. Any device that has the access key can set it.
-- **The state line** is a word and a line, as a GPS receiver's: **looking** (**Looking for the receiver**), **receiving** (for aircraft how many it gave with a position and how long ago, for ships how many are held and how long since the last sentence, or **Receiving, no aircraft yet** and **Connected, no ship heard yet**) and **no answer** (**No answer from the receiver**).
-
-- **For a Radarcape**: choose **Radarcape** as the Source of Aircraft, type its address and watch the state line turn to receiving; the **Aircraft** row of the map's Layers box is ticked in this browser as you choose it.
-- **For a receiver on a Raspberry Pi**: choose **My own receiver** as the Source of Aircraft (or of Ships, for an AIS receiver), type the Pi's name or address (`pi.local`) and watch the state line turn to receiving; the Layers box's **Aircraft** (or **Ships**) row is ticked in the browser you chose it in. The tick is each browser's own, so on another phone or desktop it is made once in the Layers box.
-- The receiver must be reachable from the computer NeoAPRS runs on, not only from the one the page is open on: the daemon is the one that asks. A **:port** typed after the name is tried with the same known places of `aircraft.json`, on that port only.
-
-Changes apply as they are made, with no restart.
+- adsb.fi, adsb.lol and **Open Waters** are internet services, asked for the map's circle round your position (Radius, at most 300 km). Open Waters needs no key or account.
+- **Fintraffic** (Finnish waters) is in the list only where the map's circle reaches 57.7 to 65.8 N, 16.5 to 32.5 E; elsewhere a Fintraffic stored earlier counts as None until the station is back in range.
+- **Radarcape** is a jetvision Radarcape on your network: choose it, type its address; NeoAPRS asks it for its aircraft itself. **My own receiver** is any other ADS-B receiver served by tar1090, dump1090 or readsb (for example on a Raspberry Pi), and for ships an AIS receiver. Both add **Receiver's address** and a state line. An own receiver is not cut by the Radius.
+- The receiver must be reachable from the computer NeoAPRS runs on, not only from the one the page is open on.
+- **Address:** a name or address such as `pi.local` or `192.168.1.20`. Empty: the receiver is looked for on this computer; with **Radarcape** an empty address asks nothing.
+  - Radarcape: add `:port` only if its web server is not on 80.
+  - Own receiver of aircraft: a whole `http://` or `https://` address of its `aircraft.json` is taken as typed; a name or address is tried with the known places of that file (ports 80 and 8080); `:port` is allowed, an IPv6 address goes in brackets (`[fe80::1]`).
+  - Ships: the computer that sends the AIS sentences, `:port` if not 10110.
+  - Text that is not an address is refused with a message and not saved.
+- **State:** a word and a line, as a GPS receiver's: **looking** (**Looking for the receiver**), **receiving** (aircraft: how many with a position and how long ago; ships: how many held and how long since the last sentence; or **Receiving, no aircraft yet**, **Connected, no ship heard yet**), **no answer** (no line), **no AIS** (**Connected, but no AIS comes from it**).
+- The **Aircraft** or **Ships** tick in the map's Layers box is each browser's own: made once on each phone or desktop.
 
 ## The radios' own settings
 
-Each radio keeps settings of its own, under `radio/<id>/<key>`. `neoaprs db radios` lists the radios with theirs, and `neoaprs db get` and `neoaprs db set` take such a key as they take a setting (`neoaprs db set radio/1/port /dev/ttyUSB0`). Which settings a radio has is its type's.
-
-A new installation has no radio until you add one: in the setup guide, in the Settings tab, or with `neoaprs db radios add TYPE` (`neoaprs db radios add kiss`, or `neoaprs db radios add mercury --off`, a name after the type if you like). The radio is added after the others and gets the next number, which no radio had before. The data folder is made if it is not there, so a station can be set up before its first start; the daemon takes the radio at its next start.
-
-Keys such as `tnc/profile`, `serial/port`, `hf/enabled` and `mercury/keying` are no settings any more: each belongs to a radio, and `neoaprs db set` of one names the radio's key to use.
-
-Two radios that both send, and are both Dummy radios or both real ones, can be the station's gateway, which passes packets between them (the Gateway group of the Repeating tab, [repeating.md](repeating.md#gateways)). The gateway is the row `pair/<a>/<b>/enabled` that is `true`, with the radios' numbers as a and b, the lower first: the last table below. It is set in the Repeating tab only; `neoaprs db set` does not take it.
+`neoaprs db radios` lists them, `add TYPE [--off]` adds one. `neoaprs db get` and `set` take `radio/<id>/KEY`. The gateway row is set in the Repeating tab only.
 
 <!-- doc-settings:radios -->
 | type | kind | what it is | its own settings |
@@ -159,7 +139,7 @@ Two radios that both send, and are both Dummy radios or both real ones, can be t
 
 ## Values the program decides
 
-These are not settings. They are fixed by design, and no field or `neoaprs db set` changes them.
+Nothing changes these.
 
 <!-- doc-settings:fixed -->
 - Packets, weather observations and stations are kept 7 days (packets from the internet 2 days) and cleaned up at start and every 6 hours. Messages and bulletins are kept until you delete them.
@@ -176,8 +156,6 @@ These are not settings. They are fixed by design, and no field or `neoaprs db se
 <!-- /doc-settings -->
 
 ## State the daemon keeps
-
-These rows are written by the daemon so that a restart goes on where it stopped. They are not settings and are not listed above:
 
 <!-- doc-settings:state -->
 - `radio/<id>/beacon_last_sent_at`: when the radio's beacon last went out, so that a restart waits out the rest of the interval.
@@ -199,8 +177,4 @@ These rows are written by the daemon so that a restart goes on where it stopped.
 
 ## Rows that mean another setting
 
-A database made by an older NeoAPRS may hold a row that is read as a setting while that setting has no row of its own. The first save writes the setting itself, and from then on the old row is not looked at.
-
-- `web/bind` naming anything but the loopback, with no `web/network`, is read as `web/network` `true`.
-
-A value in the database that is wrong falls back to its default and is logged with its key.
+`web/bind` naming anything but the loopback, with no `web/network`, is read as `web/network` `true` until the first save. A wrong value falls back to its default, logged with its key.
