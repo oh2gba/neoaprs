@@ -116,7 +116,7 @@ The general query `?IGATE?`, which stations on the air send to find the iGates n
 ```
 
 - `MSG_CNT`: messages sent from the internet to the radio; always 0, because nothing of the internet is ever sent on the air.
-- `LOC_CNT`: stations heard direct (no digipeater) in the last hour, on any radio.
+- `LOC_CNT`: stations heard direct (no digipeater) in the last hour, on the Packet and LoRa radios (not Mercury).
 - `UPL_CNT`: packets put on APRS-IS since start (a Dire Wolf count).
 
 Sent after a random 0 to 120 s wait, by the asking station's path; once one is taken, no other for 10 minutes, as for `?APRS?` ([Answers to queries](beacon.md#answers-to-queries)). Not answered with **Send what I hear** off, while the login is connecting or was refused, or under **RX only**.
