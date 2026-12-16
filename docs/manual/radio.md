@@ -284,7 +284,7 @@ On Windows and macOS NeoAPRS listens to no port it was not told of, because it c
 
 ## Find my radio
 
-**Find my radio** is in the Set-up of a radio on a serial line, in the Settings tab and in the setup guide's Radio step alike. It finds the port, the speed and the type of TNC by itself and puts them in that radio's settings like any other change (the toast offers **Undo**). It works on Linux, Windows and macOS. Nothing happens unless you press it.
+**Find my radio** is in the Set-up of a radio on a serial line, in the Settings tab and in the setup guide's Radio step alike. It finds the port, the speed and the type of TNC by itself and puts them in that radio's settings like any other change (no toast, no Undo). It works on Linux, Windows and macOS. Nothing happens unless you press it.
 
 - **Linux:** it tries the ports of the search above, one after the other (the by-id name first), then the paired Bluetooth devices. The ports of development boards, those `serial/skip` names and those another program or radio holds are left out.
 - **Windows:** it tries the COM ports the system lists, USB adapters first, then the paired Bluetooth devices by name, last because connecting to one can take seconds. A COM port another program has open is passed over, with "in use by another program" in the log.
