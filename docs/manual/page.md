@@ -443,7 +443,7 @@ When the update check has found a newer version, an **Update** mark is the first
 
 A click on a radio's mark opens its menu, the same for every kind of radio. It is how you send the beacon or the status on that one radio without going to another tab.
 
-- **The frequencies**, for a radio whose frequency is set here: the suggested frequencies of the project, which NeoAPRS fetches again every six hours, the frequency the radio is on when it is none of them, **Timetable** while the radio has one, and **Other**, where you type one in MHz and press Enter. The one the radio is on is checked, or Timetable while the radio follows it ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
+- **The frequencies**, for a radio whose frequency is set here: the suggested frequencies of the project, the frequency the radio is on when it is none of them, **Timetable** while the radio has one, and **Other**, where you type one in MHz and press Enter. The one the radio is on is checked, or Timetable while the radio follows it ([radio-control.md](radio-control.md#the-frequency-on-the-radios-mark)).
 - **Radio settings** opens the radio's box in Settings → Radio.
 - **Beacon now** and **Send status now** send on this radio only. Each sends at once and closes the menu.
 
