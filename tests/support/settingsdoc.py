@@ -321,7 +321,7 @@ def fixed() -> str:
     """Numbers the program decides, with no setting."""
     updates = int(UPDATE_EVERY_SEC // 3600)
     items = [
-        f"Packets, weather observations and stations are kept {LOG_KEEP_DAYS} days (packets from the internet {INTERNET_KEEP_DAYS} days) and cleaned up once a day. Messages and bulletins are kept until you delete them.",
+        f"Packets, weather observations and stations are kept {LOG_KEEP_DAYS} days (packets from the internet {INTERNET_KEEP_DAYS} days) and cleaned up at start and every 6 hours. Messages and bulletins are kept until you delete them.",
         f"The keep-alive asks a TNC that can be asked after {TNC_CHECK_SEC // 60} minutes of silence on the line (and a random minute or two more).",
         f"A message to a station is sent {STATION_ATTEMPTS} times, and one to the email gateway {EMAIL_ATTEMPTS} times, before it has failed or is unconfirmed.",
         f"Your own frames go out at least {int(SPACING_SEC)} seconds apart, except acks, answers to queries and digipeated packets.",
