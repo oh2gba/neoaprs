@@ -27,18 +27,16 @@
 <meta property="og:image:alt" content="NeoAPRS: a map of APRS stations around Helsinki with their trails, and the Stations table">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"NeoAPRS","url":"https://neo.oh2gba.eu/","description":"NeoAPRS is a free APRS client for Windows, macOS, Linux and the Raspberry Pi: a map, APRS messaging and your beacon, with as many radios as you have side by side: any KISS TNC on VHF, LoRa APRS boards, and the first APRS over HF with the Mercury modem built in.","applicationCategory":"CommunicationApplication","operatingSystem":"Windows, macOS, Linux, Raspberry Pi OS","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"isAccessibleForFree":true,"license":"https://www.gnu.org/licenses/gpl-3.0.html","downloadUrl":"https://github.com/oh2gba/neoaprs/releases/latest","image":"https://neo.oh2gba.eu/shots/og.png","screenshot":["https://neo.oh2gba.eu/shots/messages.png","https://neo.oh2gba.eu/shots/map.png","https://neo.oh2gba.eu/shots/stations-hf.png"],"featureList":["Any number of radios side by side: Packet, Mercury and LoRa APRS","APRS over HF with the Mercury modem","LoRa APRS boards on the network, USB or Bluetooth","Sound-card radios with Direwolf built in","A receive-only radio type for the Yaesu FTM and TNCs without KISS","APRS map with station trails","APRS messaging with acks, retries and delivery chains","Position beacon with SmartBeaconing","APRS weather graphs","Objects and items","Aircraft and ships on the map, beside the stations","The ISS and the APRS satellites on the map, with the next pass and the Doppler","A digipeater, Fill-in or Wide, and an iGate: what you hear sent to APRS-IS and APRS-IS stations shown, each with its own tick","KISS TNC over serial, USB, Bluetooth and TCP"],"inLanguage":["en","de","es","fi","fr","it","ja","nl","pt-BR"],"author":{"@type":"Person","name":"OH2GBA","url":"https://oh2gba.eu/"},"sameAs":["https://github.com/oh2gba/neoaprs"]}</script>
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 <link rel="preload" href="fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
 <script src="site.js?v=14" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 
-<p class="beta">NeoAPRS is in beta. We are looking for more users and testers: <a href="#download">try it</a> and <a href="https://github.com/oh2gba/neoaprs/issues">tell us what you find</a>.</p>
-
 <header class="mast">
   <div class="wrap">
-    <a class="brand" href="#top"><img src="favicon.svg" alt="" width="28" height="28"><span>Neo<b>APRS</b></span></a>
+    <a class="brand" href="#top"><img src="favicon.svg" alt="" width="28" height="28"><span>Neo<b>APRS</b></span></a><span class="beta">beta</span>
     <nav aria-label="Page">
       <a href="#download">Download</a>
       <a class="nav-hf" href="#hf">APRS over HF</a>
@@ -52,6 +50,27 @@
 </header>
 
 <main id="main">
+
+<section class="greet" aria-labelledby="greet-h">
+  <div class="wrap">
+    <div class="greet-box">
+      <svg class="greet-flake" aria-hidden="true" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><g id="arm"><path d="M50 50V6M50 18l-9-9M50 18l9-9M50 32l-12-11M50 32l12-11"/></g><use href="#arm" transform="rotate(60 50 50)"/><use href="#arm" transform="rotate(120 50 50)"/><use href="#arm" transform="rotate(180 50 50)"/><use href="#arm" transform="rotate(240 50 50)"/><use href="#arm" transform="rotate(300 50 50)"/></g></svg>
+      <h2 id="greet-h">Thank you, and see you in the new year</h2>
+      <p>To everyone who installed NeoAPRS, tried it on the air, sent an idea or just told me it worked: thank you, you made Neo better. Many things in the program today exist because one of you asked for them.</p>
+      <p>I'm taking a few weeks off from Neo over the holidays. Please keep the ideas coming: I read every one. Use the Neo chat in the program.</p>
+      <p>There's plenty to do next year:</p>
+      <ul>
+        <li><b>Ease of use.</b> The list of small improvements is still long.</li>
+        <li><b>More Masterclass.</b> More chapters, so newcomers can learn APRS step by step.</li>
+        <li><b>Mercury.</b> More experiments with Mercury on HF.</li>
+        <li><b>Neo on Android.</b> Bringing NeoAPRS to your phone.</li>
+      </ul>
+      <p>NeoAPRS is free and will stay free. I enjoy building it, and I enjoy being in touch with all of you.</p>
+      <p>Happy holidays and a good new year to you and your families.</p>
+      <p class="greet-sign">73, John, OH2GBA</p>
+    </div>
+  </div>
+</section>
 
 <section class="open night" id="top">
   <div class="wrap">
