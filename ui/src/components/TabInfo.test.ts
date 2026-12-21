@@ -79,7 +79,7 @@ describe("the (i) of a box heading (TabInfo)", () => {
     expect(dialog()).toBeNull();
   });
 
-  it.each(SCENES)("%s: opens its title, one described picture and two lines", async (scene) => {
+  it.each(SCENES)("%s: opens its title, one described picture and its lines", async (scene) => {
     await info(scene).find("button").trigger("click");
     const shown = dialog() as HTMLElement;
     expect(document.getElementById(shown.getAttribute("aria-labelledby") ?? "")?.textContent).toBe(
@@ -88,7 +88,8 @@ describe("the (i) of a box heading (TabInfo)", () => {
     const parts = [...shown.querySelectorAll("svg.explainpic, p")].map((e) =>
       e.tagName === "P" ? e.textContent : `${e.getAttribute("role")}: ${e.getAttribute("aria-label")}`,
     );
-    expect(parts).toEqual([`img: ${words(scene, "picture")}`, words(scene, "line1"), words(scene, "line2")]);
+    const lines = scene === "messages.neo" ? ["line1"] : ["line1", "line2"];
+    expect(parts).toEqual([`img: ${words(scene, "picture")}`, ...lines.map((part) => words(scene, part))]);
   });
 
   it("draws the station's own call, or the pictures' stand-in while it has none", async () => {
@@ -238,7 +239,7 @@ describe("the pictures of the scenes", () => {
     }
   });
 
-  it("send Neo's package in one loop: five orange chips out, one answer back in the accent, the owner's card lit at the server", async () => {
+  it("send Neo's package in one loop: three orange chips out, one answer back in the accent, the owner's card lit at the server", async () => {
     await info("messages.neo").find("button").trigger("click");
     const svg = dialog()?.querySelector("svg.explainpic") as SVGSVGElement;
     const chips = [...svg.querySelectorAll("rect.hp-chip")].map((rect) => {
@@ -253,9 +254,7 @@ describe("the pictures of the scenes", () => {
       ];
     });
     expect(chips).toEqual([
-      ["Manual", "hp-chip hp-travel hp-motion hp-motion-added", "hp-on-travel"],
-      ["Source", "hp-chip hp-travel hp-motion hp-motion-added", "hp-on-travel"],
-      ["Your line", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
+      ["Your question", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
       ["Settings", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
       ["Logs", "hp-chip hp-travel hp-motion hp-motion-asked", "hp-on-travel"],
       ["The answer", "hp-chip hp-motion hp-motion-answer", "hp-on-accent"],
@@ -265,14 +264,13 @@ describe("the pictures of the scenes", () => {
     expect(css).toMatch(/\.explainpic text\.hp-on-travel \{\s*fill: var\(--travel-fg\);\s*\}/);
     expect(svg.querySelectorAll("rect.hp-glow.hp-motion-reads")).toHaveLength(1);
     expect(svg.textContent).toContain("neo.oh2gba.eu");
-    expect(svg.textContent).toContain("OH2GBA reads along");
+    expect(svg.querySelector("rect.hp-glow + path.hp-dim + text")?.textContent?.trim()).toBe("OH2GBA");
   });
 
   it("move Neo's package with one eased move from stop to stop, and keep it still when less motion is asked for", () => {
     const css = readFileSync(resolve(__dirname, "../styles/helppictures.css"), "utf8");
     expect(css).toMatch(/\.explainpic \.hp-motion \{[^}]*animation-timing-function: ease-in-out;[^}]*\}/);
-    for (const name of ["neo-asked", "neo-added", "neo-answer", "neo-reads"])
-      expect(css).toContain(`@keyframes ${name} {`);
+    for (const name of ["neo-asked", "neo-answer", "neo-reads"]) expect(css).toContain(`@keyframes ${name} {`);
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{\s*\.explainpic \.hp-motion \{\s*animation: none;\s*\}\s*\}/,
     );
@@ -284,7 +282,6 @@ describe("the pictures of the scenes", () => {
         ),
       ].map((m) => m[1] ?? "");
     expect(at("neo-asked")).toEqual(["0", "0", "110", "110", "208", "208"]);
-    expect(at("neo-added")).toEqual(["0", "0", "98", "98"]);
     expect(at("neo-answer")).toEqual(["0", "0", "-98", "-98", "-208", "-208"]);
   });
 

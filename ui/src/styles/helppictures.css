@@ -135,9 +135,6 @@
 .explainpic .hp-motion-asked {
   animation-name: neo-asked;
 }
-.explainpic .hp-motion-added {
-  animation-name: neo-added;
-}
 .explainpic .hp-motion-answer {
   animation-name: neo-answer;
 }
@@ -177,34 +174,6 @@
   }
 }
 /* the manual and the source: put in at the server, on to the AI with the rest */
-@keyframes neo-added {
-  0% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  24% {
-    opacity: 0;
-  }
-  30% {
-    opacity: 1;
-  }
-  34% {
-    transform: translateX(0);
-  }
-  48% {
-    transform: translateX(98px);
-  }
-  50% {
-    opacity: 1;
-  }
-  55% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(98px);
-  }
-}
 /* the answer: made at the AI, back through the server into your chat */
 @keyframes neo-answer {
   0% {

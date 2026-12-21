@@ -5,7 +5,7 @@
 // `motion` moves or lights in a loop (styles/helppictures.css); without motion it stands where it is drawn.
 import { CALLS } from "@/help/calls";
 import { arrow, waves } from "@/help/draw";
-import { t } from "@/i18n";
+import { hasMessage, t } from "@/i18n";
 import type { MessageId } from "@/i18n/catalogue";
 
 export const SCENES = [
@@ -34,8 +34,8 @@ export const SCENES = [
 ] as const;
 export type SceneName = (typeof SCENES)[number];
 
-/** The loop a shape follows in Neo's scene: what is asked, what the server adds, the answer, the owner reading. */
-export type Motion = "asked" | "added" | "answer" | "reads";
+/** The loop a shape follows in Neo's scene: what is asked, the answer, the owner reading. */
+export type Motion = "asked" | "answer" | "reads";
 /** A box of the picture: a station or a gateway (`card`), a frame round several, a piece of map, a lit card. */
 export interface Box {
   kind: "box";
@@ -162,10 +162,11 @@ const OBJECT = "REPEATER";
 const GROUP = "RP2M";
 const STATUS = "145.500MHz QRV";
 const NEO_HOST = "neo.oh2gba.eu";
+const NEO_READER = "OH2GBA";
 // the timetable's two frequencies, at night and by day
 const TIMETABLE_NIGHT = "3.585";
 const TIMETABLE_DAY = "7.041";
-// Neo's package: its chips' left edge at your NeoAPRS, the server and the AI, its five rows, a chip's word's room
+// Neo's package: its chips' left edge at your NeoAPRS, the server and the AI, its three rows, a chip's word's room
 const NEO_AT = [2, 112, 210] as const;
 const NEO_ROW = (row: number): number => 2 + row * 21;
 const NEO_CHIP = 74;
@@ -447,7 +448,7 @@ const DRAWN: Record<SceneName, Draw> = {
     ],
   }),
   "messages.neo": () => ({
-    height: 157,
+    height: 147,
     shapes: [
       ...NEO_ASKED.map((id, i) => chip(NEO_AT[0], NEO_ROW(i), t(id), "asked")),
       chip(NEO_AT[2], NEO_ROW(2), t("messages.explain.neo.answer"), "answer"),
@@ -458,10 +459,10 @@ const DRAWN: Record<SceneName, Draw> = {
       stroke("M226 103A12 12 0 0 1 230 80A17 17 0 0 1 262 75A16 16 0 0 1 274 103Z", "hp-card"),
       word(250, 95, t("messages.explain.neo.ai"), 40),
       stroke("M160 101v12", "hp-flow hp-dash"),
-      box(70, 113, 180, 40),
-      { ...box(70, 113, 180, 40, "glow"), motion: "reads" },
-      word(160, 129, t("messages.explain.neo.reader1"), 170),
-      word(160, 145, t("messages.explain.neo.reader2"), 170),
+      box(110, 113, 100),
+      { ...box(110, 113, 100, CARD_H, "glow"), motion: "reads" },
+      stroke("M120 123.5h12v9h-12zM120.5 124l5.5 4.5 5.5-4.5", "hp-dim"), // MessageGlyph.vue's envelope
+      label(140, 133, NEO_READER, 64, true),
     ],
   }),
 };
@@ -530,10 +531,11 @@ export function sceneTexts(scene: SceneName, call: string): SceneTexts {
     copy: t("email.people.copy"),
     stations: t("tab.stations"),
   };
+  const line2 = idOf(scene, "line2");
   return {
     label: t("settings.about", { label: t(HEADINGS[scene]) }),
     title: t(idOf(scene, "title")),
-    lines: [t(idOf(scene, "line1"), values), t(idOf(scene, "line2"), values)],
+    lines: [t(idOf(scene, "line1"), values), ...(hasMessage(line2) ? [t(line2, values)] : [])],
     picture: t(idOf(scene, "picture"), values),
   };
 }

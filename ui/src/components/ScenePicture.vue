@@ -47,7 +47,6 @@ const pillWidth = (at: number, pill: Pill): number =>
 const LOOKS: Record<Box["look"], string> = { card: "hp-card", frame: "hp-frame", map: "hp-map", glow: "hp-glow" };
 const MOTIONS: Record<Motion, string> = {
   asked: "hp-motion hp-motion-asked",
-  added: "hp-motion hp-motion-added",
   answer: "hp-motion hp-motion-answer",
   reads: "hp-motion hp-motion-reads",
 };

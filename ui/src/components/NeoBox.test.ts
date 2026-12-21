@@ -166,10 +166,7 @@ describe("NeoBox", () => {
     const shown = document.querySelector("[role='dialog']") as HTMLElement;
     expect(shown.querySelector("h2, h3")?.textContent).toBe("Who answers here");
     expect(shown.querySelector("svg.explainpic")?.getAttribute("data-scene")).toBe("messages.neo");
-    expect([...shown.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
-      "An AI in the EU answers your question, using your settings and logs. GDPR compliant.",
-      "OH2GBA reads along and may answer himself.",
-    ]);
+    expect([...shown.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["GDPR compliant"]);
     wrapper.unmount();
   });
 
