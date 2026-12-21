@@ -28,7 +28,7 @@
  * written by the status page; the call is the `by` of the line) and the switch `off`, which
  * answers every line with the fixed `received`.
  *
- * One worker at a time (the lock worker.lock) answers the queue, one line a run: the Claude API with
+ * One worker at a time (the lock worker.lock) answers the queue, one line a run: the model at NEO_API with
  * the system text and the pack (the manual and a digest of the code, one text file made at release), the
  * language file of the line's language (how its amateurs talk and the page's own words, made with the pack),
  * the newest MAX_HISTORY lines of the chat so far, MAX_ASKED_LOGS bytes of the logs (each section of the program's digest
@@ -44,7 +44,7 @@
  * Who may write: an installation whose id the update check (version.php) first saw at least
  * KNOWN_AFTER_SEC ago (private/ids/<hash>), and is not in private/ids/blocked.txt. The key, the pack and
  * the language files (lang/<code>.txt) are in private/keep/ (neo_private), put there by server/deploy.sh. The tests define
- * neo_claude_call, neo_send_mail and neo_kick before this file runs, as stand-ins. */
+ * neo_model_call, neo_send_mail and neo_kick before this file runs, as stand-ins. */
 declare(strict_types=1);
 
 const NEO_STORE        = SITE_ROOT . '/private/neo';
@@ -52,11 +52,11 @@ const NEO_CHATS        = SITE_ROOT . '/neo/c';
 const NEO_KEYS         = NEO_STORE . '/keys';
 const NEO_TO           = 'neo@oh2gba.eu';
 const NEO_FROM         = 'NeoAPRS <noreply@oh2gba.eu>';
-const NEO_MODEL        = 'claude-sonnet-5-5';
-const NEO_API          = 'https://api.anthropic.com/v1/messages';
-const NEO_API_VERSION  = '2026-10-21';
+const NEO_MODEL        = 'zai-org/GLM-5.3-Flash';
+const NEO_API          = 'https://inference.hetzner.com/v1/chat/completions';
+const NEO_KEY_FILE     = 'inference.key';
 const NEO_BASE         = 'https://neo.oh2gba.eu/neo/';
-const CALL_SEC         = 100;      // the longest a call to Claude may take
+const CALL_SEC         = 100;      // the longest a call to the model may take
 const PACE_CALLS       = 2;        // calls a minute in all: the key's own limit
 const PACE_WAIT_SEC    = 20;       // the longest a run waits for the pace before it gives the fixed reply
 const DAY_LINES        = 20;       // lines a day from one installation
@@ -76,9 +76,9 @@ const MAX_ASKED_LOGS   = 16384;    // bytes of the logs that go with a question
 const NEO_SHARES       = ['summary.txt' => 4000, 'doctor.txt' => 2384, 'packets.txt' => 4000, 'logs/neoaprs.log' => 6000];
 const NEO_FROM_START   = ['summary.txt', 'doctor.txt'];
 const QUIET_SEC        = 86400;    // Neo keeps out of a chat this long after the owner's last line there
-const DAY_CALLS        = 300;      // calls to Claude a UTC day in all
-const MONTH_CALLS      = 3000;     // calls to Claude a UTC month in all
-const ANSWERS_A_DAY    = 12;       // answers from Claude to one installation a UTC day
+const DAY_CALLS        = 300;      // calls to the model a UTC day in all
+const MONTH_CALLS      = 3000;     // calls to the model a UTC month in all
+const ANSWERS_A_DAY    = 12;       // answers from the model to one installation a UTC day
 const MAX_QUEUE        = 50;       // lines waiting for the worker
 const KEEP_DAYS        = 7;        // days the logs and the support file of a line are kept
 const CHAT_KEEP_DAYS   = 180;      // a chat with no new line for this long is removed
@@ -137,6 +137,7 @@ How to answer:
   wrong with it (in use by another program, not there, no answer). Say what to do about it.
 - Leave out the program's own insides, which the person cannot act on: database and migration
   numbers, internal ports and process names, file paths of the installation, raw error codes.
+- Only the request's own line "A newer version is out" says that one is out; without it, never say so.
 - When the request says "A newer version is out": answer as ever from the manual, which describes that
   newer version, so a button may sit elsewhere in theirs. End with one short sentence that the version is
   out and that Update is at the top right of the page. Say it once in a conversation, not on every line.
@@ -180,13 +181,13 @@ if (!function_exists('neo_send_mail')) {
     }
 }
 
-if (!function_exists('neo_claude_call')) {
+if (!function_exists('neo_model_call')) {
     /**
-     * POST the request to the Claude API; [status, body], or null when no answer came in CALL_SEC.
+     * POST the request to NEO_API; [status, body], or null when no answer came in CALL_SEC.
      *
      * @return array{0: int, 1: string}|null
      */
-    function neo_claude_call(string $key, string $json): ?array
+    function neo_model_call(string $key, string $json): ?array
     {
         if (!function_exists('curl_init')) return null;
         $c = curl_init(NEO_API);
@@ -196,7 +197,7 @@ if (!function_exists('neo_claude_call')) {
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => CALL_SEC,
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-api-key: ' . $key, 'anthropic-version: ' . NEO_API_VERSION],
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Authorization: Bearer ' . $key],
         ]);
         $body = curl_exec($c);
         $status = (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE);
@@ -229,14 +230,14 @@ function neo_env(string $name, string $default): string
 
 /**
  * The path of FILE of Neo's keep: pack.txt in keep/ beside this file, where server/deploy.sh puts it, else in a
- * folder of the account's home that holds pack.txt. The key, claude.key, is only ever in that folder of the
+ * folder of the account's home that holds pack.txt. The key, NEO_KEY_FILE, is only ever in that folder of the
  * home, outside the web folder: server/deploy.sh never uploads it, and keep/ is not looked at for it.
  */
 function neo_private(string $file): string
 {
     $folder = neo_env('NEO_PRIVATE', '');
     if ($folder !== '') return "$folder/$file";
-    if ($file !== 'claude.key' && is_file(__DIR__ . "/keep/$file")) return __DIR__ . "/keep/$file";
+    if ($file !== NEO_KEY_FILE && is_file(__DIR__ . "/keep/$file")) return __DIR__ . "/keep/$file";
     // the host may show the web root at another path than the account's home, so the home is asked
     // first; else it is three folders up from this file
     $homes = [];
@@ -252,7 +253,7 @@ function neo_private(string $file): string
             if (is_file(dirname($pack) . "/$file")) return dirname($pack) . "/$file";
         }
     }
-    return $file === 'claude.key' ? dirname(__DIR__, 3) . '/claude.key' : __DIR__ . "/keep/$file";
+    return $file === NEO_KEY_FILE ? dirname(__DIR__, 3) . '/' . NEO_KEY_FILE : __DIR__ . "/keep/$file";
 }
 
 /** The chat of a hash as it is served; an empty one when there is none. */
@@ -420,7 +421,7 @@ function neo_note_cap(string $dir, string $what, int $now): void
     fclose($h);
 }
 
-/** The answers Claude gave this chat on the day of `now`, and the user's lines still waiting for one. */
+/** The answers the model gave this chat on the day of `now`, and the user's lines still waiting for one. */
 function neo_answers_today(array $chat, int $now): int
 {
     $day = gmdate('Y-m-d', $now);
@@ -510,13 +511,13 @@ function neo_next_item(string $dir): ?array
     return null;
 }
 
-/** A version number as it may go into the text to Claude, else ''. */
+/** A version number as it may go into the text to the model, else ''. */
 function neo_version(mixed $version): string
 {
     return is_string($version) && preg_match('/\A\d+(\.\d+){1,3}\z/', $version) === 1 ? $version : '';
 }
 
-/** Who said a line of a chat, as the text to Claude names them: Person, Owner (CALL) or Neo. */
+/** Who said a line of a chat, as the text to the model names them: Person, Owner (CALL) or Neo. */
 function neo_speaker(array $line): string
 {
     if (($line['from'] ?? '') === 'user') return 'Person';
@@ -587,7 +588,7 @@ function neo_asked_logs(string $logs): string
 }
 
 /**
- * The text that goes to Claude after the cached part: the language, the version, the newest MAX_HISTORY lines of the
+ * The text that goes to the model after the cached part: the language, the version, the newest MAX_HISTORY lines of the
  * chat before the line, the logs (neo_asked_logs), the line, and the owner's lines that came after it.
  */
 function neo_request_text(array $item, array $chat, string $logs): string
@@ -620,7 +621,7 @@ function neo_request_text(array $item, array $chat, string $logs): string
 }
 
 /**
- * A line of the chat as the text to Claude has it, `Who: text`, each further line of its text indented, so that only
+ * A line of the chat as the text to the model has it, `Who: text`, each further line of its text indented, so that only
  * the speaker starts a line; '' for one with no text.
  */
 function neo_said(array $line): string
@@ -641,25 +642,22 @@ function neo_lang_text(mixed $lang): string
 }
 
 /**
- * The request's JSON: the system text and the pack (cached for every language), the language file when there
- * is one (cached for its language), then the line with what goes with it.
+ * The request's JSON: one system message, the system text, the pack and then the language file when there is one,
+ * so that the host's prompt cache keeps the part every language shares; then the line with what goes with it.
  */
 function neo_request_json(string $pack, string $text, string $langText = ''): string
 {
-    $system = [
-        ['type' => 'text', 'text' => NEO_SYSTEM],
-        ['type' => 'text', 'text' => $pack, 'cache_control' => ['type' => 'ephemeral']],
-    ];
-    if ($langText !== '') $system[] = ['type' => 'text', 'text' => $langText, 'cache_control' => ['type' => 'ephemeral']];
+    $system = NEO_SYSTEM . "\n\n" . $pack . ($langText === '' ? '' : "\n\n" . $langText);
     return (string) json_encode([
         'model' => NEO_MODEL,
         'max_tokens' => 4000,
-        'system' => $system,
-        'messages' => [['role' => 'user', 'content' => $text]],
-        'output_config' => [
-            'effort' => 'low',
-            'format' => [
-                'type' => 'json_schema',
+        'reasoning_effort' => 'low',
+        'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $text]],
+        'response_format' => [
+            'type' => 'json_schema',
+            'json_schema' => [
+                'name' => 'reply',
+                'strict' => true,
                 'schema' => [
                     'type' => 'object',
                     'properties' => ['kind' => ['type' => 'string', 'enum' => ['question', 'feedback']], 'reply' => ['type' => 'string']],
@@ -672,13 +670,13 @@ function neo_request_json(string $pack, string $text, string $langText = ''): st
 }
 
 /**
- * Claude's answer to an item: ['kind' => question|feedback, 'reply' => text], or ['why' => reason]
- * when Claude cannot be used now.
+ * The model's answer to an item: ['kind' => question|feedback, 'reply' => text], or ['why' => reason]
+ * when the model cannot be used now.
  */
 function neo_ask(string $dir, array $item, int $started): array
 {
     if (is_file("$dir/off")) return ['why' => 'switched off'];
-    $file = neo_private('claude.key');
+    $file = neo_private(NEO_KEY_FILE);
     $key = trim((string) @file_get_contents($file));
     if ($key === '' || preg_match('/[^\x21-\x7e]/', $key)) {
         $state = !@file_exists($file) ? 'not there' : (!@is_readable($file) ? 'not readable' : ($key === '' ? 'empty' : 'odd characters'));
@@ -694,21 +692,16 @@ function neo_ask(string $dir, array $item, int $started): array
     $logs = (string) @file_get_contents("$dir/logs/" . basename((string) ($item['logs'] ?? '')));
     $text = neo_request_text($item, neo_chat($item['hash']), $logs === '' ? '(none came)' : $logs);
     neo_count_call($dir, time());
-    $got = neo_claude_call($key, neo_request_json($pack, $text, neo_lang_text($item['lang'] ?? null)));
+    $got = neo_model_call($key, neo_request_json($pack, $text, neo_lang_text($item['lang'] ?? null)));
     if ($got === null) return ['why' => 'no answer in ' . CALL_SEC . ' s'];
     [$status, $body] = $got;
     $answer = json_decode($body, true);
-    if ($status !== 200 || !is_array($answer)) {
-        $type = is_array($answer) && is_array($answer['error'] ?? null) ? (string) ($answer['error']['type'] ?? '') : '';
-        return ['why' => "status $status" . ($type !== '' ? " ($type)" : '')];
-    }
+    if ($status !== 200 || !is_array($answer)) return ['why' => "status $status"];
     neo_note_usage($dir, $answer, time());
-    $stop = (string) ($answer['stop_reason'] ?? '');
-    if ($stop !== 'end_turn') return ['why' => "stop reason $stop"];
-    $said = '';
-    foreach (is_array($answer['content'] ?? null) ? $answer['content'] : [] as $block) {
-        if (is_array($block) && ($block['type'] ?? '') === 'text' && is_string($block['text'] ?? null)) $said .= $block['text'];
-    }
+    $choice = is_array($answer['choices'][0] ?? null) ? $answer['choices'][0] : [];
+    $stop = (string) ($choice['finish_reason'] ?? '');
+    if ($stop !== 'stop') return ['why' => "stop reason $stop"];
+    $said = is_string($choice['message']['content'] ?? null) ? $choice['message']['content'] : '';
     $parsed = json_decode($said, true);
     $reply = is_array($parsed) && is_string($parsed['reply'] ?? null) ? neo_reply_text($parsed['reply']) : '';
     $kind = is_array($parsed) ? ($parsed['kind'] ?? '') : '';
@@ -717,17 +710,19 @@ function neo_ask(string $dir, array $item, int $started): array
 }
 
 /**
- * What a call used, one line in usage-YYYY-MM.log for the status page: the time, the model, and the tokens in, out,
- * read from the cache and written to it.
+ * What a call used, one line in usage-YYYY-MM.log for the status page: the time, the model, and the tokens in (not
+ * from the cache), out, read from the cache, and 0 for written to it, which this host does not bill.
  */
 function neo_note_usage(string $dir, array $answer, int $now): void
 {
     $usage = $answer['usage'] ?? null;
     if (!is_array($usage)) return;
-    $n = fn(string $key): int => is_int($usage[$key] ?? null) && $usage[$key] > 0 ? $usage[$key] : 0;
-    $model = substr((string) preg_replace('/[^A-Za-z0-9._-]/', '', is_string($answer['model'] ?? null) ? $answer['model'] : ''), 0, 60);
-    $line = implode("\t", [gmdate('Y-m-d\TH:i:s\Z', $now), $model === '' ? '-' : $model, $n('input_tokens'), $n('output_tokens'),
-        $n('cache_read_input_tokens'), $n('cache_creation_input_tokens')]);
+    $n = fn(mixed $v): int => is_int($v) && $v > 0 ? $v : 0;
+    $cached = $n($usage['prompt_tokens_details']['cached_tokens'] ?? null);
+    $input = max(0, $n($usage['prompt_tokens'] ?? null) - $cached);
+    $model = substr((string) preg_replace('#[^A-Za-z0-9._/-]#', '', is_string($answer['model'] ?? null) ? $answer['model'] : ''), 0, 60);
+    $line = implode("\t", [gmdate('Y-m-d\TH:i:s\Z', $now), $model === '' ? '-' : $model, $input,
+        $n($usage['completion_tokens'] ?? null), $cached, 0]);
     @file_put_contents("$dir/usage-" . gmdate('Y-m', $now) . '.log', "$line\n", FILE_APPEND | LOCK_EX);
 }
 

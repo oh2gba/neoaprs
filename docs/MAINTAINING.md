@@ -139,7 +139,7 @@ The login entry's value is one JSON object, with made-up values:
 
 Neo's pack and language files lie in the site's closed folder `private/keep/` (mode 600, put there by `deploy.sh --site` in a session of its own before the code that reads them). Three things keep them from being served: the rule of `private/` (`Require all denied`), the folder's own `.htaccess` with the same rule, and the mode, which lets only the account read them. Nothing that git tracks may lie in that folder but its `.htaccess`.
 
-Neo's key (`claude.key`, the Claude API key) never lies in the web folder at all: it is a file of mode 600 in a folder of the account's home beside a copy of `pack.txt`, outside everything the web serves, and `deploy.sh` never uploads it (the site's login does not reach that folder). `neo.php` finds it there and looks for it nowhere else. To change the key, put the new file there by hand with the account's main login, and keep no copy on a computer; the key's one other home is the secret store.
+Neo's key (`inference.key`, the Hetzner Inference Token) never lies in the web folder at all: it is a file of mode 600 in a folder of the account's home beside a copy of `pack.txt`, outside everything the web serves, and `deploy.sh` never uploads it (the site's login does not reach that folder). `neo.php` finds it there and looks for it nowhere else. To change the key, put the new file there by hand with the account's main login, and keep no copy on a computer; the key's one other home is the secret store.
 
 ## A chat's key, claimed or lost
 

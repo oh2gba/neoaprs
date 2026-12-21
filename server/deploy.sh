@@ -9,7 +9,7 @@
 #                             private/keep/ (their .htaccess, mode 644), then Neo's keep: private/keep/pack.txt
 #                             and private/keep/lang/<code>.txt (a file for each language of the
 #                             page), made now by scripts/neo-pack from this checkout, created with
-#                             mode 600 (the Claude API key is never uploaded: it lies outside the web
+#                             mode 600 (the model's key is never uploaded: it lies outside the web
 #                             folder, where server/neo/private/neo.php finds it); then, in a second
 #                             session, the version page and the project page (site/ as it is, and
 #                             server/neo/ as it is but lang/, whose guidance reaches the server only

@@ -1,6 +1,6 @@
 """Neo's server (server/neo/neo/say.php, tick.php and private/neo.php) under PHP's web server on the
-loopback, in a folder laid out as the site is, with the Claude API, the mail and the worker's own
-request to tick.php stood in for: a line is answered, feedback is thanked, whatever keeps Claude from
+loopback, in a folder laid out as the site is, with the model's API, the mail and the worker's own
+request to tick.php stood in for: a line is answered, feedback is thanked, whatever keeps the model from
 answering gives the fixed reply, an old version is answered with the newer one named, and only an installation the update
 check saw ten minutes ago may write."""
 
@@ -35,16 +35,16 @@ pytestmark = posix_only
 ROOT = Path(__file__).resolve().parent.parent
 LATEST = "0.40.0"
 STUB = """<?php
-// The Claude API, the mail and the worker's request to tick.php, stood in for. claude.json says what
+// The model's API, the mail and the worker's request to tick.php, stood in for. model.json says what
 // the API answers: {"status", "body"}, or {"none": true} for no answer in time; each request goes to
 // requests.jsonl with the key it carried. The header X-Test-Address stands for the caller's address.
 putenv('NEO_PRIVATE=' . getenv('TEST_NEO_PRIVATE'));
 if (isset($_SERVER['HTTP_X_TEST_ADDRESS'])) $_SERVER['REMOTE_ADDR'] = $_SERVER['HTTP_X_TEST_ADDRESS'];
-function neo_claude_call(string $key, string $json): ?array
+function neo_model_call(string $key, string $json): ?array
 {
     $folder = getenv('TEST_FOLDER');
     file_put_contents("$folder/requests.jsonl", json_encode(['key' => $key, 'request' => json_decode($json, true)]) . "\\n", FILE_APPEND);
-    $said = json_decode((string) file_get_contents("$folder/claude.json"), true);
+    $said = json_decode((string) file_get_contents("$folder/model.json"), true);
     if (!empty($said['delay'])) usleep((int) ($said['delay'] * 1000000));
     return !empty($said['none']) ? null : [(int) $said['status'], (string) $said['body']];
 }
@@ -60,15 +60,19 @@ function neo_kick(): void
 """
 
 
-def claude_says(kind: str, reply: str) -> dict[str, Any]:
+def model_says(kind: str, reply: str) -> dict[str, Any]:
     body = {
-        "id": "msg_1",
-        "type": "message",
-        "role": "assistant",
-        "model": "claude-sonnet-5-5",
-        "stop_reason": "end_turn",
-        "content": [{"type": "text", "text": json.dumps({"kind": kind, "reply": reply})}],
-        "usage": {"input_tokens": 10, "output_tokens": 10},
+        "id": "chatcmpl-1",
+        "object": "chat.completion",
+        "model": "zai-org/GLM-5.3-Flash",
+        "choices": [
+            {
+                "index": 0,
+                "message": {"role": "assistant", "content": json.dumps({"kind": kind, "reply": reply})},
+                "finish_reason": "stop",
+            }
+        ],
+        "usage": {"prompt_tokens": 10, "completion_tokens": 10, "total_tokens": 20},
     }
     return {"status": 200, "body": json.dumps(body)}
 
@@ -100,10 +104,10 @@ class Server:
             shutil.copy(ROOT / "server" / name, self.site / name)
         (self.site / "log" / "latest.json").write_text(json.dumps({"version": LATEST}))
         self.private.mkdir()
-        (self.private / "claude.key").write_text("sk-test-key\n")
+        (self.private / "inference.key").write_text("hit_test-key\n")
         (self.private / "pack.txt").write_text("THE MANUAL\n")
         (self.folder / "stub.php").write_text(STUB, encoding="utf-8")
-        self.claude(claude_says("question", "Open Settings, Radio."))
+        self.model(model_says("question", "Open Settings, Radio."))
         environment = {
             "PATH": os.environ["PATH"],
             "TEST_FOLDER": str(self.folder),
@@ -137,8 +141,8 @@ class Server:
             self.process.terminate()
             self.process.wait(10)
 
-    def claude(self, said: dict[str, Any]) -> None:
-        (self.folder / "claude.json").write_text(json.dumps(said))
+    def model(self, said: dict[str, Any]) -> None:
+        (self.folder / "model.json").write_text(json.dumps(said))
 
     def seen(self, ident: str, seconds_ago: float = 3600) -> str:
         ids = self.site / "private" / "ids"
@@ -264,12 +268,13 @@ def test_a_question_is_answered_in_the_chat_file_that_is_named_by_the_hash_of_th
     served = server.chat_file(ident).read_text(encoding="utf-8")
     assert ident not in served and "LOG LINE" not in served, "neither the id nor the logs are served"
     [asked] = server.requests()
-    assert asked["key"] == "sk-test-key"
+    assert asked["key"] == "hit_test-key"
     request = asked["request"]
-    assert request["model"] == "claude-sonnet-5-5"
-    assert request["system"][1] == {"type": "text", "text": "THE MANUAL\n", "cache_control": {"type": "ephemeral"}}
-    assert request["output_config"]["format"]["type"] == "json_schema"
-    [message] = request["messages"]
+    assert request["model"] == "zai-org/GLM-5.3-Flash"
+    assert request["reasoning_effort"] == "low"
+    assert request["response_format"]["type"] == "json_schema"
+    system, message = request["messages"]
+    assert system["role"] == "system" and system["content"].endswith("\n\nTHE MANUAL\n")
     assert message["role"] == "user"
     for part in ("Language of the reply: fi", f"NeoAPRS {LATEST} on linux", "LOG LINE 1", "How do I set my call?"):
         assert part in message["content"]
@@ -281,7 +286,7 @@ def test_a_question_is_answered_in_the_chat_file_that_is_named_by_the_hash_of_th
     assert (server.store / "bundles" / entry["bundle"]).read_bytes().startswith(b"PK\x03\x04")
 
 
-def test_the_language_file_goes_as_a_second_cached_block_after_the_pack_and_none_for_an_unknown_language(
+def test_the_language_file_goes_after_the_pack_so_every_language_shares_its_cache_and_none_for_an_unknown_language(
     server: Server,
 ) -> None:
     (server.private / "lang").mkdir()
@@ -291,15 +296,9 @@ def test_the_language_file_goes_as_a_second_cached_block_after_the_pack_and_none
     for n, lang in enumerate(("fi", "xx"), start=1):
         server.say(ident, text=f"line {n}", lang=lang)
         assert server.answered(ident, 2 * n)["lines"][-1]["text"] == "Open Settings, Radio.", lang
-    cached = {"type": "ephemeral"}
-    finnish, unknown = (asked["request"]["system"] for asked in server.requests())
-    assert finnish[1] == {"type": "text", "text": "THE MANUAL\n", "cache_control": cached}
-    assert finnish[2] == {
-        "type": "text",
-        "text": "HOW FINNISH HAMS TALK\nOpen in browser = Avaa selaimessa",
-        "cache_control": cached,
-    }
-    assert len(finnish) == 3 and unknown == finnish[:2], "the pack's cache is shared by every language"
+    finnish, unknown = (asked["request"]["messages"][0]["content"] for asked in server.requests())
+    assert unknown.endswith("THE MANUAL\n")
+    assert finnish == unknown + "\n\nHOW FINNISH HAMS TALK\nOpen in browser = Avaa selaimessa", "the pack comes first"
 
 
 def lang_text(private: Path, lang: str) -> str:
@@ -335,24 +334,24 @@ def test_a_language_file_is_read_only_for_a_language_of_the_page_that_has_one(tm
 
 def test_what_each_call_used_is_kept_one_line_a_call_for_the_status_page(server: Server) -> None:
     ident = server.seen(install_id())
-    used = claude_says("question", "Open Settings.")
+    used = model_says("question", "Open Settings.")
     body = json.loads(used["body"])
     body["usage"] = {
-        "input_tokens": 1200,
-        "output_tokens": 80,
-        "cache_read_input_tokens": 9000,
-        "cache_creation_input_tokens": 300,
+        "prompt_tokens": 10200,
+        "completion_tokens": 80,
+        "total_tokens": 10280,
+        "prompt_tokens_details": {"cached_tokens": 9000},
     }
-    server.claude({"status": 200, "body": json.dumps(body)})
+    server.model({"status": 200, "body": json.dumps(body)})
     server.say(ident)
     server.answered(ident, 2)
-    server.claude({"status": 529, "body": json.dumps({"type": "error", "error": {"type": "overloaded_error"}})})
+    server.model({"status": 529, "body": json.dumps({"error": {"message": "overloaded"}})})
     server.say(ident, text="Again?")
     server.answered(ident, 4)
     lines = [path.read_text().splitlines() for path in server.store.glob("usage-*.log")]
     assert len(lines) == 1 and len(lines[0]) == 1, "one line for the call that was answered, none for the refused one"
     at, *rest = lines[0][0].split("\t")
-    assert rest == ["claude-sonnet-5-5", "1200", "80", "9000", "300"]
+    assert rest == ["zai-org/GLM-5.3-Flash", "1200", "80", "9000", "0"]
     assert len(at) == 20 and at.endswith("Z")
 
 
@@ -363,14 +362,14 @@ def test_the_chat_so_far_goes_with_the_next_line(server: Server) -> None:
     server.say(ident, "second question")
     chat = server.answered(ident, 4)
     assert [line["id"] for line in chat["lines"]] == [1, 2, 3, 4]
-    content = server.requests()[1]["request"]["messages"][0]["content"]
+    content = server.requests()[1]["request"]["messages"][-1]["content"]
     assert "Person: first question\nNeo: Open Settings, Radio." in content
     assert content.count("second question") == 1
 
 
 def test_feedback_is_thanked_and_kept_for_the_project(server: Server) -> None:
     ident = server.seen(install_id())
-    server.claude(claude_says("feedback", "Thank you, it is passed on."))
+    server.model(model_says("feedback", "Thank you, it is passed on."))
     server.say(ident, "Please add a dark map")
     chat = server.answered(ident, 2)
     assert chat["lines"][1]["text"] == "Thank you, it is passed on."
@@ -383,49 +382,49 @@ def test_feedback_is_thanked_and_kept_for_the_project(server: Server) -> None:
     [
         ("no_key", "no key"),
         ("off", "switched off"),
-        ("error", "status 529 (overloaded_error)"),
+        ("error", "status 529"),
         ("none", "no answer in 100 s"),
         ("pace", "the pace of 2 calls a minute"),
         ("form", "an answer not of the form asked"),
-        ("refusal", "stop reason refusal"),
+        ("length", "stop reason length"),
     ],
 )
-def test_whatever_keeps_claude_from_answering_gives_the_fixed_reply_and_its_reason_in_the_log(
+def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_reason_in_the_log(
     server: Server, setup: str, reason: str
 ) -> None:
     ident = server.seen(install_id())
     server.store.mkdir(parents=True, exist_ok=True)
     now = int(time.time())
     if setup == "no_key":
-        (server.private / "claude.key").unlink()
+        (server.private / "inference.key").unlink()
     elif setup == "off":
         (server.store / "off").write_text("")
     elif setup == "error":
-        server.claude({"status": 529, "body": json.dumps({"type": "error", "error": {"type": "overloaded_error"}})})
+        server.model({"status": 529, "body": json.dumps({"error": {"message": "overloaded"}})})
     elif setup == "none":
-        server.claude({"none": True})
+        server.model({"none": True})
     elif setup == "pace":
         (server.store / "calls.json").write_text(json.dumps({"month": "", "count": 0, "recent": [now - 30, now - 29]}))
     elif setup == "form":
-        server.claude(
+        server.model(
             {
                 "status": 200,
-                "body": json.dumps({"stop_reason": "end_turn", "content": [{"type": "text", "text": "plain words"}]}),
+                "body": json.dumps({"choices": [{"message": {"content": "plain words"}, "finish_reason": "stop"}]}),
             }
         )
-    elif setup == "refusal":
-        server.claude({"status": 200, "body": json.dumps({"stop_reason": "refusal", "content": []})})
+    elif setup == "length":
+        server.model({"status": 200, "body": json.dumps({"choices": [{"message": {"content": ""}, "finish_reason": "length"}]})})
     server.say(ident)
     chat = server.answered(ident, 2)
     assert chat["lines"][1] == {"id": 2, "at": chat["lines"][1]["at"], "from": "neo", "code": "received"}
     assert server.mails()[0]["subject"].startswith("[waiting] ")
     assert reason in server.log()
-    called = setup in ("error", "none", "form", "refusal")
+    called = setup in ("error", "none", "form", "length")
     assert len(server.requests()) == (1 if called else 0)
 
 
 @pytest.mark.parametrize("used", ["day", "month"])
-def test_past_the_calls_of_the_day_or_the_month_claude_is_not_called_and_the_log_says_so_once(
+def test_past_the_calls_of_the_day_or_the_month_the_model_is_not_called_and_the_log_says_so_once(
     server: Server, used: str
 ) -> None:
     ident = server.seen(install_id())
@@ -529,7 +528,7 @@ def request_text(chat: dict[str, Any], line: int, logs: str) -> str:
     return done.stdout
 
 
-def test_what_goes_to_claude_is_the_newest_ten_lines_and_the_newest_sixteen_kilobytes_of_logs() -> None:
+def test_what_goes_to_the_model_is_the_newest_ten_lines_and_the_newest_sixteen_kilobytes_of_logs() -> None:
     if PHP is None:
         pytest.skip("needs php")
     lines = [
@@ -585,7 +584,7 @@ def request_text_with_line(said: str) -> str:
     return done.stdout
 
 
-def test_the_digests_summary_check_packets_and_logs_end_each_get_a_share_of_what_goes_to_claude() -> None:
+def test_the_digests_summary_check_packets_and_logs_end_each_get_a_share_of_what_goes_to_the_model() -> None:
     if PHP is None:
         pytest.skip("needs php")
     sizes = dict(DIGEST)
@@ -666,20 +665,20 @@ def test_a_chat_no_one_wrote_to_for_half_a_year_is_removed_once_a_day(server: Se
     assert kept.exists(), "once a day"
 
 
-def test_an_older_version_is_answered_like_any_other_and_claude_is_told_which_version_is_out(server: Server) -> None:
+def test_an_older_version_is_answered_like_any_other_and_the_model_is_told_which_version_is_out(server: Server) -> None:
     ident = server.seen(install_id())
-    server.claude(claude_says("question", "Open Settings. Version 0.40.0 is out."))
+    server.model(model_says("question", "Open Settings. Version 0.40.0 is out."))
     code, answer = server.say(ident, version="0.36.0")
     assert code == 200 and answer["state"] == "queued"
     lines = server.answered(ident, 2)["lines"]
     assert [(line["from"], line.get("code")) for line in lines] == [("user", None), ("neo", None)]
-    asked = server.requests()[-1]["request"]["messages"][0]["content"]
+    asked = server.requests()[-1]["request"]["messages"][-1]["content"]
     assert f"NeoAPRS 0.36.0 on linux\nA newer version is out: {LATEST}\n" in str(asked)
 
-    server.claude(claude_says("question", "Open Settings."))
+    server.model(model_says("question", "Open Settings."))
     assert server.say(ident, version=LATEST)[1]["state"] == "queued"
     server.answered(ident, 4)
-    assert "A newer version is out" not in str(server.requests()[-1]["request"]["messages"][0]["content"])
+    assert "A newer version is out" not in str(server.requests()[-1]["request"]["messages"][-1]["content"])
     assert server.say(ident, version="0.40.1.dev3")[1]["state"] == "queued", "a newer one is no older one"
 
 
@@ -828,7 +827,7 @@ def test_a_line_of_the_owner_carries_his_call_from_its_name_as_by_and_a_name_wit
     assert list(outbox.iterdir()) == []
 
 
-def test_the_owners_lines_are_marked_as_his_for_claude_before_the_line_and_after_it(server: Server) -> None:
+def test_the_owners_lines_are_marked_as_his_for_the_model_before_the_line_and_after_it(server: Server) -> None:
     ident = server.seen(install_id())
     queue = server.store / "queue"
     queue.mkdir(parents=True)
@@ -856,7 +855,7 @@ def test_the_owners_lines_are_marked_as_his_for_claude_before_the_line_and_after
     (queue / "20261206-100000-aaaaaa.json").write_text(json.dumps(item))
     server.tick()
     server.answered(ident, 6)
-    content = server.requests()[0]["request"]["messages"][0]["content"]
+    content = server.requests()[0]["request"]["messages"][-1]["content"]
     so_far = content[content.index("<conversation_so_far>") : content.index("</conversation_so_far>")]
     assert so_far.splitlines()[1:] == [
         "Person: first question",
@@ -875,7 +874,7 @@ def test_neo_keeps_out_of_a_chat_the_owner_is_in_until_he_closes_it_or_a_day_has
     ident, other = install_id(), install_id()
     for one in (ident, other):
         server.seen(one)
-    server.claude(claude_says("question", "Open Settings."))
+    server.model(model_says("question", "Open Settings."))
     assert server.say(ident, "How do I set my call?")[0] == 200
     assert len(server.answered(ident, 2)["lines"]) == 2
     outbox = server.store / "outbox"
@@ -889,7 +888,7 @@ def test_neo_keeps_out_of_a_chat_the_owner_is_in_until_he_closes_it_or_a_day_has
     lines = server.answered(ident, 4)["lines"]
     assert [line["from"] for line in lines] == ["user", "neo", "neo", "user"], "no line of Neo after the person's"
     assert lines[-1]["state"] == "done"
-    assert len(server.requests()) == asked, "Claude was not asked"
+    assert len(server.requests()) == asked, "the model was not asked"
     assert server.listed()[-1]["kind"] == "quiet"
     assert "(nothing: the owner is in this chat)" in server.mails()[-1]["body"]
 
@@ -1052,8 +1051,8 @@ async def test_the_daemon_says_a_line_and_reads_the_answer_from_the_server_also_
         ("user", "Where is the beacon set?", "done"),
         ("neo", "Open Settings, Radio.", "done"),
     ]
-    assert "THE LOGS" in server.requests()[0]["request"]["messages"][0]["content"]
-    assert "Language of the reply: de" in server.requests()[0]["request"]["messages"][0]["content"]
+    assert "THE LOGS" in server.requests()[0]["request"]["messages"][-1]["content"]
+    assert "Language of the reply: de" in server.requests()[0]["request"]["messages"][-1]["content"]
 
 
 def stored(server: Server) -> list[str]:
@@ -1110,7 +1109,7 @@ def test_past_the_total_of_logs_a_line_is_taken_and_answered_without_its_logs(se
     assert code == 200 and answer["state"] == "queued"
     server.answered(ident, 2)
     assert [p.name for p in logs.iterdir()] == ["earlier.txt"]
-    content = server.requests()[0]["request"]["messages"][0]["content"]
+    content = server.requests()[0]["request"]["messages"][-1]["content"]
     assert "RADIO HEARD" not in content and "(none came)" in content
     assert "the logs of a line were not kept" in server.log()
 
@@ -1249,13 +1248,13 @@ def test_the_pack_is_looked_for_in_the_closed_folder_of_the_site_first_and_the_k
     keep = hosted / "keep"
     keep.mkdir()
     (keep / "pack.txt").write_text("THE PACK\n")
-    (keep / "claude.key").write_text("sk-made-up\n")
+    (keep / "inference.key").write_text("sk-made-up\n")
     older = tmp_path / "home" / "older"
     older.mkdir()
     (older / "pack.txt").write_text("AN OLDER PACK\n")
-    (older / "claude.key").write_text("sk-older\n")
+    (older / "inference.key").write_text("sk-older\n")
     assert neo_private(hosted, "pack.txt", tmp_path / "home") == str(keep / "pack.txt")
-    assert neo_private(hosted, "claude.key", tmp_path / "home") == str(older / "claude.key")
+    assert neo_private(hosted, "inference.key", tmp_path / "home") == str(older / "inference.key")
 
 
 def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home_is_used(
@@ -1264,12 +1263,12 @@ def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home
     """The code may go up before the key and the pack: the folder an older deploy kept them in serves meanwhile."""
     home = tmp_path / "home"
     (home / "notes").mkdir()
-    (home / "notes" / "claude.key").write_text("not Neo's\n")
+    (home / "notes" / "inference.key").write_text("not Neo's\n")
     older = home / "older"
     older.mkdir()
     (older / "pack.txt").write_text("AN OLDER PACK\n")
-    (older / "claude.key").write_text("sk-older\n")
-    assert neo_private(hosted, "claude.key", home) == str(older / "claude.key")
+    (older / "inference.key").write_text("sk-older\n")
+    assert neo_private(hosted, "inference.key", home) == str(older / "inference.key")
     assert neo_private(hosted, "pack.txt", home) == str(older / "pack.txt")
     # the host may show the web root at another path than the home: the home it names is asked first
     account = tmp_path / "account"
@@ -1279,7 +1278,7 @@ def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home
     (hosted / "keep").mkdir()
     (hosted / "keep" / "pack.txt").write_text("THE PACK\n")
     assert neo_private(hosted, "pack.txt", home) == str(hosted / "keep" / "pack.txt")
-    assert neo_private(hosted, "claude.key", home) == str(older / "claude.key"), "each file by itself"
+    assert neo_private(hosted, "inference.key", home) == str(older / "inference.key"), "each file by itself"
 
 
 def test_with_neither_place_the_closed_folder_is_named_for_the_pack_and_the_key_has_its_own_place_outside(
@@ -1287,8 +1286,8 @@ def test_with_neither_place_the_closed_folder_is_named_for_the_pack_and_the_key_
 ) -> None:
     assert neo_private(hosted, "pack.txt", tmp_path / "empty") == str(hosted / "keep" / "pack.txt")
     (hosted / "keep").mkdir()
-    (hosted / "keep" / "claude.key").write_text("sk-in-the-web-folder\n")
-    assert neo_private(hosted, "claude.key", tmp_path / "empty") == str(hosted.parents[2] / "claude.key")
+    (hosted / "keep" / "inference.key").write_text("sk-in-the-web-folder\n")
+    assert neo_private(hosted, "inference.key", tmp_path / "empty") == str(hosted.parents[2] / "inference.key")
 
 
 def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_data_it_names_when_asked() -> None:

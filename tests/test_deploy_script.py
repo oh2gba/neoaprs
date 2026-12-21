@@ -34,7 +34,7 @@ HOST = "sftp://host.invalid:2222"
 CURL = """#!/usr/bin/env bash
 printf '%s\\n' "=== curl" "$@" >> "$CURL_ARGS"
 for a in "$@"; do case "$a" in "rm "*) if [ -e "$CURL_ARGS.rm-fails" ]; then exit 21; fi ;; esac; done
-for a in "$@"; do case "$a" in */claude.key) cp "$a" "$CURL_ARGS.key" 2>/dev/null || : ;; esac; done
+for a in "$@"; do case "$a" in *.key) cp "$a" "$CURL_ARGS.key" 2>/dev/null || : ;; esac; done
 """
 PACK_SCRIPT = """import sys
 from pathlib import Path
@@ -174,7 +174,7 @@ def test_the_site_upload_has_the_tracked_files_and_not_an_untracked_ignored_or_d
     assert langs == [f"{HOST}/private/keep/lang/en.txt", f"{HOST}/private/keep/lang/fi.txt"], "beside the pack"
     assert "-*chmod 600 /private/keep/lang/fi.txt" in args
     assert f"{HOST}/lang/fi.txt" not in args, "the guidance goes up inside the language files only"
-    assert not any(a.endswith("claude.key") for a in args)
+    assert not any(a.endswith((".key")) for a in args)
     expected = {
         "server/version.php",
         "server/latest.php",
@@ -230,7 +230,7 @@ def test_the_list_shows_the_same_without_asking_the_network(repo: Path, tools: P
         "private/keep/lang/en.txt",
         "private/keep/lang/fi.txt",
     } <= {line.strip() for line in listed.splitlines()}
-    assert not any("claude.key" in line for line in listed.splitlines()), "the key is never part of an upload"
+    assert not any(".key" in line for line in listed.splitlines()), "the key is never part of an upload"
     assert "lang/fi.txt" not in {line.strip() for line in listed.splitlines()}
     assert not any(word in listed for word in ("draft.html", "leaked.txt", "ignored.txt", "send.php.orig", "gone.html"))
     assert "skipped, not tracked by git" in done.stderr and "draft.html" in done.stderr
@@ -551,7 +551,7 @@ def test_the_key_of_neo_is_never_uploaded_even_when_old_settings_still_name_it(r
     keyed(tools)
     done, args = run(repo, tools, "--site")
     assert done.returncode == 0, done.stderr
-    assert not any("claude.key" in a for a in args), "no upload names the key"
+    assert not any(a.endswith(".key") for a in args), "no upload names the key"
     assert not any("sk-made-up-key" in a for a in args), "the key is never on curl's command line"
     assert not (repo.parent / "curl-args.txt.key").exists(), "no file of the key was made for curl"
     assert "sk-made-up-key" not in done.stdout + done.stderr
@@ -587,7 +587,7 @@ def test_without_a_tracked_rule_of_the_keep_nothing_is_uploaded(repo: Path, tool
 @pytest.mark.parametrize(
     "name",
     [
-        "server/neo/private/keep/claude.key",
+        "server/neo/private/keep/inference.key",
         "site/private/keep/pack.txt",
         "server/neo/private/keep/x",
         "server/neo/private/keep/lang/fi.txt",
@@ -607,7 +607,7 @@ def test_the_keep_folder_of_the_repository_holds_only_its_rule_and_git_ignores_t
     assert "Require all denied" in (keep / ".htaccess").read_text(encoding="utf-8")
     assert "Require all denied" in (keep.parent / ".htaccess").read_text(encoding="utf-8")
     done = subprocess.run(
-        ["git", "-C", str(ROOT), "check-ignore", "-q", "server/neo/private/keep/claude.key"], capture_output=True
+        ["git", "-C", str(ROOT), "check-ignore", "-q", "server/neo/private/keep/inference.key"], capture_output=True
     )
     assert done.returncode == 0, "a file put there by hand is never committed"
 
