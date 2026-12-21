@@ -56,6 +56,11 @@ function neo_kick(): void
 {
     file_put_contents(getenv('TEST_FOLDER') . '/kicks', 'k', FILE_APPEND);
 }
+function neo_models_call(string $key): ?string
+{
+    file_put_contents(getenv('TEST_FOLDER') . '/models-calls', 'm', FILE_APPEND);
+    return json_encode(['data' => [['id' => 'other', 'max_model_len' => 1], ['id' => 'zai-org/GLM-5.3-Flash', 'max_model_len' => 1048576]]]);
+}
 """
 
 
@@ -419,6 +424,17 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
     called = setup in ("error", "none", "form", "length")
     # a connection closed at once is how a request too large is refused: it is sent again smaller
     assert len(server.requests()) == (2 if setup == "none" else 1 if called else 0)
+
+
+def test_the_models_window_is_kept_once_a_day_for_the_status_page(server: Server) -> None:
+    ident = server.seen(install_id())
+    server.say(ident)
+    server.answered(ident, 2)
+    server.say(ident, text="Again?")
+    server.answered(ident, 4)
+    kept = json.loads((server.store / "window.json").read_text())
+    assert (kept["model"], kept["window"]) == ("zai-org/GLM-5.3-Flash", 1048576)
+    assert (server.folder / "models-calls").read_text() == "m", "once a day"
 
 
 def test_the_models_429_gives_the_fixed_reply_and_the_log_says_so_once_a_day(server: Server) -> None:

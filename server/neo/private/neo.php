@@ -208,6 +208,23 @@ if (!function_exists('neo_model_call')) {
     }
 }
 
+if (!function_exists('neo_models_call')) {
+    /** GET NEO_API's list of models; its body, or null when none came. */
+    function neo_models_call(string $key): ?string
+    {
+        if (!function_exists('curl_init')) return null;
+        $c = curl_init(dirname(NEO_API, 2) . '/models');
+        curl_setopt_array($c, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $key],
+        ]);
+        $body = curl_exec($c);
+        return is_string($body) && (int) curl_getinfo($c, CURLINFO_RESPONSE_CODE) === 200 ? $body : null;
+    }
+}
+
 if (!function_exists('neo_kick')) {
     /** Ask tick.php to start a run of the worker, without waiting for it. */
     function neo_kick(): void
@@ -646,6 +663,7 @@ function neo_ask(string $dir, array $item): array
     }
     $pack = (string) @file_get_contents(neo_private('pack.txt'));
     if (trim($pack) === '') return ['why' => 'no pack'];
+    neo_note_window($dir, $key, time());
     $got = null;
     foreach ([false, true] as $smaller) {
         $logs = neo_line_logs($dir, $item, $smaller);
@@ -689,6 +707,24 @@ function neo_note_usage(string $dir, array $answer, int $now): void
     $line = implode("\t", [gmdate('Y-m-d\TH:i:s\Z', $now), $model === '' ? '-' : $model, $input,
         $n($usage['completion_tokens'] ?? null), $cached, 0]);
     @file_put_contents("$dir/usage-" . gmdate('Y-m', $now) . '.log', "$line\n", FILE_APPEND | LOCK_EX);
+}
+
+/**
+ * Once a day, the context window of NEO_MODEL as the API's list of models gives it (max_model_len), kept in
+ * window.json beside the usage log for the status page.
+ */
+function neo_note_window(string $dir, string $key, int $now): void
+{
+    $path = "$dir/window.json";
+    $kept = json_decode((string) @file_get_contents($path), true);
+    if (is_array($kept) && (int) ($kept['at'] ?? 0) > $now - 86400) return;
+    $list = json_decode((string) neo_models_call($key), true);
+    foreach (is_array($list['data'] ?? null) ? $list['data'] : [] as $model) {
+        if (($model['id'] ?? null) === NEO_MODEL && is_int($model['max_model_len'] ?? null)) {
+            @file_put_contents($path, json_encode(['model' => NEO_MODEL, 'window' => $model['max_model_len'], 'at' => $now]), LOCK_EX);
+            return;
+        }
+    }
 }
 
 /** Answer the oldest line of the queue. One worker at a time; another run returns at once. */
