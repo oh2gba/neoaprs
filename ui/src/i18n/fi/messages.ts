@@ -47,17 +47,14 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_what": "Kysymykset ja palaute, jaetaan kehittäjälle",
   "messages.explain.neo.title": "Kuka täällä vastaa",
   "messages.explain.neo.line1":
-    "Rivisi menee neo.oh2gba.eu:hun asetustesi, sijaintisi, lokiesi ja hiljattain kuultujen pakettien kanssa. Tekoäly vastaa ohjeen ja koodin avulla.",
-  "messages.explain.neo.line2":
-    "OH2GBA lukee jokaisen rivin. Kun hän vastaa itse, rivillä on hänen kutsunsa ja Neo on hiljaa.",
+    "EU:ssa toimiva tekoäly vastaa kysymykseesi asetustesi ja lokiesi avulla. GDPR:n mukainen.",
+  "messages.explain.neo.line2": "OH2GBA lukee mukana ja vastaa joskus itse.",
   "messages.explain.neo.picture":
-    "Rivisi, asetuksesi ja lokisi kulkevat neo.oh2gba.eu:hun, joka lisää käyttöohjeen ja lähdekoodin; tekoälyn vastaus palaa keskusteluusi.",
+    "Kysymyksesi, asetuksesi ja lokisi menevät NeoAPRS:stä neo.oh2gba.eu:hun; EU:ssa toimiva tekoäly vastaa keskusteluun, ja OH2GBA lukee mukana.",
   "messages.explain.neo.neoaprs": "Oma NeoAPRS",
   "messages.explain.neo.ai": "Tekoäly",
-  "messages.explain.neo.your_line": "Rivisi",
+  "messages.explain.neo.your_question": "Kysymyksesi",
   "messages.explain.neo.logs": "Lokit",
-  "messages.explain.neo.manual": "Käyttöohje",
-  "messages.explain.neo.source": "Lähdekoodi",
   "messages.explain.neo.answer": "Vastaus",
   "messages.explain.neo.reader1": "OH2GBA lukee mukana",
   "messages.explain.neo.reader2": "ja vastaa omalla kutsullaan",

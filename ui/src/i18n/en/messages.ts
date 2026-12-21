@@ -44,18 +44,14 @@ export const messages = {
   "messages.neo_title": "Neo",
   "messages.neo_what": "Questions and feedback, shared with the developer",
   "messages.explain.neo.title": "Who answers here",
-  "messages.explain.neo.line1":
-    "Your line goes to neo.oh2gba.eu with your settings and position, your logs and the packets heard lately. An AI answers from the manual and source.",
-  "messages.explain.neo.line2":
-    "OH2GBA reads every line. When he answers himself, his call is on the line and Neo keeps quiet.",
+  "messages.explain.neo.line1": "An AI in the EU answers your question, using your settings and logs. GDPR compliant.",
+  "messages.explain.neo.line2": "OH2GBA reads along and may answer himself.",
   "messages.explain.neo.picture":
-    "Your line, settings and logs go from your NeoAPRS to neo.oh2gba.eu, which adds the manual and the source; an AI's answer comes back to your chat.",
+    "Your question, settings and logs go from your NeoAPRS to neo.oh2gba.eu; an AI in the EU answers in your chat, and OH2GBA reads along.",
   "messages.explain.neo.neoaprs": "Your NeoAPRS",
   "messages.explain.neo.ai": "AI",
-  "messages.explain.neo.your_line": "Your line",
+  "messages.explain.neo.your_question": "Your question",
   "messages.explain.neo.logs": "Logs",
-  "messages.explain.neo.manual": "Manual",
-  "messages.explain.neo.source": "Source",
   "messages.explain.neo.answer": "The answer",
   "messages.explain.neo.reader1": "OH2GBA reads along",
   "messages.explain.neo.reader2": "and answers with his call",

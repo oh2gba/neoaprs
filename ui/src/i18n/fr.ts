@@ -409,17 +409,14 @@ export const fr: Catalogue = {
   "messages.neo_what": "Questions et commentaires, partagés avec le développeur",
   "messages.explain.neo.title": "Qui répond ici",
   "messages.explain.neo.line1":
-    "Votre ligne part vers neo.oh2gba.eu avec vos réglages et position, vos journaux et les paquets entendus récemment. Une IA répond avec manuel et code.",
-  "messages.explain.neo.line2":
-    "OH2GBA lit chaque ligne. Quand il répond lui-même, son indicatif figure sur la ligne et Neo se tait.",
+    "Une IA dans l'UE répond à votre question à l'aide de vos réglages et journaux. Conforme au RGPD.",
+  "messages.explain.neo.line2": "OH2GBA lit aussi et répond parfois lui-même.",
   "messages.explain.neo.picture":
-    "Votre ligne, vos réglages et vos journaux vont à neo.oh2gba.eu, qui ajoute le manuel et le code\u00a0; la réponse d'une IA revient dans votre chat.",
+    "Votre question, vos réglages et journaux partent de votre NeoAPRS vers neo.oh2gba.eu ; une IA dans l'UE répond dans votre conversation, et OH2GBA lit aussi.",
   "messages.explain.neo.neoaprs": "Votre NeoAPRS",
   "messages.explain.neo.ai": "IA",
-  "messages.explain.neo.your_line": "Votre ligne",
+  "messages.explain.neo.your_question": "Votre question",
   "messages.explain.neo.logs": "Journaux",
-  "messages.explain.neo.manual": "Manuel",
-  "messages.explain.neo.source": "Code source",
   "messages.explain.neo.answer": "La réponse",
   "messages.explain.neo.reader1": "OH2GBA lit aussi",
   "messages.explain.neo.reader2": "et répond sous son indicatif",

@@ -46,18 +46,14 @@ export const messages: Readonly<Record<keyof typeof en, Message>> = {
   "messages.neo_title": "Neo",
   "messages.neo_what": "Domande e feedback, condivisi con lo sviluppatore",
   "messages.explain.neo.title": "Chi risponde qui",
-  "messages.explain.neo.line1":
-    "La tua riga va a neo.oh2gba.eu con impostazioni e posizione, log e pacchetti ascoltati di recente. Un’IA risponde, con il manuale e il sorgente.",
-  "messages.explain.neo.line2":
-    "OH2GBA legge ogni riga. Quando risponde lui, il suo nominativo è sulla riga e Neo tace.",
+  "messages.explain.neo.line1": "Un’IA nell’UE risponde alla tua domanda usando impostazioni e log. Conforme al GDPR.",
+  "messages.explain.neo.line2": "OH2GBA legge e a volte risponde lui.",
   "messages.explain.neo.picture":
-    "La tua riga, impostazioni e log vanno dal tuo NeoAPRS a neo.oh2gba.eu, che aggiunge manuale e sorgente; la risposta di un’IA torna nella chat.",
+    "La tua domanda, le impostazioni e i log vanno dal tuo NeoAPRS a neo.oh2gba.eu; un’IA nell’UE risponde nella chat, e OH2GBA legge.",
   "messages.explain.neo.neoaprs": "Il tuo NeoAPRS",
   "messages.explain.neo.ai": "IA",
-  "messages.explain.neo.your_line": "La tua riga",
+  "messages.explain.neo.your_question": "La tua domanda",
   "messages.explain.neo.logs": "Log",
-  "messages.explain.neo.manual": "Manuale",
-  "messages.explain.neo.source": "Sorgente",
   "messages.explain.neo.answer": "La risposta",
   "messages.explain.neo.reader1": "OH2GBA legge",
   "messages.explain.neo.reader2": "e risponde col nominativo",

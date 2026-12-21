@@ -46,18 +46,14 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_title": "Neo",
   "messages.neo_what": "質問とフィードバック（開発者と共有されます）",
   "messages.explain.neo.title": "ここで答えるのは",
-  "messages.explain.neo.line1":
-    "あなたの行は、設定と位置、ログ、最近受信したパケットと一緒に neo.oh2gba.eu へ送られます。AI がマニュアルとソースを使って答えます。",
-  "messages.explain.neo.line2":
-    "OH2GBA はすべての行を読みます。本人が答えるときはその行にコールサインが付き、Neo は答えません。",
+  "messages.explain.neo.line1": "EU 内の AI が、設定とログをもとに質問に答えます。GDPR 準拠。",
+  "messages.explain.neo.line2": "OH2GBA も読み、本人が答えることもあります。",
   "messages.explain.neo.picture":
-    "あなたの行と設定とログが NeoAPRS から neo.oh2gba.eu へ行き、マニュアルとソースが加わり、AI の答えがチャットに戻ります。",
+    "質問、設定、ログが NeoAPRS から neo.oh2gba.eu へ送られ、EU 内の AI がチャットに答えます。OH2GBA も読みます。",
   "messages.explain.neo.neoaprs": "自分の NeoAPRS",
   "messages.explain.neo.ai": "AI",
-  "messages.explain.neo.your_line": "あなたの行",
+  "messages.explain.neo.your_question": "あなたの質問",
   "messages.explain.neo.logs": "ログ",
-  "messages.explain.neo.manual": "マニュアル",
-  "messages.explain.neo.source": "ソース",
   "messages.explain.neo.answer": "答え",
   "messages.explain.neo.reader1": "OH2GBA も読み",
   "messages.explain.neo.reader2": "コールサイン付きで答えます",

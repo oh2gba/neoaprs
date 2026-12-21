@@ -169,8 +169,8 @@ const TIMETABLE_DAY = "7.041";
 const NEO_AT = [2, 112, 210] as const;
 const NEO_ROW = (row: number): number => 2 + row * 21;
 const NEO_CHIP = 74;
-// what goes with a line, one chip a row from the third: the line, the settings, the logs
-const NEO_ASKED = ["messages.explain.neo.your_line", "tab.settings", "messages.explain.neo.logs"] as const;
+// what goes with a question, one chip a row: the question, the settings, the logs
+const NEO_ASKED = ["messages.explain.neo.your_question", "tab.settings", "messages.explain.neo.logs"] as const;
 
 type Draw = (call: string) => Scene;
 
@@ -447,23 +447,21 @@ const DRAWN: Record<SceneName, Draw> = {
     ],
   }),
   "messages.neo": () => ({
-    height: 199,
+    height: 157,
     shapes: [
-      chip(NEO_AT[1], NEO_ROW(0), t("messages.explain.neo.manual"), "added"),
-      chip(NEO_AT[1], NEO_ROW(1), t("messages.explain.neo.source"), "added"),
-      ...NEO_ASKED.map((id, i) => chip(NEO_AT[0], NEO_ROW(2 + i), t(id), "asked")),
-      chip(NEO_AT[2], NEO_ROW(4), t("messages.explain.neo.answer"), "answer"),
-      box(2, 113, 84),
-      word(44, 132, t("messages.explain.neo.neoaprs"), 76),
-      stroke("M86 128H112M208 128H227", "hp-flow hp-dash"),
-      ...named(112, 113, 96, NEO_HOST),
-      stroke("M226 145A12 12 0 0 1 230 122A17 17 0 0 1 262 117A16 16 0 0 1 274 145Z", "hp-card"),
-      word(250, 137, t("messages.explain.neo.ai"), 40),
-      stroke("M160 143v12", "hp-flow hp-dash"),
-      box(70, 155, 180, 40),
-      { ...box(70, 155, 180, 40, "glow"), motion: "reads" },
-      word(160, 171, t("messages.explain.neo.reader1"), 170),
-      word(160, 187, t("messages.explain.neo.reader2"), 170),
+      ...NEO_ASKED.map((id, i) => chip(NEO_AT[0], NEO_ROW(i), t(id), "asked")),
+      chip(NEO_AT[2], NEO_ROW(2), t("messages.explain.neo.answer"), "answer"),
+      box(2, 71, 84),
+      word(44, 90, t("messages.explain.neo.neoaprs"), 76),
+      stroke("M86 86H112M208 86H227", "hp-flow hp-dash"),
+      ...named(112, 71, 96, NEO_HOST),
+      stroke("M226 103A12 12 0 0 1 230 80A17 17 0 0 1 262 75A16 16 0 0 1 274 103Z", "hp-card"),
+      word(250, 95, t("messages.explain.neo.ai"), 40),
+      stroke("M160 101v12", "hp-flow hp-dash"),
+      box(70, 113, 180, 40),
+      { ...box(70, 113, 180, 40, "glow"), motion: "reads" },
+      word(160, 129, t("messages.explain.neo.reader1"), 170),
+      word(160, 145, t("messages.explain.neo.reader2"), 170),
     ],
   }),
 };

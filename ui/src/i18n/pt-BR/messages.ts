@@ -47,17 +47,14 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_what": "Perguntas e feedback, compartilhados com o desenvolvedor",
   "messages.explain.neo.title": "Quem responde aqui",
   "messages.explain.neo.line1":
-    "Sua linha vai para neo.oh2gba.eu com seus ajustes e posição, seus logs e os pacotes ouvidos recentemente. Uma IA responde com o manual e o código.",
-  "messages.explain.neo.line2":
-    "OH2GBA lê cada linha. Quando ele mesmo responde, o indicativo dele aparece na linha e o Neo fica quieto.",
+    "Uma IA na UE responde à sua pergunta usando seus ajustes e logs. Em conformidade com o GDPR.",
+  "messages.explain.neo.line2": "OH2GBA lê junto e às vezes responde ele mesmo.",
   "messages.explain.neo.picture":
-    "Sua linha, ajustes e logs vão do seu NeoAPRS para neo.oh2gba.eu, que junta o manual e o código; a resposta de uma IA volta para o seu chat.",
+    "Sua pergunta, ajustes e logs vão do seu NeoAPRS para neo.oh2gba.eu; uma IA na UE responde no seu chat, e OH2GBA lê junto.",
   "messages.explain.neo.neoaprs": "Seu NeoAPRS",
   "messages.explain.neo.ai": "IA",
-  "messages.explain.neo.your_line": "Sua linha",
+  "messages.explain.neo.your_question": "Sua pergunta",
   "messages.explain.neo.logs": "Logs",
-  "messages.explain.neo.manual": "Manual",
-  "messages.explain.neo.source": "Código-fonte",
   "messages.explain.neo.answer": "A resposta",
   "messages.explain.neo.reader1": "OH2GBA lê junto",
   "messages.explain.neo.reader2": "e responde com o indicativo",

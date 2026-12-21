@@ -46,18 +46,14 @@ export const messages: Record<keyof typeof source, Message> = {
   "messages.neo_title": "Neo",
   "messages.neo_what": "Vragen en feedback, gedeeld met de ontwikkelaar",
   "messages.explain.neo.title": "Wie hier antwoordt",
-  "messages.explain.neo.line1":
-    "Je regel gaat naar neo.oh2gba.eu met je instellingen en positie, je logs en de recent gehoorde pakketten. Een AI antwoordt met handleiding en code.",
-  "messages.explain.neo.line2":
-    "OH2GBA leest elke regel. Antwoordt hij zelf, dan staat zijn roepnaam bij de regel en zwijgt Neo.",
+  "messages.explain.neo.line1": "Een AI in de EU beantwoordt je vraag met je instellingen en logs. AVG-conform.",
+  "messages.explain.neo.line2": "OH2GBA leest mee en antwoordt soms zelf.",
   "messages.explain.neo.picture":
-    "Je regel, instellingen en logs gaan van je NeoAPRS naar neo.oh2gba.eu, dat handleiding en broncode toevoegt; het antwoord van een AI komt in je chat.",
+    "Je vraag, instellingen en logs gaan van je NeoAPRS naar neo.oh2gba.eu; een AI in de EU antwoordt in je chat, en OH2GBA leest mee.",
   "messages.explain.neo.neoaprs": "Je NeoAPRS",
   "messages.explain.neo.ai": "AI",
-  "messages.explain.neo.your_line": "Je regel",
+  "messages.explain.neo.your_question": "Je vraag",
   "messages.explain.neo.logs": "Logs",
-  "messages.explain.neo.manual": "Handleiding",
-  "messages.explain.neo.source": "Broncode",
   "messages.explain.neo.answer": "Het antwoord",
   "messages.explain.neo.reader1": "OH2GBA leest mee",
   "messages.explain.neo.reader2": "en antwoordt met zijn roepnaam",
