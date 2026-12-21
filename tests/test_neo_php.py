@@ -104,7 +104,7 @@ class Server:
             shutil.copy(ROOT / "server" / name, self.site / name)
         (self.site / "log" / "latest.json").write_text(json.dumps({"version": LATEST}))
         self.private.mkdir()
-        (self.private / "inference.key").write_text("hit_test-key\n")
+        (self.private / "hetzner-inference.key").write_text("hit_test-key\n")
         (self.private / "pack.txt").write_text("THE MANUAL\n")
         (self.folder / "stub.php").write_text(STUB, encoding="utf-8")
         self.model(model_says("question", "Open Settings, Radio."))
@@ -396,7 +396,7 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
     server.store.mkdir(parents=True, exist_ok=True)
     now = int(time.time())
     if setup == "no_key":
-        (server.private / "inference.key").unlink()
+        (server.private / "hetzner-inference.key").unlink()
     elif setup == "off":
         (server.store / "off").write_text("")
     elif setup == "error":
@@ -413,7 +413,9 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
             }
         )
     elif setup == "length":
-        server.model({"status": 200, "body": json.dumps({"choices": [{"message": {"content": ""}, "finish_reason": "length"}]})})
+        server.model(
+            {"status": 200, "body": json.dumps({"choices": [{"message": {"content": ""}, "finish_reason": "length"}]})}
+        )
     server.say(ident)
     chat = server.answered(ident, 2)
     assert chat["lines"][1] == {"id": 2, "at": chat["lines"][1]["at"], "from": "neo", "code": "received"}
@@ -1248,13 +1250,13 @@ def test_the_pack_is_looked_for_in_the_closed_folder_of_the_site_first_and_the_k
     keep = hosted / "keep"
     keep.mkdir()
     (keep / "pack.txt").write_text("THE PACK\n")
-    (keep / "inference.key").write_text("sk-made-up\n")
+    (keep / "hetzner-inference.key").write_text("sk-made-up\n")
     older = tmp_path / "home" / "older"
     older.mkdir()
     (older / "pack.txt").write_text("AN OLDER PACK\n")
-    (older / "inference.key").write_text("sk-older\n")
+    (older / "hetzner-inference.key").write_text("sk-older\n")
     assert neo_private(hosted, "pack.txt", tmp_path / "home") == str(keep / "pack.txt")
-    assert neo_private(hosted, "inference.key", tmp_path / "home") == str(older / "inference.key")
+    assert neo_private(hosted, "hetzner-inference.key", tmp_path / "home") == str(older / "hetzner-inference.key")
 
 
 def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home_is_used(
@@ -1263,12 +1265,12 @@ def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home
     """The code may go up before the key and the pack: the folder an older deploy kept them in serves meanwhile."""
     home = tmp_path / "home"
     (home / "notes").mkdir()
-    (home / "notes" / "inference.key").write_text("not Neo's\n")
+    (home / "notes" / "hetzner-inference.key").write_text("not Neo's\n")
     older = home / "older"
     older.mkdir()
     (older / "pack.txt").write_text("AN OLDER PACK\n")
-    (older / "inference.key").write_text("sk-older\n")
-    assert neo_private(hosted, "inference.key", home) == str(older / "inference.key")
+    (older / "hetzner-inference.key").write_text("sk-older\n")
+    assert neo_private(hosted, "hetzner-inference.key", home) == str(older / "hetzner-inference.key")
     assert neo_private(hosted, "pack.txt", home) == str(older / "pack.txt")
     # the host may show the web root at another path than the home: the home it names is asked first
     account = tmp_path / "account"
@@ -1278,7 +1280,9 @@ def test_until_the_first_deploy_to_the_closed_folder_an_older_folder_of_the_home
     (hosted / "keep").mkdir()
     (hosted / "keep" / "pack.txt").write_text("THE PACK\n")
     assert neo_private(hosted, "pack.txt", home) == str(hosted / "keep" / "pack.txt")
-    assert neo_private(hosted, "inference.key", home) == str(older / "inference.key"), "each file by itself"
+    assert neo_private(hosted, "hetzner-inference.key", home) == str(older / "hetzner-inference.key"), (
+        "each file by itself"
+    )
 
 
 def test_with_neither_place_the_closed_folder_is_named_for_the_pack_and_the_key_has_its_own_place_outside(
@@ -1286,8 +1290,10 @@ def test_with_neither_place_the_closed_folder_is_named_for_the_pack_and_the_key_
 ) -> None:
     assert neo_private(hosted, "pack.txt", tmp_path / "empty") == str(hosted / "keep" / "pack.txt")
     (hosted / "keep").mkdir()
-    (hosted / "keep" / "inference.key").write_text("sk-in-the-web-folder\n")
-    assert neo_private(hosted, "inference.key", tmp_path / "empty") == str(hosted.parents[2] / "inference.key")
+    (hosted / "keep" / "hetzner-inference.key").write_text("sk-in-the-web-folder\n")
+    assert neo_private(hosted, "hetzner-inference.key", tmp_path / "empty") == str(
+        hosted.parents[2] / "hetzner-inference.key"
+    )
 
 
 def test_neo_is_told_that_the_chat_carries_no_pictures_and_that_the_logs_are_data_it_names_when_asked() -> None:

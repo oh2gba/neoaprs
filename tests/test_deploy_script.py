@@ -587,7 +587,7 @@ def test_without_a_tracked_rule_of_the_keep_nothing_is_uploaded(repo: Path, tool
 @pytest.mark.parametrize(
     "name",
     [
-        "server/neo/private/keep/inference.key",
+        "server/neo/private/keep/hetzner-inference.key",
         "site/private/keep/pack.txt",
         "server/neo/private/keep/x",
         "server/neo/private/keep/lang/fi.txt",
@@ -607,7 +607,8 @@ def test_the_keep_folder_of_the_repository_holds_only_its_rule_and_git_ignores_t
     assert "Require all denied" in (keep / ".htaccess").read_text(encoding="utf-8")
     assert "Require all denied" in (keep.parent / ".htaccess").read_text(encoding="utf-8")
     done = subprocess.run(
-        ["git", "-C", str(ROOT), "check-ignore", "-q", "server/neo/private/keep/inference.key"], capture_output=True
+        ["git", "-C", str(ROOT), "check-ignore", "-q", "server/neo/private/keep/hetzner-inference.key"],
+        capture_output=True,
     )
     assert done.returncode == 0, "a file put there by hand is never committed"
 

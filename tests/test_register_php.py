@@ -68,7 +68,7 @@ class Site(PhpServer):
         for name in ("endpoint.php", "neo.php", "registration.php"):
             shutil.copy(SERVER / "private" / name, self.site / "private" / name)
         (self.site / "neo-keep").mkdir()
-        (self.site / "neo-keep" / "inference.key").write_text("hit_test-key\n")
+        (self.site / "neo-keep" / "hetzner-inference.key").write_text("hit_test-key\n")
         (self.site / "neo-keep" / "pack.txt").write_text("THE MANUAL\n")
         (self.folder / "stub.php").write_text(STUB.replace("__DIR__ . '/neo-keep'", repr(str(self.site / "neo-keep"))))
         self.options += ["-d", f"auto_prepend_file={self.folder / 'stub.php'}"]
