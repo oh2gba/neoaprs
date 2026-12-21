@@ -270,7 +270,7 @@ def test_a_question_is_answered_in_the_chat_file_that_is_named_by_the_hash_of_th
     assert asked["key"] == "hit_test-key"
     request = asked["request"]
     assert request["model"] == "zai-org/GLM-5.3-Flash"
-    assert request["reasoning_effort"] == "low"
+    assert request["reasoning_effort"] == "high" and request["max_tokens"] == 16000
     assert request["response_format"]["type"] == "json_schema"
     system, message = request["messages"]
     assert system["role"] == "system" and system["content"].endswith("\n\nTHE MANUAL\n")
@@ -382,8 +382,7 @@ def test_feedback_is_thanked_and_kept_for_the_project(server: Server) -> None:
         ("no_key", "no key"),
         ("off", "switched off"),
         ("error", "status 529"),
-        ("none", "no answer in 100 s"),
-        ("pace", "the pace of 2 calls a minute"),
+        ("none", "no answer in 240 s"),
         ("form", "an answer not of the form asked"),
         ("length", "stop reason length"),
     ],
@@ -393,7 +392,6 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
 ) -> None:
     ident = server.seen(install_id())
     server.store.mkdir(parents=True, exist_ok=True)
-    now = int(time.time())
     if setup == "no_key":
         (server.private / "hetzner-inference.key").unlink()
     elif setup == "off":
@@ -402,8 +400,6 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
         server.model({"status": 529, "body": json.dumps({"error": {"message": "overloaded"}})})
     elif setup == "none":
         server.model({"none": True})
-    elif setup == "pace":
-        (server.store / "calls.json").write_text(json.dumps({"month": "", "count": 0, "recent": [now - 30, now - 29]}))
     elif setup == "form":
         server.model(
             {
@@ -425,72 +421,31 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
     assert len(server.requests()) == (2 if setup == "none" else 1 if called else 0)
 
 
-@pytest.mark.parametrize("used", ["day", "month"])
-def test_past_the_calls_of_the_day_or_the_month_the_model_is_not_called_and_the_log_says_so_once(
-    server: Server, used: str
-) -> None:
+def test_the_models_429_gives_the_fixed_reply_and_the_log_says_so_once_a_day(server: Server) -> None:
     ident = server.seen(install_id())
-    server.store.mkdir(parents=True, exist_ok=True)
-    day, month = time.strftime("%Y-%m-%d", time.gmtime()), time.strftime("%Y-%m", time.gmtime())
-    calls = {
-        "month": month,
-        "count": 3000 if used == "month" else 10,
-        "day": day,
-        "day_count": 300 if used == "day" else 10,
-    }
-    (server.store / "calls.json").write_text(json.dumps(calls | {"recent": []}))
+    server.model({"status": 429, "body": json.dumps({"error": {"message": "cost cap reached"}})})
     server.say(ident)
     server.answered(ident, 2)
     server.say(ident, text="Again?")
     chat = server.answered(ident, 4)
     assert [line.get("code") for line in chat["lines"] if line["from"] == "neo"] == ["received", "received"]
-    assert server.requests() == []
-    assert server.log().count(f"calls of the {used} were made") == 1, server.log()
-    assert [m["subject"][:9] for m in server.mails()] == ["[waiting]", "[waiting]"]
+    assert len(server.requests()) == 2
+    assert server.log().count("refused with 429") == 1, server.log()
 
 
-def test_the_calls_of_yesterday_and_of_last_month_do_not_count(server: Server) -> None:
-    ident = server.seen(install_id())
-    server.store.mkdir(parents=True, exist_ok=True)
-    calls = {"month": "2026-01", "count": 3000, "day": "2026-01-31", "day_count": 300, "recent": []}
-    (server.store / "calls.json").write_text(json.dumps(calls))
-    server.say(ident)
-    assert server.answered(ident, 2)["lines"][1]["text"] == "Open Settings, Radio."
-    kept = json.loads((server.store / "calls.json").read_text())
-    assert (kept["count"], kept["day_count"], kept["day"]) == (1, 1, time.strftime("%Y-%m-%d", time.gmtime()))
-
-
-def test_twelve_answers_a_day_for_one_installation_then_the_fixed_reply_at_once(server: Server) -> None:
+def test_no_limit_of_answers_or_lines_a_day_for_one_installation(server: Server) -> None:
     ident = server.seen(install_id())
     today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
     lines: list[dict[str, Any]] = []
-    for n in range(11):
+    for n in range(30):
         lines += [
             {"id": 2 * n + 1, "at": today, "from": "user", "text": "q", "state": "done"},
             {"id": 2 * n + 2, "at": today, "from": "neo", "text": "a"},
         ]
-    lines += [
-        {"id": 23, "at": today, "from": "neo", "text": "From the owner", "by": "OH2GBA"},
-        {"id": 24, "at": today, "from": "neo", "code": "received"},
-        {"id": 25, "at": "2026-01-01T10:00:00Z", "from": "neo", "text": "an answer of another day"},
-    ]
     server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
     server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
-    assert server.say(ident, text="twelfth")[1]["state"] == "queued", "the owner's line and a fixed one are no answers"
-    server.answered(ident, 27)
-    code, answer = server.say(ident, text="one more")
-    assert code == 200 and answer == {"ok": True, "state": "done", "line": 28}
-    assert server.served(ident)["lines"][-1] == {
-        "id": 29,
-        "at": server.served(ident)["lines"][-1]["at"],
-        "from": "neo",
-        "code": "received",
-    }
-    assert len(server.requests()) == 1 and not list((server.store / "queue").glob("*.json"))
-    assert server.say(ident, text="and one more")[1]["state"] == "done"
-    assert server.log().count("answers of the day") == 1
-    other = server.seen(install_id())
-    assert server.say(other)[1]["state"] == "queued", "another installation is answered"
+    assert server.say(ident, text="the 31st")[1]["state"] == "queued"
+    assert server.answered(ident, 62)["lines"][-1]["text"] == "Open Settings, Radio."
 
 
 def test_a_line_that_finds_the_queue_full_gets_the_fixed_reply_at_once(server: Server) -> None:
@@ -759,15 +714,6 @@ def test_an_address_past_thirty_requests_a_minute_is_refused_before_its_id_is_lo
         assert server.say(install_id())[0] == 403
     assert server.say(install_id()) == (429, {"ok": False, "reason": "rate"})
     assert server.say(server.seen(install_id())) == (429, {"ok": False, "reason": "rate"})
-
-
-def test_twenty_lines_a_day_from_one_installation(server: Server) -> None:
-    ident = server.seen(install_id())
-    today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
-    lines = [{"id": n, "at": today, "from": "user", "text": "x", "state": "done"} for n in range(1, 21)]
-    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
-    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
-    assert server.say(ident) == (429, {"ok": False, "reason": "day"})
 
 
 def test_one_worker_at_a_time_and_the_next_run_is_asked_for_while_the_queue_is_not_empty(server: Server) -> None:
@@ -1099,12 +1045,7 @@ def test_the_answer_names_the_line_and_never_carries_the_chat(server: Server) ->
 
 
 def test_a_refused_line_leaves_no_logs_bundle_or_queue_item_behind(server: Server) -> None:
-    ident = server.seen(install_id())
-    today = time.strftime("%Y-%m-%dT00:00:01Z", time.gmtime())
-    lines = [{"id": n, "at": today, "from": "user", "text": "x", "state": "done"} for n in range(1, 21)]
-    server.chat_file(ident).parent.mkdir(parents=True, exist_ok=True)
-    server.chat_file(ident).write_text(json.dumps({"v": 1, "lines": lines}))
-    assert server.say(ident, bundle=b"PK\x03\x04zip")[1]["reason"] == "day"
+    assert server.say(install_id(), bundle=b"PK\x03\x04zip")[1]["reason"] == "unknown"
     assert stored(server) == []
     other = server.seen(install_id())
     chats = server.site / "neo" / "c"

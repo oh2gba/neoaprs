@@ -127,10 +127,6 @@ function say_receive(): never
         neo_refuse(500, 'storage');
     }
     $chat = neo_chat($hash);
-    if (neo_lines_today($chat, $now) >= DAY_LINES) {
-        flock($lock, LOCK_UN);
-        neo_refuse(429, 'day');
-    }
     $quiet = neo_quiet($dir, $hash, $now);
     $held = $quiet ? '' : neo_held($dir, $chat, $now);
     $fixed = $held !== '' ? RECEIVED : '';

@@ -22,8 +22,7 @@
  * or the logs.
  *
  * Kept in private/neo/ (never served): the queue (queue/, one file per line to answer), the logs and
- * the bundle that came with each line (logs/, bundles/, removed after KEEP_DAYS), the chats' keys (keys/), the calls of the
- * day and the month (calls.json), the list of every line and what it got (list.jsonl, for the project), our own
+ * the bundle that came with each line (logs/, bundles/, removed after KEEP_DAYS), the chats' keys (keys/), the list of every line and what it got (list.jsonl, for the project), our own
  * lines waiting to be put into a chat (outbox/<hash>.<time>[.<call>].txt, uploaded by server/neo.sh or
  * written by the status page; the call is the `by` of the line) and the switch `off`, which
  * answers every line with the fixed `received`.
@@ -34,10 +33,9 @@
  * the chat so far, what came with the line (neo_line_logs: the support zip's files, the logs their newest part) and the
  * line. Every text that comes from outside goes with its `<` made `‹`, so none closes
  * or opens a part of the request, and with no line that starts as the owner's do (neo_data).
- * Whatever keeps that from working (the switch, no key or pack, the pace of the key, the calls of the day or
- * the month used up, an error, no answer in CALL_SEC) gives the fixed `received` and its reason in the log;
- * a cap that is reached is logged once a day, not for each line. A line of an installation that had
- * ANSWERS_A_DAY answers today, or one that finds MAX_QUEUE lines in the queue, gets the fixed reply at once.
+ * Whatever keeps that from working (the switch, no key or pack, the model's cost cap reached (429), an error, no
+ * answer in CALL_SEC) gives the fixed `received` and its reason in the log; the cost cap is logged once a day, not
+ * for each line. A line that finds MAX_QUEUE lines in the queue gets the fixed reply at once.
  * A chat no one wrote to for CHAT_KEEP_DAYS is removed. After a run with more in the queue the worker asks tick.php,
  * so the next run is a request of its own, within the host's run time.
  *
@@ -56,10 +54,7 @@ const NEO_MODEL        = 'zai-org/GLM-5.3-Flash';
 const NEO_API          = 'https://inference.hetzner.com/v1/chat/completions';
 const NEO_KEY_FILE     = 'hetzner-inference.key';
 const NEO_BASE         = 'https://neo.oh2gba.eu/neo/';
-const CALL_SEC         = 100;      // the longest a call to the model may take
-const PACE_CALLS       = 2;        // calls a minute in all: the key's own limit
-const PACE_WAIT_SEC    = 20;       // the longest a run waits for the pace before it gives the fixed reply
-const DAY_LINES        = 20;       // lines a day from one installation
+const CALL_SEC         = 240;      // the longest a call to the model may take
 const MAX_TRIES        = 2;        // runs a line may take before it gets the fixed reply
 const MAX_LINE         = 1000;     // characters of a user's line
 const MAX_REPLY        = 4000;     // characters of a reply
@@ -78,9 +73,6 @@ const NEO_SMALLER      = ['packets.txt' => 40000, 'logs/neoaprs.log' => 40000, '
     'logs/neoaprs-app.log' => 4000];
 const MAX_ZIP_FILE     = 16 * 1024 * 1024;  // bytes of one file of the support zip, unpacked
 const QUIET_SEC        = 86400;    // Neo keeps out of a chat this long after the owner's last line there
-const DAY_CALLS        = 300;      // calls to the model a UTC day in all
-const MONTH_CALLS      = 3000;     // calls to the model a UTC month in all
-const ANSWERS_A_DAY    = 12;       // answers from the model to one installation a UTC day
 const MAX_QUEUE        = 50;       // lines waiting for the worker
 const KEEP_DAYS        = 7;        // days the logs and the support file of a line are kept
 const CHAT_KEEP_DAYS   = 180;      // a chat with no new line for this long is removed
@@ -351,13 +343,6 @@ function neo_with_state(array $chat, int $id, string $state): array
     return $chat;
 }
 
-/** The user's lines of a hash on the day of `now`. */
-function neo_lines_today(array $chat, int $now): int
-{
-    $day = gmdate('Y-m-d', $now);
-    return count(array_filter($chat['lines'], fn($l) => ($l['from'] ?? null) === 'user' && str_starts_with((string) ($l['at'] ?? ''), $day)));
-}
-
 /** A reply as it is kept: printable text with its line breaks, at most MAX_REPLY characters. */
 function neo_reply_text(string $text): string
 {
@@ -411,7 +396,7 @@ function neo_tidy(string $dir, int $now, bool $daily = false): void
     flock($lock, LOCK_UN);
 }
 
-/** Log once a UTC day that a cap was reached (`what` names it), so a flood does not fill the log. */
+/** Log once a UTC day that the cost cap was reached (`what` names it), so a flood does not fill the log. */
 function neo_note_cap(string $dir, string $what, int $now): void
 {
     $path = "$dir/capped.json";
@@ -432,24 +417,9 @@ function neo_note_cap(string $dir, string $what, int $now): void
     fclose($h);
 }
 
-/** The answers the model gave this chat on the day of `now`, and the user's lines still waiting for one. */
-function neo_answers_today(array $chat, int $now): int
-{
-    $day = gmdate('Y-m-d', $now);
-    $n = 0;
-    foreach ($chat['lines'] as $l) {
-        $today = str_starts_with((string) ($l['at'] ?? ''), $day);
-        $answer = ($l['from'] ?? null) === 'neo' && is_string($l['text'] ?? null) && !isset($l['by']);
-        $waiting = ($l['from'] ?? null) === 'user' && in_array($l['state'] ?? null, ['queued', 'working'], true);
-        if (($today && $answer) || $waiting) $n++;
-    }
-    return $n;
-}
-
 /** Why a new line of this chat gets the fixed reply at once, else ''. */
 function neo_held(string $dir, array $chat, int $now): string
 {
-    if (neo_answers_today($chat, $now) >= ANSWERS_A_DAY) return 'an installation had its ' . ANSWERS_A_DAY . ' answers of the day: its lines get the fixed reply';
     if (count(glob("$dir/queue/*.json") ?: []) >= MAX_QUEUE) return 'the queue holds ' . MAX_QUEUE . ' lines: new lines get the fixed reply';
     return '';
 }
@@ -463,51 +433,6 @@ function neo_sub(string $dir, string $name): string
 }
 
 // ---- the worker
-
-/** The calls of this month and of this day and their times in the last minute, as kept in calls.json. */
-function neo_calls(string $dir): array
-{
-    $kept = json_decode((string) @file_get_contents("$dir/calls.json"), true);
-    $kept = is_array($kept) ? $kept : [];
-    return [
-        'month' => is_string($kept['month'] ?? null) ? $kept['month'] : '',
-        'count' => is_int($kept['count'] ?? null) ? $kept['count'] : 0,
-        'day' => is_string($kept['day'] ?? null) ? $kept['day'] : '',
-        'day_count' => is_int($kept['day_count'] ?? null) ? $kept['day_count'] : 0,
-        'recent' => array_values(array_filter(is_array($kept['recent'] ?? null) ? $kept['recent'] : [], 'is_int')),
-    ];
-}
-
-function neo_count_call(string $dir, int $now): void
-{
-    $calls = neo_calls($dir);
-    $month = gmdate('Y-m', $now);
-    $day = gmdate('Y-m-d', $now);
-    $count = $calls['month'] === $month ? $calls['count'] + 1 : 1;
-    $dayCount = $calls['day'] === $day ? $calls['day_count'] + 1 : 1;
-    $recent = array_values(array_filter($calls['recent'], fn($t) => $t > $now - 60));
-    $recent[] = $now;
-    $kept = ['month' => $month, 'count' => $count, 'day' => $day, 'day_count' => $dayCount, 'recent' => $recent];
-    @file_put_contents("$dir/calls.json", json_encode($kept), LOCK_EX);
-}
-
-/** The cap of calls that is used up at `now`, else ''. */
-function neo_calls_cap(string $dir, int $now): string
-{
-    $calls = neo_calls($dir);
-    if ($calls['day'] === gmdate('Y-m-d', $now) && $calls['day_count'] >= DAY_CALLS) return 'the ' . DAY_CALLS . ' calls of the day were made: lines get the fixed reply';
-    if ($calls['month'] === gmdate('Y-m', $now) && $calls['count'] >= MONTH_CALLS) return 'the ' . MONTH_CALLS . ' calls of the month were made: lines get the fixed reply';
-    return '';
-}
-
-/** Seconds to wait before the next call keeps to PACE_CALLS a minute. */
-function neo_pace_wait(string $dir, int $now): int
-{
-    $recent = array_values(array_filter(neo_calls($dir)['recent'], fn($t) => $t > $now - 60));
-    if (count($recent) < PACE_CALLS) return 0;
-    sort($recent);
-    return $recent[count($recent) - PACE_CALLS] + 60 - $now;
-}
 
 /** The oldest item of the queue: [path, item], or null. */
 function neo_next_item(string $dir): ?array
@@ -687,8 +612,8 @@ function neo_request_json(string $pack, string $text, string $langText = ''): st
     $system = NEO_SYSTEM . "\n\n" . $pack . ($langText === '' ? '' : "\n\n" . $langText);
     return (string) json_encode([
         'model' => NEO_MODEL,
-        'max_tokens' => 4000,
-        'reasoning_effort' => 'low',
+        'max_tokens' => 16000,
+        'reasoning_effort' => 'high',
         'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $text]],
         'response_format' => [
             'type' => 'json_schema',
@@ -710,7 +635,7 @@ function neo_request_json(string $pack, string $text, string $langText = ''): st
  * The model's answer to an item: ['kind' => question|feedback, 'reply' => text], or ['why' => reason]
  * when the model cannot be used now.
  */
-function neo_ask(string $dir, array $item, int $started): array
+function neo_ask(string $dir, array $item): array
 {
     if (is_file("$dir/off")) return ['why' => 'switched off'];
     $file = neo_private(NEO_KEY_FILE);
@@ -721,16 +646,10 @@ function neo_ask(string $dir, array $item, int $started): array
     }
     $pack = (string) @file_get_contents(neo_private('pack.txt'));
     if (trim($pack) === '') return ['why' => 'no pack'];
-    $cap = neo_calls_cap($dir, time());
-    if ($cap !== '') return ['why' => $cap, 'cap' => true];
-    $wait = neo_pace_wait($dir, time());
-    if ($wait > PACE_WAIT_SEC - (time() - $started)) return ['why' => 'the pace of ' . PACE_CALLS . ' calls a minute'];
-    if ($wait > 0) sleep($wait);
     $got = null;
     foreach ([false, true] as $smaller) {
         $logs = neo_line_logs($dir, $item, $smaller);
         $text = neo_request_text($item, neo_chat($item['hash']), $logs === '' ? '(none came)' : $logs);
-        neo_count_call($dir, time());
         $asked = time();
         $got = neo_model_call($key, neo_request_json($pack, $text, neo_lang_text($item['lang'] ?? null)));
         // a request too large is refused at once, with 400 or 413 or by closing the connection
@@ -741,6 +660,7 @@ function neo_ask(string $dir, array $item, int $started): array
     if ($got === null) return ['why' => 'no answer in ' . CALL_SEC . ' s'];
     [$status, $body] = $got;
     $answer = json_decode($body, true);
+    if ($status === 429) return ['why' => 'the model refused with 429 (its cost cap is reached or it is busy): lines get the fixed reply', 'cap' => true];
     if ($status !== 200 || !is_array($answer)) return ['why' => "status $status"];
     neo_note_usage($dir, $answer, time());
     $choice = is_array($answer['choices'][0] ?? null) ? $answer['choices'][0] : [];
@@ -789,7 +709,7 @@ function neo_work(): void
             $lock = neo_lock($dir);
             neo_chat_write($item['hash'], neo_with_state(neo_chat($item['hash']), $item['line'], 'working'));
             flock($lock, LOCK_UN);
-            $answer = $tries > MAX_TRIES ? ['why' => "$tries runs did not finish it"] : neo_ask($dir, $item, $started);
+            $answer = $tries > MAX_TRIES ? ['why' => "$tries runs did not finish it"] : neo_ask($dir, $item);
             neo_finish($dir, $path, $item, $answer);
         }
     }

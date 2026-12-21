@@ -233,7 +233,7 @@ The conversation starts with a line from NeoAPRS and a few examples. Write in th
 - NeoAPRS reads the conversation with a key it makes with your first line. An installation that never wrote reads it only when the update check says the project wrote first.
 - **Download logs** at the head of the conversation saves the file of logs ([support.md](support.md#saving-the-file)).
 - Without internet the line stays as sent and goes when the connection is back.
-- At most 20 lines a day from one installation; past that a line of ours says so, your text stays in the field, and the next UTC day it works again. At most 12 answers a day; past that a line gets "Thank you, received." and the developer answers later.
+- When the AI cannot answer (its monthly budget is used up, or it gives no answer), a line gets "Thank you, received." and the developer answers later.
 - A copy run from the source code, or with the update check off, cannot write to Neo: its line is off.
 - Neo's row has no trash can; **Delete all** leaves it alone.
 
