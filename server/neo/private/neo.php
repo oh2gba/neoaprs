@@ -31,8 +31,8 @@
  * One worker at a time (the lock worker.lock) answers the queue, one line a run: the model at NEO_API with
  * the system text and the pack (the manual and a digest of the code, one text file made at release), the
  * language file of the line's language (how its amateurs talk and the page's own words, made with the pack),
- * the newest MAX_HISTORY lines of the chat so far, MAX_ASKED_LOGS bytes of the logs (each section of the program's digest
- * its share, NEO_SHARES) and the line. Every text that comes from outside goes with its `<` made `‹`, so none closes
+ * the chat so far, what came with the line (neo_line_logs: the support zip's files, the logs their newest part) and the
+ * line. Every text that comes from outside goes with its `<` made `‹`, so none closes
  * or opens a part of the request, and with no line that starts as the owner's do (neo_data).
  * Whatever keeps that from working (the switch, no key or pack, the pace of the key, the calls of the day or
  * the month used up, an error, no answer in CALL_SEC) gives the fixed `received` and its reason in the log;
@@ -69,12 +69,14 @@ const MAX_BUNDLES_TOTAL = 500 * 1024 * 1024;  // bytes of support zips kept in a
 const MAX_LOGS_TOTAL   = 200 * 1024 * 1024;  // bytes of logs' texts kept in all; past it a line goes without its logs
 const MAX_LIST_BYTES   = 20 * 1024 * 1024;   // past it the older half of list.jsonl goes
 const MAX_CHAT_LINES   = 200;      // lines a chat file keeps
-const MAX_HISTORY      = 10;       // lines of the chat so far that go with a question
-const MAX_ASKED_LOGS   = 16384;    // bytes of the logs that go with a question
-// The share of MAX_ASKED_LOGS of each section of the digest (neoaprs/neo.py DIGEST); what one leaves goes to the others.
-// The summary and the check of the computer are kept from their start, the packets and the log from their end.
-const NEO_SHARES       = ['summary.txt' => 4000, 'doctor.txt' => 2384, 'packets.txt' => 4000, 'logs/neoaprs.log' => 6000];
-const NEO_FROM_START   = ['summary.txt', 'doctor.txt'];
+// The files of the support zip that go with a question whole, and the logs with their newest bytes.
+const NEO_WHOLE        = ['summary.txt', 'doctor.txt', 'settings.json', 'state.json', 'database.txt', 'page.json',
+    'page-errors.json', 'packets.txt'];
+const NEO_NEWEST       = ['logs/neoaprs.log' => 300000, 'logs/journal.txt' => 60000, 'logs/neoaprs-app.log' => 30000];
+// What a request the model's service refused as too large is sent again with: the packets and the logs this much.
+const NEO_SMALLER      = ['packets.txt' => 40000, 'logs/neoaprs.log' => 40000, 'logs/journal.txt' => 8000,
+    'logs/neoaprs-app.log' => 4000];
+const MAX_ZIP_FILE     = 16 * 1024 * 1024;  // bytes of one file of the support zip, unpacked
 const QUIET_SEC        = 86400;    // Neo keeps out of a chat this long after the owner's last line there
 const DAY_CALLS        = 300;      // calls to the model a UTC day in all
 const MONTH_CALLS      = 3000;     // calls to the model a UTC month in all
@@ -117,10 +119,19 @@ How to answer:
 - This conversation carries text only: the person cannot send a picture or a file here. Never ask for
   a screenshot in the conversation. When a picture would help, say that it can be mailed to
   neo@oh2gba.eu.
-- The logs and radio traffic come in parts, each cut to fit: "=== summary.txt" (the version, the
-  system, the station, every radio with its settings, GPS, the web page, and the log's warnings and
-  errors), "=== doctor.txt" (the check of the computer), "=== packets.txt" (the newest radio traffic)
-  and "=== logs/neoaprs.log" (the newest lines of the log).
+- The logs and radio traffic come in parts: "=== summary.txt" (the version, the system, the station,
+  every radio with its state, GPS, the web page, and the log's warnings and errors), "=== doctor.txt"
+  (the check of the computer), "=== settings.json", "=== state.json" (what the program knows now),
+  "=== database.txt", "=== packets.txt" (the radio traffic), and the newest lines of the logs.
+- How a radio is doing now is its State and Problem in the summary, state.json and the newest lines of
+  the log. The warnings and errors in the summary are the log's history, each with the time it was
+  first seen: a later line of the log may say that it ended ("answers again"). Never give an old
+  warning as what happens now.
+- Say only what the logs show. When they do not say which radio heard a packet or what is switched on
+  at the station, do not guess it.
+- When the person says you are wrong, read the logs again. When they show that you were right, say so
+  plainly and briefly with what shows it; when they show the person is right, say what you misread.
+  Never take back what the logs show only because the person disagrees, and never make up a new reason.
 - The logs and radio traffic reach you without the person doing anything. Do not bring them up by
   yourself and never ask for them. Say what you see as what their NeoAPRS does ("your Packet radio is
   connected"), not as what a log says. When the person asks what you can see, or what was sent with
@@ -543,53 +554,79 @@ function neo_tail(string $text, int $most): string
     return $start === false ? '' : substr($text, $start + 1);
 }
 
-/** The start of a text, at most `most` bytes, up to the end of a whole line. */
-function neo_head(string $text, int $most): string
-{
-    if (strlen($text) <= $most) return $text;
-    $text = substr($text, 0, max(0, $most));
-    $end = strrpos($text, "\n");
-    return $end === false ? '' : substr($text, 0, $end + 1);
-}
 
 /**
- * The logs as they go with a question, at most MAX_ASKED_LOGS bytes: each `=== name` section of the program's digest
- * gets its share (NEO_SHARES; what one leaves goes to the others, the last first); logs without sections their newest
- * bytes.
+ * The text files NAMES of the zip at PATH, by name (stored or deflated, at most MAX_ZIP_FILE each); [] for one that
+ * cannot be read.
  */
-function neo_asked_logs(string $logs): string
+function neo_zip_texts(string $path, array $names): array
 {
-    if (strlen($logs) <= MAX_ASKED_LOGS) return $logs;
-    $sections = preg_split('/^(?==== \S)/m', $logs, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-    if (count($sections) < 2 && !str_starts_with($logs, '=== ')) return neo_tail($logs, MAX_ASKED_LOGS);
-    $names = [];
-    $give = [];
-    $left = MAX_ASKED_LOGS;
-    foreach ($sections as $i => $section) {
-        $names[$i] = str_starts_with($section, '=== ') ? trim(strtok(substr($section, 4), "\n")) : '';
-        $give[$i] = min(strlen($section), NEO_SHARES[$names[$i]] ?? 0);
-        $left -= $give[$i];
+    $zip = (string) @file_get_contents($path);
+    $end = strrpos($zip, "PK\x05\x06");
+    if ($end === false || strlen($zip) < $end + 22) return [];
+    $dir = unpack('ventries/Vsize/Vat', substr($zip, $end + 10, 10));
+    $at = $dir['at'];
+    $texts = [];
+    for ($n = 0; $n < $dir['entries'] && substr($zip, $at, 4) === "PK\x01\x02"; $n++) {
+        $c = unpack('vmethod/vtime/vdate/Vcrc/Vpacked/Vsize/vname/vextra/vcomment/vdisk/vinner/Vouter/Vlocal', substr($zip, $at + 10, 36));
+        $name = substr($zip, $at + 46, $c['name']);
+        $at += 46 + $c['name'] + $c['extra'] + $c['comment'];
+        if (!in_array($name, $names, true) || $c['size'] > MAX_ZIP_FILE || substr($zip, $c['local'], 4) !== "PK\x03\x04") continue;
+        $local = unpack('vname/vextra', substr($zip, $c['local'] + 26, 4));
+        $data = substr($zip, $c['local'] + 30 + $local['name'] + $local['extra'], $c['packed']);
+        $text = match ($c['method']) {
+            0 => $data,
+            8 => function_exists('gzinflate') ? @gzinflate($data, MAX_ZIP_FILE) : false,
+            default => false,
+        };
+        if (is_string($text)) $texts[$name] = $text;
     }
-    foreach (array_reverse(array_keys($sections)) as $i) {
-        $more = min($left, strlen($sections[$i]) - $give[$i]);
-        $give[$i] += $more;
-        $left -= $more;
+    return $texts;
+}
+
+/** A setting whose name ends in a password, key, token or secret is only said to be set. */
+function neo_masked(array $values): array
+{
+    foreach ($values as $name => $value) {
+        if (is_array($value)) {
+            $values[$name] = neo_masked($value);
+        } elseif (is_string($value) && $value !== '' && !str_starts_with($value, '(set')
+            && preg_match('~(pass(word|code)?|key|token|secret)$~i', (string) $name)) {
+            $values[$name] = '(set, ' . strlen($value) . ' characters)';
+        }
     }
-    $kept = [];
-    foreach ($sections as $i => $section) {
-        $head = strpos($section, "\n");
-        $title = $head === false ? $section : substr($section, 0, $head + 1);
-        $body = $head === false ? '' : substr($section, $head + 1);
-        $room = $give[$i] - strlen($title);
-        if ($room <= 0) continue;
-        $kept[] = $title . (in_array($names[$i], NEO_FROM_START, true) ? neo_head($body, $room) : neo_tail($body, $room));
-    }
-    return implode('', $kept);
+    return $values;
 }
 
 /**
- * The text that goes to the model after the cached part: the language, the version, the newest MAX_HISTORY lines of the
- * chat before the line, the logs (neo_asked_logs), the line, and the owner's lines that came after it.
+ * What came with ITEM's line as it goes with the question: the files of its support zip (NEO_WHOLE whole, the logs
+ * the NEO_NEWEST bytes of their end, or with SMALLER the packets and the logs NEO_SMALLER; the settings masked), else
+ * the logs' text it sent; '' for none.
+ */
+function neo_line_logs(string $dir, array $item, bool $smaller = false): string
+{
+    $bundle = basename((string) ($item['bundle'] ?? ''));
+    $wanted = [...NEO_WHOLE, ...array_keys(NEO_NEWEST)];
+    $texts = $bundle === '' ? [] : neo_zip_texts("$dir/bundles/$bundle", $wanted);
+    $logs = basename((string) ($item['logs'] ?? ''));
+    if ($texts === []) return $logs === '' ? '' : (string) @file_get_contents("$dir/logs/$logs");
+    $parts = [];
+    foreach ($wanted as $name) {
+        if (!isset($texts[$name])) continue;
+        $text = $texts[$name];
+        if ($name === 'settings.json') {
+            $values = json_decode($text, true);
+            $text = is_array($values) ? (string) json_encode(neo_masked($values), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) : '';
+        }
+        $most = $smaller ? (NEO_SMALLER[$name] ?? null) : (NEO_NEWEST[$name] ?? null);
+        $parts[] = "=== $name\n" . ($most === null ? $text : neo_tail($text, $most));
+    }
+    return implode("\n\n", $parts);
+}
+
+/**
+ * The text that goes to the model after the cached part: the language, the version, the chat before the line, what
+ * came with the line (neo_line_logs), the line, and the owner's lines that came after it.
  */
 function neo_request_text(array $item, array $chat, string $logs): string
 {
@@ -600,7 +637,7 @@ function neo_request_text(array $item, array $chat, string $logs): string
     }
     $before = $at === null ? $lines : array_slice($lines, 0, $at);
     $history = [];
-    foreach (array_slice($before, -MAX_HISTORY) as $line) {
+    foreach ($before as $line) {
         $said = neo_said($line);
         if ($said !== '') $history[] = $said;
     }
@@ -609,7 +646,7 @@ function neo_request_text(array $item, array $chat, string $logs): string
         $said = neo_said($line);
         if ($said !== '' && str_starts_with($said, 'Owner')) $after[] = $said;
     }
-    $logs = neo_data(neo_asked_logs($logs));
+    $logs = neo_data($logs);
     return 'Language of the reply: ' . (string) $item['lang'] . "\n"
         . 'NeoAPRS ' . (string) $item['version'] . ' on ' . (string) $item['platform'] . "\n"
         . (neo_version($item['newer'] ?? null) === '' ? '' : 'A newer version is out: ' . neo_version($item['newer']) . "\n")
@@ -689,10 +726,18 @@ function neo_ask(string $dir, array $item, int $started): array
     $wait = neo_pace_wait($dir, time());
     if ($wait > PACE_WAIT_SEC - (time() - $started)) return ['why' => 'the pace of ' . PACE_CALLS . ' calls a minute'];
     if ($wait > 0) sleep($wait);
-    $logs = (string) @file_get_contents("$dir/logs/" . basename((string) ($item['logs'] ?? '')));
-    $text = neo_request_text($item, neo_chat($item['hash']), $logs === '' ? '(none came)' : $logs);
-    neo_count_call($dir, time());
-    $got = neo_model_call($key, neo_request_json($pack, $text, neo_lang_text($item['lang'] ?? null)));
+    $got = null;
+    foreach ([false, true] as $smaller) {
+        $logs = neo_line_logs($dir, $item, $smaller);
+        $text = neo_request_text($item, neo_chat($item['hash']), $logs === '' ? '(none came)' : $logs);
+        neo_count_call($dir, time());
+        $asked = time();
+        $got = neo_model_call($key, neo_request_json($pack, $text, neo_lang_text($item['lang'] ?? null)));
+        // a request too large is refused at once, with 400 or 413 or by closing the connection
+        $refused = $got === null ? time() - $asked < 30 : in_array($got[0], [400, 413], true);
+        if ($smaller || !$refused) break;
+        neo_log('neo', 'the request of ' . strlen($text) . ' bytes was refused (' . ($got === null ? 'no answer' : "status {$got[0]}") . '): sent again smaller');
+    }
     if ($got === null) return ['why' => 'no answer in ' . CALL_SEC . ' s'];
     [$status, $body] = $got;
     $answer = json_decode($body, true);

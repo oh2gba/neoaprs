@@ -7,13 +7,13 @@ check saw ten minutes ago may write."""
 import hashlib
 import json
 import os
-import re
 import secrets
 import shutil
 import socket
 import subprocess
 import sys
 import time
+import zipfile
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -22,7 +22,6 @@ from typing import Any
 
 import pytest
 
-from neoaprs.neo import DIGEST, MAX_LOGS
 from neoaprs.services.neo import ENV_URL, NeoChat
 from neoaprs.updatefetch import multipart
 from tests.support.env import remember_stop
@@ -422,7 +421,8 @@ def test_whatever_keeps_the_model_from_answering_gives_the_fixed_reply_and_its_r
     assert server.mails()[0]["subject"].startswith("[waiting] ")
     assert reason in server.log()
     called = setup in ("error", "none", "form", "length")
-    assert len(server.requests()) == (1 if called else 0)
+    # a connection closed at once is how a request too large is refused: it is sent again smaller
+    assert len(server.requests()) == (2 if setup == "none" else 1 if called else 0)
 
 
 @pytest.mark.parametrize("used", ["day", "month"])
@@ -530,22 +530,16 @@ def request_text(chat: dict[str, Any], line: int, logs: str) -> str:
     return done.stdout
 
 
-def test_what_goes_to_the_model_is_the_newest_ten_lines_and_the_newest_sixteen_kilobytes_of_logs() -> None:
+def test_what_goes_to_the_model_is_the_whole_chat_and_the_logs_as_they_came() -> None:
     if PHP is None:
         pytest.skip("needs php")
-    lines = [
-        {"id": n, "at": "x", "from": "user" if n % 2 else "neo", "text": f"L{n:02d}" + "y" * 3996} for n in range(1, 41)
-    ]
+    lines = [{"id": n, "at": "x", "from": "user" if n % 2 else "neo", "text": f"L{n:02d}"} for n in range(1, 41)]
     lines.append({"id": 41, "at": "x", "from": "user", "text": "the line", "state": "queued"})
     lines.append({"id": 42, "at": "x", "from": "neo", "text": "after", "by": "OH2GBA"})
     logs = "".join(f"log line {n:05d} " + "z" * 50 + "\n" for n in range(1100))
-    assert len(logs) > 65536
     text = request_text({"lines": lines}, 41, logs)
-    assert len(text.encode()) < 16384 + 10 * 4010 + 1000
-    assert [f"L{n:02d}" in text for n in (30, 31, 40)] == [False, True, True]
-    assert "log line 01099" in text and "log line 00000" not in text
-    kept = text[text.index("<logs_and_radio_traffic>\n") + 25 : text.index("\n</logs_and_radio_traffic>")]
-    assert kept.startswith("log line ") and len(kept) <= 16384, "the cut starts on a whole line"
+    assert all(f"L{n:02d}" in text for n in range(1, 41))
+    assert logs in text
     assert "<owner_after_the_line>\nOwner (OH2GBA): after" in text
 
 
@@ -586,37 +580,70 @@ def request_text_with_line(said: str) -> str:
     return done.stdout
 
 
-def test_the_digests_summary_check_packets_and_logs_end_each_get_a_share_of_what_goes_to_the_model() -> None:
+def line_logs(store: Path, item: dict[str, Any], smaller: bool = False) -> str:
+    assert PHP is not None
+    code = (
+        f"require '{ROOT}/server/neo/private/endpoint.php'; require '{ROOT}/server/neo/private/neo.php'; "
+        "$in = json_decode(stream_get_contents(STDIN), true); "
+        "echo neo_line_logs($in['dir'], $in['item'], $in['smaller']);"
+    )
+    done = subprocess.run(
+        [PHP, "-r", code],
+        input=json.dumps({"dir": str(store), "item": item, "smaller": smaller}),
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def support_zip(path: Path) -> dict[str, str]:
+    """A support zip as the program makes it, deflated, with a log larger than what goes of it."""
+    files = {
+        "README.txt": "not sent",
+        "summary.txt": "Radio 1: Packet\n  State: connected\n" + "".join(f"summary row {n:04d}\n" for n in range(900)),
+        "doctor.txt": "".join(f"doctor row {n:04d}\n" for n in range(300)),
+        "settings.json": json.dumps(
+            {"values": {"igate/password": "12345", "web/key": "(set, 20 characters)", "beacon/every": "30"}}
+        ),
+        "state.json": json.dumps({"radios": [{"state": "connected"}]}),
+        "packets.txt": "".join(f"packet {n:05d} {'p' * 40}\n" for n in range(5000)),
+        "logs/neoaprs.log": "".join(f"log line {n:06d} {'z' * 40}\n" for n in range(9000)),
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as made:
+        for name, text in files.items():
+            made.writestr(name, text)
+    return files
+
+
+def test_what_came_with_a_line_goes_whole_from_its_support_zip_but_the_logs_newest_end(tmp_path: Path) -> None:
     if PHP is None:
         pytest.skip("needs php")
-    sizes = dict(DIGEST)
-    parts = {
-        "summary.txt": "".join(f"summary row {n:04d} {'s' * 40}\n" for n in range(sizes["summary.txt"] // 58)),
-        "doctor.txt": "".join(f"doctor row {n:04d} {'d' * 40}\n" for n in range(sizes["doctor.txt"] // 57)),
-        "packets.txt": "".join(f"packet {n:05d} {'p' * 40}\n" for n in range(sizes["packets.txt"] // 54)),
-        "logs/neoaprs.log": "".join(f"log line {n:05d} {'z' * 40}\n" for n in range(sizes["logs/neoaprs.log"] // 56)),
-    }
-    logs = "\n\n".join(f"=== {name}\n{body}" for name, body in parts.items())
-    assert len(logs) > 2 * 16384
-    text = request_text({"lines": [{"id": 1, "at": "x", "from": "user", "text": "q", "state": "queued"}]}, 1, logs)
-    kept = text[text.index("<logs_and_radio_traffic>\n") + 25 : text.index("\n</logs_and_radio_traffic>")]
-    assert len(kept.encode()) <= 16384
-    assert [f"=== {name}" in kept for name in parts] == [True] * 4
-    assert "summary row 0000" in kept and "doctor row 0000" in kept, "the summary and the check from their start"
-    last = {name: body.splitlines()[-1] for name, body in parts.items()}
-    assert last["packets.txt"] in kept and last["logs/neoaprs.log"] in kept, "the packets and the log to their end"
+    files = support_zip(tmp_path / "bundles" / "x.zip")
+    sent = line_logs(tmp_path, {"bundle": "x.zip", "logs": ""})
+    for name in ("summary.txt", "doctor.txt", "packets.txt", "state.json"):
+        assert f"=== {name}\n{files[name]}" in sent, f"{name} whole"
+    assert "README.txt" not in sent and "not sent" not in sent
+    assert "12345" not in sent and '"igate/password": "(set, 5 characters)"' in sent
+    assert '"beacon/every": "30"' in sent
+    log = sent[sent.index("=== logs/neoaprs.log\n") + 21 :]
+    assert log.endswith(files["logs/neoaprs.log"][-1000:]) and log.startswith("log line ")
+    assert 290000 < len(log) <= 300000
+    smaller = line_logs(tmp_path, {"bundle": "x.zip", "logs": ""}, smaller=True)
+    assert f"=== summary.txt\n{files['summary.txt']}" in smaller and len(smaller) < 120000
 
 
-def test_the_servers_shares_name_the_sections_the_program_sends_and_fit_in_what_each_sends() -> None:
-    text = (ROOT / "server/neo/private/neo.php").read_text(encoding="utf-8")
-    asked = re.search(r"const MAX_ASKED_LOGS\s*=\s*(\d+);", text)
-    table = re.search(r"const NEO_SHARES\s*=\s*\[(.*?)\];", text)
-    assert asked is not None and table is not None
-    shares = {name: int(size) for name, size in re.findall(r"'([^']+)' => (\d+)", table.group(1))}
-    assert list(shares) == [name for name, _ in DIGEST]
-    assert sum(shares.values()) == int(asked.group(1))
-    assert all(shares[name] <= most for name, most in DIGEST), "no share larger than what the program sends of it"
-    assert sum(most for _, most in DIGEST) <= MAX_LOGS
+def test_without_a_support_zip_the_logs_text_it_sent_goes_as_it_came(tmp_path: Path) -> None:
+    if PHP is None:
+        pytest.skip("needs php")
+    (tmp_path / "logs").mkdir()
+    text = "=== summary.txt\n" + "x" * 50000
+    (tmp_path / "logs" / "a.txt").write_text(text)
+    assert line_logs(tmp_path, {"bundle": "", "logs": "a.txt"}) == text
+    assert line_logs(tmp_path, {"bundle": "gone.zip", "logs": "a.txt"}) == text
+    assert line_logs(tmp_path, {"bundle": "", "logs": ""}) == ""
 
 
 def old_files(server: Server) -> list[Path]:

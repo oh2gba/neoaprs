@@ -28,7 +28,7 @@ Host neo.oh2gba.eu. The tick **Connect to the NeoAPRS server** (Settings tab, Up
 | **The satellites** (the file of the **Satellites** layer) | nothing of yours | while the layer is on and a page looks at it, once a day (hourly after a failed or too small answer) | untick the layer, or the tick |
 
 - The Sked chat can be read on the web by anyone, and every station that runs NeoAPRS reads it. The test board is public.
-- The server passes your line to Neo, its language, the version, the kind of system, the newest ten lines of the conversation and part of the logs and packets on to an outside AI service that writes the answer. The project reads every line.
+- The server passes your line to Neo, its language, the version, the kind of system, the conversation so far and the support file sent with the line (the settings with every password, key and token only said to be set, and the newest part of the logs) on to an outside AI service that writes the answer. The project reads every line.
 - The server keeps the logs and the file of a line for 7 days and a conversation for 180 days after its last line.
 - The project keeps each line you send to Neo, with its answer, the version and the language, with no end date: in its own list on the server (the older half goes once the list is large) and as a mail in its mailbox.
 
