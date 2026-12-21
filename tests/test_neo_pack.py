@@ -13,7 +13,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_the_pack_holds_the_tracked_manual_and_modules_and_nothing_untracked(tmp_path: Path) -> None:
+def test_the_pack_holds_the_tracked_manual_only(tmp_path: Path) -> None:
     checkout = tmp_path / "checkout"
     (checkout / "scripts").mkdir(parents=True)
     shutil.copy(ROOT / "scripts" / "neo-pack", checkout / "scripts" / "neo-pack")
@@ -37,8 +37,8 @@ def test_the_pack_holds_the_tracked_manual_and_modules_and_nothing_untracked(tmp
     )
     assert done.returncode == 0, done.stderr
     pack = out.read_text(encoding="utf-8")
-    assert all(word in pack for word in ("RADIOS PAGE", "RADIO LIST", "KEPT MODULE"))
-    assert "MY OWN NOTES" not in pack and "SCRATCH MODULE" not in pack
+    assert all(word in pack for word in ("RADIOS PAGE", "RADIO LIST"))
+    assert all(word not in pack for word in ("MY OWN NOTES", "SCRATCH MODULE", "KEPT MODULE")), "no code in the pack"
 
 
 LANGS = ("en", "de", "es", "fi", "fr", "it", "ja", "nl", "pt-BR")

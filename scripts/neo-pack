@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Make Neo's pack: the manual and a digest of the code as one text file, which Neo's server sends to
-Claude with every question (server/neo/private/neo.php), and beside it lang/<code>.txt for each language
+"""Make Neo's pack: the manual as one text file, which Neo's server sends to
+the model with every question (server/neo/private/neo.php), and beside it lang/<code>.txt for each language
 of the page, which goes with a question in that language. server/deploy.sh --site makes them from the
 checkout it deploys and puts them in the site's closed folder private/keep/; run alone it writes to OUT
 and OUT's folder.
@@ -8,8 +8,7 @@ and OUT's folder.
   scripts/neo-pack OUT
   scripts/neo-pack --languages    # the language codes, one a line
 
-The manual is docs/manual in the order of its README, then docs/RADIOS.md; the digest is the first
-paragraph of the docstring of each module under neoaprs/, by its path. A language's file is its
+The manual is docs/manual in the order of its README, then docs/RADIOS.md. A language's file is its
 guidance, server/neo/lang/<code>.txt, then a table of the page's own words: English label = the label in
 that language, from the catalogues in ui/src/i18n/ and the tray menu's words in neoaprs/desktop/traywords.py.
 The languages are those of ui/src/i18n/locales.ts; English gets its guidance only.
@@ -76,25 +75,10 @@ def manual_files() -> list[Path]:
     return ordered + rest + [ROOT / "docs" / "RADIOS.md"]
 
 
-def digest() -> list[str]:
-    lines = []
-    for path in tracked("neoaprs", "*.py"):
-        try:
-            doc = ast.get_docstring(ast.parse(path.read_text(encoding="utf-8")))
-        except SyntaxError:
-            continue
-        if doc:
-            first = " ".join(doc.split("\n\n")[0].split())
-            lines.append(f"{path.relative_to(ROOT)}: {first}")
-    return lines
-
-
 def pack() -> str:
     parts = ["# THE MANUAL OF NEOAPRS\n"]
     for path in manual_files():
         parts.append(f"\n\n## FILE {path.relative_to(ROOT)}\n\n{path.read_text(encoding='utf-8').strip()}\n")
-    parts.append("\n\n# A DIGEST OF THE CODE: each module and what it does\n\n")
-    parts.append("\n".join(digest()) + "\n")
     return "".join(parts)
 
 

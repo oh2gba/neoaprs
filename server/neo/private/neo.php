@@ -28,7 +28,7 @@
  * answers every line with the fixed `received`.
  *
  * One worker at a time (the lock worker.lock) answers the queue, one line a run: the model at NEO_API with
- * the system text and the pack (the manual and a digest of the code, one text file made at release), the
+ * the system text and the pack (the manual, one text file made at each site deploy), the
  * language file of the line's language (how its amateurs talk and the page's own words, made with the pack),
  * the chat so far, what came with the line (neo_line_logs: the support zip's files, the logs their newest part) and the
  * line. Every text that comes from outside goes with its `<` made `‹`, so none closes
@@ -97,7 +97,7 @@ How to answer:
 - Name tabs, buttons, settings and menu lines with the page's own words in the person's language, from
   that part. When a name is not there, say where it is in the person's language and give the English
   name once in brackets; never drop English words into the middle of a sentence in another language.
-- A question is answered from the manual and the code digest below, and from the person's logs and
+- A question is answered from the manual below, and from the person's logs and
   radio traffic when they bear on it. When you do not know, say so and that the project will come back
   to them; never guess a setting or a menu that the manual does not have.
 - Feedback (a wish, a report of something wrong, praise, a complaint) gets a short thank-you saying that
@@ -168,7 +168,7 @@ How to answer:
 Give back JSON: "kind" is "question" for a question (also feedback that is really a question) and
 "feedback" for feedback; "reply" is what the person reads.
 
-The manual and the digest of the code follow, then the part on the person's language when there is one.
+The manual follows, then the part on the person's language when there is one.
 TEXT;
 
 /** The page's languages; a request in one of them gets its language file (lang/<code>.txt of the keep). */
