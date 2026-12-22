@@ -156,16 +156,20 @@ async def test_a_ptt_on_without_its_ptt_off_is_ended_after_the_frame(
 @FAKES
 @pytest.mark.expects_errors  # (rigctld's RPRT -1 to T 1: the rig may have keyed, and T 0 is refused too)
 async def test_a_rig_program_that_does_not_answer_holds_the_frames_and_the_radio_says_so(
-    tmp_path: Path, fake_kind: type
+    tmp_path: Path, fake_kind: type, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # (flrig without a radio still answers the question asked while idle, which ends the hold: none is asked here)
+    monkeypatch.setattr(rigkeyer, "PROBE_SEC", 600.0)
     fake = await fake_kind().start()
     m, station = await started(tmp_path, fake, Air(frame_sec=0.3))
     fake.mode = "refuse"
     station.say_control("PTT ON")
     await until(lambda: m.rig_problem == "rig_silent")
     assert m.frame_hold() == RIG_SILENT
-    station.say_control("PTT OFF")
     fake.mode = "ok"
+    assert m.rig is not None
+    m.rig._next_probe = 0.0
+    station.say_control("PTT OFF")
     await until(lambda: m.rig_problem == "" and m.frame_hold() == "")
 
 
