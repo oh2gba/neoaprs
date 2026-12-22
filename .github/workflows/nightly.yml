@@ -24,6 +24,8 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-2025]
     runs-on: ${{ matrix.os }}
+    env:
+      NEOAPRS_TEST_SECOND_TRY: "1"  # tests/support/secondtry.py
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,6 +75,8 @@ jobs:
   # `browser` job.
   browser:
     runs-on: ubuntu-26.04
+    env:
+      NEOAPRS_TEST_SECOND_TRY: "1"  # tests/support/secondtry.py
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

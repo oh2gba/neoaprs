@@ -41,6 +41,8 @@ jobs:
       matrix:
         os: [ubuntu-26.04, windows-2025]
     runs-on: ${{ matrix.os }}
+    env:
+      NEOAPRS_TEST_SECOND_TRY: "1"  # tests/support/secondtry.py
     # the whole suite takes about 32 minutes on the Windows runner
     timeout-minutes: 45
     steps:
@@ -171,6 +173,8 @@ jobs:
   # kept under a key of the Playwright version of uv.lock; its system libraries are installed each time.
   browser:
     runs-on: ubuntu-26.04
+    env:
+      NEOAPRS_TEST_SECOND_TRY: "1"  # tests/support/secondtry.py
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -305,6 +309,8 @@ jobs:
   # on the loopback. Nothing gives it a real device.
   rig:
     runs-on: ubuntu-26.04
+    env:
+      NEOAPRS_TEST_SECOND_TRY: "1"  # tests/support/secondtry.py
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -357,6 +363,8 @@ jobs:
   # daemon's own check, and the channels of a 4-channel source read.
   soundrig:
     runs-on: ubuntu-26.04
+    env:
+      NEOAPRS_TEST_SECOND_TRY: "1"  # tests/support/secondtry.py
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

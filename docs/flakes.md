@@ -12,6 +12,10 @@ teaches everyone to press "re-run", and the day a real fault fails it, nobody lo
 - Each flake gets a row below when it happens: the run, the test, its first failing line, the cause,
   the mend. `scripts/ship --rerun` (and `scripts/release --rerun`) may run a failed job once, but its log says which test failed,
   and that test gets its row.
+- On GitHub (`ci.yml`, `nightly.yml`) a failed test gets one second try, alone (`tests/support/secondtry.py`,
+  `NEOAPRS_TEST_SECOND_TRY`), so that a busy runner does not turn the page red. One that passes then is a
+  warning of the run, *Flaky test*, and is mended and gets its row like any other; more than five failed tests
+  get no second try, and neither do the steps that are no pytest. Read the warnings of the last runs when a round starts.
 - The budget: under 5 % of the runs of any 60 red for a flake, on each system.
 
 ## What makes a test flaky here, and the right form

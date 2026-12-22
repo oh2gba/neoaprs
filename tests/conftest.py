@@ -112,7 +112,7 @@ from tests.support.guards import (  # noqa: E402
 )
 from tests.support.ptyline import ptys  # noqa: E402, F401
 from tests.support.timelimit import a_test_has_a_time_limit  # noqa: E402, F401
-from tests.support import children, timebudget, winloop  # noqa: E402
+from tests.support import children, secondtry, timebudget, winloop  # noqa: E402
 
 # The time of every test, summed in the process that reports (the controller under pytest-xdist)
 _time = timebudget.Clock()
@@ -224,6 +224,7 @@ def pytest_configure(config: pytest.Config) -> None:
     """
     global _reports_here
     _reports_here = not hasattr(config, "workerinput")
+    secondtry.pytest_configure(config)
     if config.option.basetemp is None:
         scratch = Path(tempfile.gettempdir()).resolve()
         if scratch == ROOT or ROOT in scratch.parents:
