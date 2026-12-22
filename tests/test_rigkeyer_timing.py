@@ -24,7 +24,7 @@ EPS = 0.05
 
 @pytest.fixture(autouse=True)
 async def _virtual() -> AsyncIterator[None]:
-    async with virtual_time():
+    async with virtual_time(real=False):
         yield
 
 
