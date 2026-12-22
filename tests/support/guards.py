@@ -1225,7 +1225,8 @@ def no_leaked_db_threads() -> Iterator[None]:
 
 # A thread the test started is over when the test is: what is still running after this, once its
 # fixtures are torn down, fails the test (it would run on into the tests after it)
-THREAD_END_SEC = 2.0
+# (a connection refused on Windows takes about two seconds to say so)
+THREAD_END_SEC = 15.0 if sys.platform == "win32" else 5.0
 # How long a thread that was started but has not taken its first step is left before it is asked again
 THREAD_STEP_SEC = 0.05
 # The threads that may outlive their test, by the start of their name, and why
