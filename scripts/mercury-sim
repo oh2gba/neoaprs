@@ -51,7 +51,7 @@ WEAK_LINK_DB = -27.0
 LONG_TEXT = "x" * 67
 # Share of the channel's 20 ms blocks that may start late: a busy machine stalls the thread now
 # and then, and a frame survives a late block, which only delays it.
-LATE_BLOCKS_MAX_PER_MILLE = 5.0
+LATE_BLOCKS_MAX_PER_MILLE = 20.0
 # How long a command has to be refused before it counts as taken (a refusal is immediate).
 REFUSAL_SEC = 0.5
 # Longer than any wait of the door after the channel clears (two frame-times and the listening gap): after

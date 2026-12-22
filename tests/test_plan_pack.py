@@ -3,6 +3,7 @@ a 2 m station, the gateway, Mercury stations, a station that is not ours, and an
 (the frame reader of f69cebe5, tests/test_airpack_old_reader.py) that hears every Mercury frame."""
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -135,6 +136,7 @@ async def test_three_stations_with_a_message_while_a_fourth_transmits_none_start
     loop = asyncio.get_running_loop()
     starts: list[tuple[str, float]] = []
     busy_seen: dict[str, list[float]] = {call: [] for call in w.stations}
+    handed: dict[str, list[float]] = {call: [] for call in w.stations}  # when the door let a frame go to the modem
     transmit = w.air.transmit
 
     def noted(station: object, payload: bytes) -> None:
@@ -151,6 +153,13 @@ async def test_three_stations_with_a_message_while_a_fourth_transmits_none_start
             on_busy(on, now)  # type: ignore[operator]
 
         e.mercury._on_busy = seen  # type: ignore[method-assign]
+        told = e.hf.handed
+
+        def given(call: str = call, told: Callable[[], None] = told) -> None:
+            handed[call].append(loop.time())
+            told()
+
+        e.hf.handed = given
     theirs = w.air.station()
     await theirs.start()
     w.air.transmit(theirs, ax25.encode(ax25.Frame(ax25.Address("APRS"), ax25.Address("DL1XYZ"), info=b">QRL?")))
@@ -168,7 +177,8 @@ async def test_three_stations_with_a_message_while_a_fourth_transmits_none_start
         (first, second)
         for n, (first, began) in enumerate(ours)
         for second, at in ours[n + 1 :]
-        if at - began < w.air.frame_sec and any(began <= seen < at for seen in busy_seen[second])
+        if at - began < w.air.frame_sec
+        and any(began <= seen < max(t for t in handed[second] if t <= at) for seen in busy_seen[second])
     ]
     assert into_seen == [], "none keys into a frame whose BUSY it had seen"
 

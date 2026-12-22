@@ -2386,7 +2386,7 @@ where DATAC3 still decodes every frame on a flat channel (`scripts/mercury-measu
 -2 dB, none at -6). The longest message is 98 bytes direct with its number and addressee, under the frame's
 123. The late-block share limit (how many of the channel's 20 ms blocks may start a block late or more) is
 there because a busy machine stalls the thread now and then: a quiet machine has none or one in 18,000, a
-GitHub runner was seen at 1.6 per mille and passed at under 1 twice, and a frame survives a late block, which
+GitHub runner was seen at 5.7 per mille with every message delivered, at 1.6, and at under 1 twice, and a frame survives a late block, which
 only delays it; a second's stall would be fifty. Over the poor channel at 0 dB codec2's table has DATAC3
 deliver 74 of 100 single frames, so some of the beacons are lost and some heard. A command is given a short
 time to be refused before it counts as taken, because the daemon answers a refusal at once. `when_free` waits

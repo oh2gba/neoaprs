@@ -35,7 +35,7 @@ from tests.support import fakemercury
 from tests.support.clock import FixedClock
 from tests.support.env import Env, idle_for, until_started
 from tests.support.patience import PATIENCE_SEC
-from tests.support.fakemercury import Air, of_radio
+from tests.support.fakemercury import Air, FakeMercury, of_radio
 from tests.support.modemports import base_of_this_test, own_ports
 from tests.test_mercury_modem import HF, _alive, stopped
 
@@ -205,7 +205,18 @@ class Foreign:
 
     def __init__(self) -> None:
         self.air = Air()
-        self.station = self.air.station()
+        self.station = self._on_own_ports()
+
+    def _on_own_ports(self) -> FakeMercury:
+        """A station in this test's range of ports: at one of the system's, another test may knock by mistake."""
+        base = base_of_this_test()
+        for port in range(base, base + 50):
+            station = FakeMercury(self.air, port)
+            if station.port == port:
+                self.air.stations.append(station)
+                return station
+            station.let_go()
+        raise AssertionError(f"no free pair from port {base}")
 
     @property
     def port(self) -> int:

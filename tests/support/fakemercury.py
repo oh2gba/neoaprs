@@ -136,11 +136,14 @@ class FakeMercury(FakeRadio):
     """One Mercury station: its KISS port is the fake radio's, its control port 200 above it
     (Mercury's default distance, which the daemon expects of a Mercury it did not start)."""
 
-    def __init__(self, air: Air) -> None:
+    def __init__(self, air: Air, port: int = 0) -> None:
+        """`port`: the KISS port asked for; another is taken when it or its neighbour is not free."""
         super().__init__()
         # The control port, held from here to the server that serves it: no other radio of the tests
         # can take it between
         self._control_sock: socket.socket | None = None
+        if port:
+            self._ask_for(port)
         while self._control_sock is None:
             assert self._sock is not None
             try:
@@ -166,6 +169,26 @@ class FakeMercury(FakeRadio):
         self.alive_sec: float | None = None  # how often IAMALIVE is said; None: never
         # The TUNE commands a client wrote, as they came
         self.tuned: list[str] = []
+
+    def _ask_for(self, port: int) -> None:
+        try:
+            kiss_sock = self._listening(port)
+        except OSError:
+            return
+        try:
+            self._control_sock = self._listening(port + CONTROL_OFFSET)
+        except OSError:
+            kiss_sock.close()
+            return
+        assert self._sock is not None
+        self._sock.close()
+        self._sock, self.port, self.url = kiss_sock, port, f"socket://127.0.0.1:{port}"
+
+    def let_go(self) -> None:
+        """Close the ports of a station that is never started."""
+        for sock in (self._sock, self._control_sock):
+            if sock is not None:
+                sock.close()
 
     async def start(self) -> None:
         await super().start()
