@@ -94,7 +94,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - name: Build the wheel and the sdist (the wheel is built from the sdist)
@@ -133,7 +133,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       - name: The version
@@ -706,7 +706,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       # the tools the build scripts fetch (CPython, appimagetool and its runtime), kept for as long
@@ -786,7 +786,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       # restore only: a cache saved on a tag would never be read again; the one saved on master is
@@ -883,7 +883,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       # restore only: a cache saved on a tag would never be read again; the one saved on master is
@@ -992,7 +992,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: false  # a release is built from what the lock names, never from a cache
       # restore only: a cache saved on a tag would never be read again; the one saved on master is

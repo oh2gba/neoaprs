@@ -118,9 +118,9 @@ class Pin(NamedTuple):
 
 # uv for Windows, taken only when its SHA-256 is this one (the pin is the trust, not the server).
 UV = Pin(
-    "0.13.11",
-    "https://github.com/astral-sh/uv/releases/download/0.13.11/uv-x86_64-pc-windows-msvc.zip",
-    "a3d41202a941be98284f1bd00dd469e9a2450e2207885b1db85b8680ba843b8b",
+    "0.14.0",
+    "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-pc-windows-msvc.zip",
+    "4599e5fcab7f4eb1c1524c2ead0a95f825971b5d32015cdc22477193b4b7e27f",
     "uv-x86_64-pc-windows-msvc.zip",
 )
 

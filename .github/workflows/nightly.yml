@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --extra app --extra ble
@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen
@@ -80,7 +80,7 @@ jobs:
           persist-credentials: false  # no later step uses git with the job's token
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --group browser

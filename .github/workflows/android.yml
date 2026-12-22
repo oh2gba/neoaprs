@@ -45,7 +45,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.11"
+          version: "0.14.0"
           python-version: "3.13"
           enable-cache: ${{ inputs.release != true }} # a release is made from fetched and checked files, never a cache
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
