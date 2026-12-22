@@ -107,7 +107,11 @@ The first box asks stations in radio range to make themselves known:
 
 ### Packets
 
-The log of packets, newest first, each taken apart. The tab holds the latest 200 packets. A packet is one line for each radio it was on. A further copy on the same radio within 30 seconds (a digipeater's, or your own packet heard back) makes no new line: the line keeps its place and time and shows the path of the newest copy. A packet your gateway passes on has a line for each of the two radios. A beacon, message or answer you sent is in the log too. Columns:
+The log of packets, newest first, each taken apart. The tab holds the latest 200 packets.
+
+A packet is one line for each radio it was on. Copies of one packet by different digipeaters are one line, not one line each, although their paths differ: a further copy on the same radio within 30 seconds (a digipeater's, or your own packet heard back) makes no new line; the line keeps its place and time and shows the path of the newest copy. The log file `neoaprs.log` does have a line for every copy.
+
+A packet your gateway passes on has a line for each of the two radios. A beacon, message or answer you sent is in the log too. Columns:
 
 - **Time**, **Via** (the radio or the internet, as a tag), **Source** (the call as sent).
 - **Destination**: the program or radio that sent it by name when the destination call is known (`APDW18` reads DireWolf, `APK004` Kenwood TH-D74, your own `APZNEO` NeoAPRS), else the call as sent; the call is in the hover text. A Mic-E packet shows the radio its destination names (Kenwood TH-D74, a Yaesu), else **Mic-E**; its Data is its comment with its status (En Route, In Service) in front.

@@ -378,7 +378,7 @@ The type of a packet radio (key in brackets, as `neoaprs db radios` shows it) sa
 
 | type | for | to enter KISS (wait after each step) | to leave | asked if it is there |
 |---|---|---|---|---|
-| *KISS TNC* (`kiss`) | Mobilinkd TNC3 and TNC4, NinoTNC (speed 57600), TNC-Pi, TNC-X, Kenwood TH-D74 and TH-D75 with KISS switched on at the radio (`[F]` then `[LIST]` on the D75), any TNC that is in KISS when switched on | nothing | nothing | no |
+| *KISS TNC* (`kiss`) | Mobilinkd TNC3 and TNC4, NinoTNC (speed 57600), TNC-Pi, TNC-X, Kenwood TH-D74 and TH-D75 with KISS switched on at the radio (TH-D74: `[F]` then `[TNC]`; TH-D75: `[F]` then `[LIST]`), any TNC that is in KISS when switched on | nothing | nothing | no |
 | *TM-D710, TH-D72* (`kenwood-d710`) | Kenwood TM-D710A/E/G/GA/GE, TH-D72A/E | `TC 1` (1 s), `TN 2,0` (3 s), `HBAUD 1200` (1 s), `KISS ON` (1 s), `RESTART` (1 s), each ended by a carriage return | `C0 FF C0` | yes; the check enters again with the whole sequence |
 | *TH-D7, TM-D700, TNC-2* (`kenwood-tnc2`) | Kenwood TH-D7, TM-D700, TS-2000; TAPR TNC-2 and the MFJ-1270B/1274/1278 and PacComm clones | `\rKISS ON\rRESTART\r` (3 s) | `C0 FF C0` | yes |
 | *Kantronics KPC-3+* (`kantronics`) | Kantronics KPC-3+ | `\rINTFACE KISS\rRESET\r` (3 s) | `C0 FF C0` | yes |

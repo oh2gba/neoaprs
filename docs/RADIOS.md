@@ -64,10 +64,14 @@ KISS only, no command mode. NeoAPRS cannot enter KISS or ask the radio anything,
 
 1. Menu 983: choose **USB** or **Bluetooth** for KISS (one at a time).
 2. USB: menu 980 to *COM + AF/IF Output* (not Mass Storage). Connect USB-C. **Windows:** install the Kenwood virtual COM driver *before* the first plugging in. **Linux:** the port is a ttyACM device, under `/dev/serial/by-id` named like `usb-JVCKENWOOD_TH-D75-if00` (D75; the D74's name is unverified). The **Speed** setting is ignored.
-   Bluetooth: pair it once with the system ([Bluetooth](#bluetooth); radio side: menu 930 on, 932 search; D74: menu 931 on, 934 pairing mode).
+   Bluetooth: pair it once with the system ([Bluetooth](#bluetooth)). At the radio:
+   - **TH-D74:** menu 931 on, then menu 934 pairing mode.
+   - **TH-D75:** menu 930 on, then menu 932 search.
 3. **Radio type** *KISS TNC*. **Port**: the serial port, the COM port, or on Linux the paired radio in the list (`bt://AA:BB:CC:DD:EE:FF`; NeoAPRS finds its serial channel, usually 2, itself).
    The radio's own Bluetooth is classic only. The B.B. Link adapter (an ESP32 joining the radio's classic Bluetooth serial to Bluetooth LE) speaks the BLE KISS service, so it is reached as `ble://`; untested.
-4. On the radio press **[F]** then **[LIST]** until the display shows KISS (D75; D74: **[F]** then **[TNC]**). Menu 505 data speed 1200 or 9600, menu 506 data band A or B, menu 508 TX delay (D75).
+4. Switch KISS on at the radio: press the keys until the display shows KISS.
+   - **TH-D74:** **[F]** then **[TNC]**.
+   - **TH-D75:** **[F]** then **[LIST]**. Menu 505 data speed 1200 or 9600, menu 506 data band A or B, menu 508 TX delay.
 
 - While KISS is on, the radio takes no PC commands and sends no GPS or APRS output.
 - Several COM ports can appear after pairing; only one works.
