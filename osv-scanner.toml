@@ -1,4 +1,9 @@
 # The advisories that `scripts/security-check --audit` (osv-scanner over uv.lock and ui/package-lock.json) sets aside.
 # An entry is one advisory that cannot reach NeoAPRS as it uses the package, with the reason and the day the entry ends: from that day the advisory fails the audit again and is looked at again.
-# An advisory against something the installers carry (uv.lock, and of the page maplibre-gl, pmtiles, uqr and vue) is not set aside: the package is moved to the fixed version.
+# An advisory against something the installers carry (uv.lock, and of the page maplibre-gl, pmtiles, uqr and vue) is not set aside: the package is moved to the fixed version. Only while no version has the fix, and NeoAPRS does not use the part at fault, is one set aside, for some weeks and by the maintainer's word.
 # The check refuses an entry without a reason or an end. docs/security-checks.md says how an entry is added.
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+effectiveUntil = 2027-01-31
+reason = "Pillow 13.0.0, the newest, has no fix yet (22 Dec 2026). It needs a division by ImageMath over a crafted picture: neither NeoAPRS nor pystray uses ImageMath, and the app opens its own icon alone"
