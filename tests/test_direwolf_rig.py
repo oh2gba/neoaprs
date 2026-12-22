@@ -2,11 +2,12 @@
 nothing itself and sends longer flags first; its `PTT 0 = 1` and `PTT 0 = 0` lines key the rig."""
 
 import logging
+import sys
 from pathlib import Path
 
 import pytest
 
-from neoaprs import direwolf, direwolfmodem, rigkeyer, rigptt
+from neoaprs import direwolf, direwolfmodem, direwolftune, rigkeyer, rigptt
 from neoaprs.direwolf import conf_text
 from neoaprs.claims import Claims
 from neoaprs.mercury import Keying
@@ -110,6 +111,8 @@ async def test_the_keying_test_of_a_radio_keyed_through_rigctld_keys_the_rig(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(direwolfmodem, "RIG_MARGIN_SEC", 30.0)  # the end of the run lets the rig go, not the limit
+    if sys.platform == "win32":  # a busy runner takes seconds to start the program that keys
+        monkeypatch.setattr(direwolftune, "KEY_TEST_SEC", 15.0)
     fake = await FakeRigctld().start()
     m = modem(tmp_path)
     m.control = control_of(fake)

@@ -124,12 +124,12 @@ class WsClient:
 
     async def until(self, condition: Callable[[], object], timeout: float = PATIENCE_SEC) -> None:
         """Waits until the condition holds (it is looked at when a message arrives). A condition
-        that looks at a topic or a row that has not come yet (KeyError) does not hold yet."""
+        that looks at a topic, a row or a message that has not come yet (KeyError, IndexError) does not hold yet."""
 
         def holds() -> bool:
             try:
                 return bool(condition())
-            except KeyError:
+            except (KeyError, IndexError):
                 return False
 
         deadline = asyncio.get_running_loop().time() + timeout
