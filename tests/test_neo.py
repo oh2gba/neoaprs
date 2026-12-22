@@ -220,6 +220,19 @@ def test_the_logs_that_go_with_a_line_are_the_ends_of_the_bundles_members() -> N
     assert digest_of(b"not a zip") == ""
 
 
+def test_the_summary_and_the_check_go_with_a_line_whole_however_long_the_rest_is() -> None:
+    data = io.BytesIO()
+    summary, doctor = "NeoAPRS 0.44.1\n" + "ä radio\n" * 1500, "FIRST CHECK\n" + "ok\n" * 4000
+    with zipfile.ZipFile(data, "w") as made:
+        made.writestr("summary.txt", summary)
+        made.writestr("doctor.txt", doctor)
+        made.writestr("packets.txt", "päcket\n" * 5000)
+        made.writestr("logs/neoaprs.log", "ö" * 100_000 + "LAST LOG LINE")
+    text = digest_of(data.getvalue())
+    assert text.startswith(f"=== summary.txt\n{summary}\n\n=== doctor.txt\n{doctor}\n\n=== packets.txt\n")
+    assert text.endswith("LAST LOG LINE") and MAX_LOGS - 8 <= len(text.encode()) <= MAX_LOGS
+
+
 async def test_a_line_goes_with_the_id_the_language_and_the_logs_and_the_answer_comes_in_the_fast_reads() -> None:
     server = Server()
     me = Neo(server)

@@ -27,8 +27,9 @@ MAX_LINES = 200  # lines the server keeps of a chat
 MAX_ID = 2**53
 LANG = re.compile(r"[a-z]{2,3}(-[A-Za-z]{2,4})?")
 MAX_LOGS = 65536  # bytes of the logs' text that go with a line (say.php MAX_LOGS)
-# the members of the support bundle that go with a line as text, and how much of each from its end
-DIGEST = (("summary.txt", 6000), ("doctor.txt", 8000), ("packets.txt", 14000), ("logs/neoaprs.log", 30000))
+# the members of the support bundle that go with a line as text: whole ones, then the ends of those that grow
+DIGEST_WHOLE = ("summary.txt", "doctor.txt")
+DIGEST_ENDS = (("packets.txt", 14000), ("logs/neoaprs.log", MAX_LOGS))
 
 From = Literal["user", "neo"]
 # a line of the user: on the server's queue, being answered, answered
@@ -115,16 +116,24 @@ def parse_chat(body: bytes) -> tuple[Line, ...] | None:
 
 
 def digest_of(bundle: bytes) -> str:
-    """The logs and the radio traffic as text, from the support bundle: its summary, the check of this
-    computer, the newest packets and the newest lines of the log, each cut from its end, at most MAX_LOGS."""
-    parts = []
+    """The logs and the radio traffic as text, from the support bundle, at most MAX_LOGS bytes: its summary and
+    the check of this computer whole, then the newest packets, then as much of the log's end as there is room for."""
+    parts: list[str] = []
+    left = MAX_LOGS
     try:
         with zipfile.ZipFile(io.BytesIO(bundle)) as made:
             names = set(made.namelist())
-            for name, most in DIGEST:
-                if name in names:
-                    text = made.read(name).decode("utf-8", "replace")
-                    parts.append(f"=== {name}\n{text[-most:]}")
+            for name, most in (*((name, MAX_LOGS) for name in DIGEST_WHOLE), *DIGEST_ENDS):
+                head = f"=== {name}\n"
+                room = min(most, left - len(head) - 2)
+                if name not in names or room <= 0:
+                    continue
+                data = made.read(name)
+                kept = data[:room] if name in DIGEST_WHOLE else data[-room:]
+                # "ignore" drops the half of a character the cut left
+                text = kept.decode("utf-8", "ignore")
+                parts.append(head + text)
+                left -= len(head) + len(text.encode()) + 2
     except (zipfile.BadZipFile, OSError, ValueError):
         return ""
-    return "\n\n".join(parts).encode("utf-8")[-MAX_LOGS:].decode("utf-8", "ignore")
+    return "\n\n".join(parts)
