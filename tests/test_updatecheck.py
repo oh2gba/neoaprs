@@ -146,9 +146,17 @@ async def test_the_daemon_asks_its_page_and_tells_a_page_of_the_browser_the_newe
         monkeypatch.setenv(asks_the_server_too, fake.url)  # the switch turns these on too: none goes past this machine
     e = Env(tmp_path, web=True, settings={"update/url": fake.url})
     e.ctl.updatecheck.first_sec = 0.05
+    page_is_open, looks = asyncio.Event(), e.ctl.updatecheck._round
+
+    async def looks_then() -> None:
+        await page_is_open.wait()
+        await looks()
+
+    monkeypatch.setattr(e.ctl.updatecheck, "_round", looks_then)
     await e.start()
     page = await e.ws()
     status = await page.expect("status")
+    page_is_open.set()
     await until(lambda: e.ctl.updatecheck.latest is not None)
     await page.send({"cmd": "status"})
     await page.until(lambda: page.of("status")[-1]["update"] is not None)
