@@ -99,6 +99,8 @@ def test_no_tick_or_choice_moves_what_is_round_it(
     with drive.opened(browser, fresh_demo.url, faults, language=language, width=width, tab="settings") as page:
         for tab in PANES:
             drive.show_tab(page, tab)
+            if tab == "bulletins":  # the demo hears its one bulletin after half a minute: not while a control is tried
+                page.locator("#pane-bulletins").get_by_text("Net on Thursday").first.wait_for(timeout=60_000)
             done: set[str] = set()
             # (those that show the rest of their group last: what they start, a radio that starts again, may
             # go on after they are back, and must not be taken for the next control's doing)

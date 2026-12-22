@@ -16,7 +16,7 @@
   // The page's socket, watched: what came, which topics, and the saves not yet answered. `drop` closes
   // it as a lost connection would (the page then connects again by itself).
   const Native = window.WebSocket;
-  const socket = (window.__neoSocket = { opened: 0, received: 0, topics: [], types: [], states: 0, asked: [], answered: [], current: null, sentAt: 0, heardAt: 0, last: {} });
+  const socket = (window.__neoSocket = { opened: 0, received: 0, topics: [], types: [], states: 0, asked: [], answered: [], current: null, sentAt: 0, heardAt: 0, savedAt: 0, configAt: 0, last: {} });
   window.WebSocket = class extends Native {
     constructor(...args) {
       super(...args);
@@ -32,6 +32,7 @@
           if (m.type === "state") socket.states++;
           if (m.type === "state" && !socket.topics.includes(m.topic)) socket.topics.push(m.topic);
           if (m.type === "state") socket.last[m.topic] = m.value;
+          if (m.topic === "config") socket.configAt = performance.now();
           if ((m.type === "saved" || m.type === "error") && typeof m.id === "number") socket.answered.push(m.id);
         } catch {
           // (not JSON: the page itself says so)
@@ -42,6 +43,7 @@
       try {
         const c = JSON.parse(data);
         if (c.cmd === "set_config" && typeof c.id === "number") socket.asked.push(c.id);
+        if (c.cmd === "set_config") socket.savedAt = performance.now();
         if (c.cmd !== "ping") socket.sentAt = performance.now();
       } catch {
         // (as above)
@@ -134,6 +136,7 @@
 
   const SLACK = 1; // px a box may differ by rounding
   const UNANSWERED = 120; // frames a command may go unanswered before the page counts as still
+  const UNTOLD = 30; // frames, once a save, an answered one may go without the settings it made (one that changed nothing brings none)
 
   window.NeoChecks = {
     // Boxes past the viewport or past the clipping box they sit in.
@@ -326,9 +329,13 @@
           : "";
       // a save not answered yet, or a command the daemon has said nothing since (for at most UNANSWERED frames:
       // a command that is not answered at all must not hold the wait)
+      // or a save whose settings have not come: the next choice would be laid over the ones before it
       let waited = 0;
+      let untold = 0;
       const pending = () =>
-        socket.asked.some((id) => !socket.answered.includes(id)) || (socket.sentAt > socket.heardAt && ++waited < UNANSWERED);
+        socket.asked.some((id) => !socket.answered.includes(id)) ||
+        (socket.sentAt > socket.heardAt && ++waited < UNANSWERED) ||
+        (socket.savedAt > socket.configAt && (++untold < UNTOLD || !(socket.configAt = socket.savedAt)));
       return new Promise((resolve) => {
         let last = "";
         let still = 0;
