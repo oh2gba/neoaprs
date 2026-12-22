@@ -749,10 +749,10 @@ function neo_work(): void
             neo_finish($dir, $path, $item, $answer);
         }
     }
-    $more = neo_next_item($dir) !== null;
     flock($worker, LOCK_UN);
     fclose($worker);
-    if ($more) neo_kick();
+    // looked at after the lock is let go: a line queued just before it found this run still working
+    if (neo_next_item($dir) !== null) neo_kick();
 }
 
 /**

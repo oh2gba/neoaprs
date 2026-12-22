@@ -697,6 +697,8 @@ def test_the_status_page_beside_the_site_is_told_of_each_line_a_user_writes_and_
         + ", 'x', FILE_APPEND); throw new RuntimeException('down'); }"
     )
     assert server.say(ident, text="Second line", version="0.36.0")[1]["state"] == "queued"
+    # a line said while the worker still runs waits for the next run, which nothing starts here
+    server.answered(ident, 4)
     assert server.say(ident, text="Third line")[1]["state"] == "queued"
     chat = server.answered(ident, 6)
     assert told.read_text() == "xx", "once for each line of the user, none for Neo's answers"
