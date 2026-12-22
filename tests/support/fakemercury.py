@@ -162,6 +162,7 @@ class FakeMercury(FakeRadio):
         self._control_server: asyncio.Server | None = None
         self._control_clients: list[asyncio.StreamWriter] = []
         self.control_connections = 0
+        self.keyings_told = 0  # the PTT ON lines said since the last client connected
         self.alive_sec: float | None = None  # how often IAMALIVE is said; None: never
         # The TUNE commands a client wrote, as they came
         self.tuned: list[str] = []
@@ -198,6 +199,7 @@ class FakeMercury(FakeRadio):
 
     async def _control(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         self.control_connections += 1
+        self.keyings_told = 0
         self._control_clients.append(writer)
         try:
             while True:
@@ -225,6 +227,8 @@ class FakeMercury(FakeRadio):
     def say_control(self, line: str) -> None:
         """A line on the control port, CR-terminated as Mercury writes it, to every client."""
         self.control_said.append(line)
+        if line == "PTT ON" and self._control_clients:
+            self.keyings_told += 1
         for writer in list(self._control_clients):
             try:
                 writer.write(line.encode("ascii") + b"\r")

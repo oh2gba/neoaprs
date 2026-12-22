@@ -139,9 +139,15 @@ class World:
 
         The retry schedule counts the time a radio was held, and the ticker learns the hold ended
         only at its next tick; moving the clock before that would count the whole jump as held time.
+        A frame the modem has keyed for and the daemon has not yet been told of is waited for too.
         """
         e = self.stations[call]
-        await until(lambda: e.hf.usable and not e.ctl.messaging.retries.away(e.hf), timeout_sec)
+
+        def told() -> bool:
+            keyings = 0 if e.hf_radio is None else e.hf_radio.keyings_told
+            return getattr(e.hf.modem, "frames_keyed", keyings) >= keyings
+
+        await until(lambda: told() and e.hf.usable and not e.ctl.messaging.retries.away(e.hf), timeout_sec)
 
     def out_of_reach(self, one: str, other: str) -> None:
         """The two stations' FM radios do not hear each other."""
