@@ -304,7 +304,7 @@ function skeds_add(string $dir, array $in, int $now): never
     $ofCall = 0;
     $tests = [];
     foreach ($coming as $id => $row) {
-        if (($row['token'] ?? '') === $hash) {
+        if (hash_equals((string) ($row['token'] ?? ''), $hash)) {
             if ($row['call'] === $call && $row['from'] === $fromIso && $row['to'] === $toIso && $row['dial'] === $dial && ($row['note'] ?? '') === $note) {
                 [$board, $past] = skeds_write_board($dir, $now);
                 skeds_done($in, ['ok' => true, 'id' => (string) $id], $board, $past, $lock);

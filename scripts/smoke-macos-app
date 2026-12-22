@@ -99,7 +99,7 @@ plutil -lint "$app/Contents/Info.plist" > /dev/null || fail "Info.plist is not a
 [ -f "$res/NeoAPRS.icns" ] && [ -f "$res/en.lproj/InfoPlist.strings" ] || fail "the icon or the microphone sentence is missing"
 
 say "--version"
-"$run" --version | grep -q '^NeoAPRS [0-9]' || fail "--version did not say NeoAPRS and a number"
+version="$("$run" --version)" && grep -q '^NeoAPRS [0-9]' <<< "$version" || fail "--version did not say NeoAPRS and a number"
 
 if [ "$with_mercury" = 1 ]; then
     say "the Mercury inside loads the system's frameworks alone and is the pinned version"
@@ -107,16 +107,16 @@ if [ "$with_mercury" = 1 ]; then
     [ -x "$folder/mercury" ] && [ -f "$folder/LICENSE" ] || fail "the app has no Mercury in Contents/Resources/tools/mercury"
     [ ! -e "$folder/dev" ] || fail "the simulators of Mercury's dev/ folder are in the app"
     wanted="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' "$ROOT/neoaprs/mercury.py")"
-    otool -L "$folder/mercury" | tail -n +2 | grep -E -qv '/System/Library/Frameworks/|/usr/lib/libSystem\.' && fail "Mercury loads a library that is not the system's: $(otool -L "$folder/mercury" | tail -n +2 | tr -s '\t ' ' ')"
+    grep -E -qv '/System/Library/Frameworks/|/usr/lib/libSystem\.' < <(otool -L "$folder/mercury" | tail -n +2) && fail "Mercury loads a library that is not the system's: $(otool -L "$folder/mercury" | tail -n +2 | tr -s '\t ' ' ')"
     said="$("$folder/mercury" -V 2>&1 || true)"
-    echo "$said" | grep -qF "$wanted" || fail "mercury -V says '$said', not the pinned $wanted"
+    grep -qF -- "$wanted" <<< "$said" || fail "mercury -V says '$said', not the pinned $wanted"
 fi
 
 if [ "$with_hamlib" = 1 ]; then
     say "the rigctld inside loads the system's libraries alone, is the pinned Hamlib, answers as the Dummy rig on the loopback alone, and NeoAPRS finds it"
     folder="$res/tools/hamlib"
     for needed in rigctld COPYING COPYING.LIB LICENSE AUTHORS SOURCE.txt; do [ -f "$folder/$needed" ] || fail "the app has no Contents/Resources/tools/hamlib/$needed"; done
-    otool -L "$folder/rigctld" | tail -n +2 | grep -E -qv '/System/Library/Frameworks/|/usr/lib/' && fail "rigctld loads a library that is not the system's: $(otool -L "$folder/rigctld" | tail -n +2 | tr -s '\t ' ' ')"
+    grep -E -qv '/System/Library/Frameworks/|/usr/lib/' < <(otool -L "$folder/rigctld" | tail -n +2) && fail "rigctld loads a library that is not the system's: $(otool -L "$folder/rigctld" | tail -n +2 | tr -s '\t ' ' ')"
     wanted="$(sed -n 's/^VERSION = "\([^"]*\)".*/\1/p' "$ROOT/neoaprs/hamlib.py")"
     "$python" "$ROOT/packaging/windows/smoke_hamlib.py" "$folder/rigctld" "$wanted" > "$work/rigctld.txt" 2>&1 || { cat "$work/rigctld.txt"; fail "rigctld is not the pinned Hamlib answering on the loopback alone"; }
     cat "$work/rigctld.txt"
@@ -168,7 +168,7 @@ url="$(sed -n 's/.*web page at \(http:[^ ]*\).*/\1/p' "$data/neoaprs.log" | tail
 kill -TERM "${pids[0]}"
 wait "${pids[0]}" || fail "the daemon did not end with exit code 0 after SIGTERM"
 pids=()
-tail -n 1 "$data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the last line of the log is not 'NeoAPRS ended'"
+grep -q 'NeoAPRS ended$' < <(tail -n 1 "$data/neoaprs.log") || fail "the last line of the log is not 'NeoAPRS ended'"
 
 say "service install writes an agent that runs the Python inside the bundle"
 mkdir -p "$work/fake-bin"
@@ -411,6 +411,6 @@ if grep -i "page error" "$app_data/neoaprs.log"; then fail "the page reported an
 wait "$shell" || { cat "$work/app.out"; fail "the app did not end with exit code 0"; }
 pids=()
 unset NEOAPRS_DATA_DIR
-tail -n 1 "$app_data/neoaprs.log" | grep -q 'NeoAPRS ended$' || fail "the daemon of the app did not end cleanly"
+grep -q 'NeoAPRS ended$' < <(tail -n 1 "$app_data/neoaprs.log") || fail "the daemon of the app did not end cleanly"
 [ "$map_code" = 0 ] || fail "the window did not draw the map in 60 s (what the page said: $probe)"
 say "ok"

@@ -41,7 +41,7 @@ finish() {
 VBoxManage snapshot "$NEOAPRS_WINVM" restore "$SNAPSHOT" >/dev/null
 VBoxManage startvm "$NEOAPRS_WINVM" --type headless >/dev/null
 trap finish EXIT
-for _ in $(seq 1 72); do on_vm 'echo up' 2>/dev/null | grep -q up && break; sleep 5; done
+for _ in $(seq 1 72); do grep -q up < <(on_vm 'echo up' 2>/dev/null) && break; sleep 5; done
 "$tree/scripts/check-windows" --only sync
 
 run="C:\\Users\\$user\\neoaprs-check"
