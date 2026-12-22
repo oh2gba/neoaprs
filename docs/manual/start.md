@@ -6,7 +6,7 @@
 |---|---|
 | Windows installer | **NeoAPRS** in the Start menu: the [desktop app](desktop.md) opens a window and starts the daemon |
 | Linux AppImage | run the file with no arguments |
-| Service (.deb, `neoaprs service install`) | already running; `neoaprs open` opens the page in the browser |
+| Service (.deb, `neoaprs service install`) | already running; `neoaprs open` opens the page in the browser of the same computer; from another device: [install.md](install.md#open-the-page-from-a-laptop-or-phone) |
 | By hand | `neoaprs` runs the daemon until Ctrl+C; `neoaprs open` opens the page, starting the daemon first if none runs |
 
 *Permission denied* on a serial port (Linux): `sudo usermod -aG dialout $USER` (`uucp` on Arch), then log out and in. `neoaprs doctor` names what else keeps the radio from working ([commands.md](commands.md#neoaprs-doctor)).

@@ -4,7 +4,7 @@ NeoAPRS is an APRS client for one or more radios of any kind: a packet radio wit
 
 - It sends your beacon (fixed station at its place, or moving station following a GPS), messages, email through the APRS gateway, your own objects and bulletins, and a status text. It answers messages and queries sent to you, and can repeat packets as a digipeater or pass them between two of your radios through a gateway.
 - Switched on, it shows APRS-IS stations round you and puts what your radios hear on APRS-IS (iGate). The Nearby tab lists the digipeaters, voice frequencies, iGates and stations in simplex range that you have heard, and asks the stations round you who is there.
-- It is a daemon with a web page: a desktop app, or a service on a Raspberry Pi reached from a laptop or phone.
+- It is a daemon with a web page: a desktop app, or a service on a Raspberry Pi. A laptop or phone opens the page only once network access is on, at `https://NAME.local:7304` with the access key ([a Raspberry Pi without a screen](install.md#open-the-page-from-a-laptop-or-phone)).
 
 This is the manual for the person who runs it. Building is in [`docs/development.md`](../development.md); the front page is [`README.md`](../../README.md).
 

@@ -77,6 +77,20 @@ neoaprs service install --linger                    # as your own user, not root
 neoaprs doctor                                      # what is wrong with this computer, if anything
 ```
 
+### Open the page from a laptop or phone
+
+After the install the page answers on the Raspberry Pi itself only (`http://localhost:7303`). For a Pi without a screen, turn network access on there, for example over ssh:
+
+```bash
+neoaprs db set web/network true
+systemctl --user restart neoaprs
+neoaprs db get web/key                              # the access key
+```
+
+Then open `https://NAME.local:7304` on the laptop or phone (NAME is the Pi's name; its IP address works too), accept the browser's warning about the certificate and type the access key once. Not `http` and not 7303: that port answers on the Pi only. With a screen on the Pi, tick **Allow access from the network** instead (Settings tab, **Web page** group). More in [network.md](network.md#opening-the-page-from-another-device).
+
+### The package
+
 - **Installed**: `/opt/neoaprs`, the link `/usr/bin/neoaprs`, documents (licence, manual, README, changelog) in `/usr/share/doc/neoaprs`. No manual page, no system service.
 - **The service is yours**: the package writes nothing in anyone's home and starts nothing at install. `neoaprs service install` makes a user service from your account. The install ends by saying so, with the `sudo usermod -aG dialout $USER` line for the serial port.
 - **Upgrading**: `sudo apt install ./neoaprs_<new>.deb` replaces the files and restarts the NeoAPRS service of each logged-in user who has one running; where it cannot, it says a running NeoAPRS keeps the old version until `systemctl --user restart neoaprs`.
