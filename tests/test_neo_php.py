@@ -218,6 +218,13 @@ class Server:
             time.sleep(0.05)
         raise AssertionError(f"the chat did not get {lines} lines: {self.chat_file(ident).read_text()}")
 
+    def outbox_emptied(self) -> None:
+        """Our lines leave the outbox after they are in the chat."""
+        deadline = time.monotonic() + 20
+        while left := list((self.store / "outbox").iterdir()):
+            assert time.monotonic() < deadline, f"still in the outbox: {left}"
+            time.sleep(0.02)
+
     def worker_busy(self) -> bool:
         lock = self.store / "worker.lock"
         if sys.platform == "win32":
@@ -794,7 +801,7 @@ def test_our_own_line_from_the_outbox_goes_into_the_chat(server: Server) -> None
     assert chat["lines"] == [
         {"id": 1, "at": chat["lines"][0]["at"], "from": "neo", "text": "Hello from the project.\nSecond line."}
     ]
-    assert list(outbox.iterdir()) == []
+    server.outbox_emptied()
 
 
 def test_a_line_of_the_owner_carries_his_call_from_its_name_as_by_and_a_name_without_a_call_is_neos(
@@ -817,7 +824,7 @@ def test_a_line_of_the_owner_carries_his_call_from_its_name_as_by_and_a_name_wit
     ]
     assert all(line["from"] == "neo" for line in lines), "a reader that does not know `by` shows it as Neo's"
     assert [entry.get("by") for entry in server.listed()] == ["OH2GBA", "OH2GBA", None, None]
-    assert list(outbox.iterdir()) == []
+    server.outbox_emptied()
 
 
 def test_the_owners_lines_are_marked_as_his_for_the_model_before_the_line_and_after_it(server: Server) -> None:
@@ -945,7 +952,7 @@ def test_our_line_stays_in_the_outbox_while_its_chat_cannot_be_written(server: S
     assert waiting.exists() and server.listed() == []
     server.tick()
     assert server.answered(ident, 1)["lines"][0]["text"] == "Hello from the project."
-    assert not waiting.exists()
+    server.outbox_emptied()
 
 
 def test_reply_php_adds_our_line_from_the_command_line_by_id_or_by_hash_and_nothing_else(server: Server) -> None:

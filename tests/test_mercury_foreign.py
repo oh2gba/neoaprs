@@ -461,7 +461,8 @@ async def test_the_events_of_a_running_mercury_do_not_open_its_waiting_line_agai
     driver.line.backoff = Backoff([600.0])
     try:
         await driver.start()
-        await until_started(lambda: driver.modem.running and driver.line.usable)
+        # the line can be up before the station has taken it in, and a drop would then miss it
+        await until_started(lambda: driver.modem.running and driver.line.usable and station.clients)
         station.refuse()
         station.drop()
         await until_started(lambda: driver.line.state is Source.State.WAITING)

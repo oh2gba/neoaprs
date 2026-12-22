@@ -142,8 +142,7 @@ async def test_mercury_is_given_our_alsa_names_and_ended_when_its_device_goes(tm
     assert argv[argv.index("-o") + 1] == "neoaprs_pa:60"
     pid = m.pid
     server.gone.add("Radio_remap")
-    await until(lambda: m.reason == "sound_card")
-    assert m.pid != pid
+    await until(lambda: m.reason == "sound_card" and m.pid != pid)  # (the run is ended in a thread)
     await m.stop()
 
 
@@ -162,8 +161,7 @@ async def test_a_run_whose_streams_are_not_seen_for_ten_rounds_is_the_radios_sou
         server.placed.clear()
     else:
         server.down = True
-    await until(lambda: m.reason == "sound_card")
-    assert m.pid != pid
+    await until(lambda: m.reason == "sound_card" and m.pid != pid)  # (the run is ended in a thread)
     await m.stop()
 
 
