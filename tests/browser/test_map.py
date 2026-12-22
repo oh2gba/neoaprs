@@ -2,6 +2,7 @@
 card and its trail outlive a hidden tab, and satellite cards stay inside the map and hold together."""
 
 import json
+import math
 from collections.abc import Iterator
 from typing import Any
 
@@ -18,6 +19,7 @@ DRAWN = ("grid", "daynight", "satellites", "aircraft", "ships")
 STYLE_LAYERS = {"aircraft": "traffic", "ships": "traffic", "satellites": "satellite"}
 NEAR = json.dumps({"lat": HOME[0], "lon": HOME[1], "zoom": 9})
 WORLD = json.dumps({"lat": 50, "lon": 20, "zoom": 1.2})
+APART_PX = 30  # a mark and the reach of a click (REACH of ui/src/composables/useMapSatellites.ts), with room
 STEPS = 40  # the steps of the motion an aircraft is followed for
 GLIDES = 0.8  # the share of the steps of its motion in which an aircraft that glides moves
 STILL_PX = 0.05  # a step this short is no move
@@ -47,6 +49,20 @@ FOLLOW = """([key, steps]) => new Promise(done => { const m = window.__neoMaps[0
       if (last) out.push([Math.hypot(p.x - last.x, p.y - last.y), t - last.t]);
       last = { x: p.x, y: p.y, t }; if (out.length >= steps) { source.setData = set; done(out); } }
     return set(data); }; })"""
+
+
+def standing_apart(places: dict[str, list[float]]) -> list[str]:
+    """The satellites with no other beside them on a map of the world: a click takes the mark on top."""
+    world = 512 * 2**1.2
+    at = {
+        key: ((lon + 180) % 360 / 360 * world, (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * world)
+        for key, (lon, lat) in places.items()
+    }
+    return sorted(
+        key
+        for key, (x, y) in at.items()
+        if not any(other != key and max(abs(x - at[other][0]), abs(y - at[other][1])) < APART_PX for other in at)
+    )
 
 
 def moving(steps: list[list[float]]) -> float:
@@ -167,7 +183,9 @@ def test_two_satellite_cards_stay_inside_the_map_and_hold_together(browser: Any,
     with drive.opened(browser, demo.url, faults, width=1280, stored=stored) as page:
         page.wait_for_function(f"() => Object.keys(({drawn})()).length >= 2")
         places = page.evaluate(drawn)
-        for key in sorted(places)[:2]:
+        clear = standing_apart(places)[:2]
+        assert len(clear) == 2, f"the satellites drawn: {places}"
+        for key in clear:
             one = int(key)
             page.evaluate("at => window.__neoMaps[0].jumpTo({ center: at })", places[key])
             page.wait_for_function(f"id => ({marks})().some(m => m.id === id)", arg=one)
@@ -249,10 +267,10 @@ def test_on_a_phone_a_ships_card_and_five_satellites_stand_in_the_sheet_each_clo
                 except PlaywrightTimeout:
                     pass
                 places.update(page.evaluate(drawn))
-            if len(places) >= 5:
+            if len(standing_apart(places)) >= 5:
                 break
-        assert len(places) >= 5, f"the satellites drawn: {places}"
-        keys = sorted(places)[:5]
+        keys = standing_apart(places)[:5]
+        assert len(keys) == 5, f"the satellites drawn: {places}"
         for count, key in enumerate(keys, 1):
             open_satellite(page, key, places[key])
             if count in (2, 5):
