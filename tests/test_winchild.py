@@ -227,3 +227,25 @@ def test_a_direwolf_or_rigctld_ended_hard_on_windows_has_its_keying_line_lowered
     program.keying = "dtr:COM4"
     program._end_windows(Process(ends=False), lambda: port)  # type: ignore[arg-type]
     assert ended == [77, 77] and port.opened_with == [("COM4", False, False)]
+
+
+def test_a_taskkill_that_runs_out_of_time_leaves_no_child_of_a_launcher_running(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It may have ended the launcher only; the child would hold the modem's ports for good."""
+
+    def too_slow(*args: object, **kw: object) -> None:
+        raise subprocess.TimeoutExpired("taskkill", 5.0)
+
+    ended: list[int] = []
+
+    def kill(pid: int, sig: int) -> None:
+        ended.append(pid)
+        if pid == 100:
+            raise ProcessLookupError
+
+    monkeypatch.setattr(childprogram.subprocess, "run", too_slow)
+    monkeypatch.setattr(childprogram.tcplisten, "windows_parents", lambda: {100: 1, 101: 100, 102: 101, 200: 1})
+    monkeypatch.setattr(childprogram.os, "kill", kill)
+    childprogram.end_tree_of(100, 5.0)
+    assert sorted(ended) == [100, 101, 102]

@@ -293,7 +293,9 @@ def end_stale(
 
 
 def end_tree_of(pid: int, wait_sec: float) -> None:
-    """Windows: end the process `pid` and its children with `taskkill /T /F` (a launcher leaves a child)."""
+    """Windows: end the process `pid` and its children with `taskkill /T /F` (a launcher leaves a child).
+
+    A taskkill that runs out of time may have ended the parent only: the children are then ended one by one."""
     try:
         subprocess.run(
             [windows_program("taskkill.exe"), "/PID", str(pid), "/T", "/F"],
@@ -304,6 +306,11 @@ def end_tree_of(pid: int, wait_sec: float) -> None:
         )
     except (OSError, subprocess.TimeoutExpired) as e:
         log.debug("taskkill could not end the tree of process %d: %s", pid, e)
+        for one in tcplisten.family_of(pid, tcplisten.windows_parents()):
+            try:
+                os.kill(one, signal.SIGTERM)  # on Windows: TerminateProcess
+            except OSError:
+                log.debug("process %d had ended", one)
 
 
 def lower_line(keying: str, port: Any = None) -> None:
