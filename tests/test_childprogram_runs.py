@@ -179,3 +179,30 @@ async def test_a_run_that_was_stopped_is_no_crash(tmp_path: Path) -> None:
     await until_started(lambda: program.lines_read == 1)
     await asyncio.to_thread(program.stop)
     assert program.crash() == (None, [])
+
+
+def test_the_pid_file_of_the_next_run_outlives_the_end_of_the_run_before(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pid_file = tmp_path / "fake.pid"
+    pid_file.write_text("1", encoding="ascii")
+    looked, go_on = threading.Event(), threading.Event()
+    read_text = Path.read_text
+
+    def held(path: Path, *args: Any, **kwargs: Any) -> str:
+        text = read_text(path, *args, **kwargs)
+        looked.set()
+        go_on.wait()
+        return text
+
+    monkeypatch.setattr(Path, "read_text", held)
+    ending = threading.Thread(target=childprogram._unlink_own, args=(pid_file, 1))
+    ending.start()
+    looked.wait()
+    starting = threading.Thread(target=childprogram._write_pid, args=(pid_file, 2))
+    starting.start()
+    starting.join(0.2)  # (without the lock it writes now, and what it wrote is removed)
+    go_on.set()
+    ending.join()
+    starting.join()
+    assert pid_file.read_bytes() == b"2"

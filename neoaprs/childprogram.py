@@ -337,13 +337,20 @@ def waited(process: subprocess.Popen[str], seconds: float) -> bool:
     return True
 
 
+# Held to look at a pid file and remove it, and to write one: a run's reader may do the first during the next start
+_PID_FILES = threading.Lock()
+
+
+def _write_pid(pid_file: Path, pid: int) -> None:
+    with _PID_FILES:
+        pid_file.write_text(str(pid), encoding="ascii")
+
+
 def _unlink_own(pid_file: Path, pid: int) -> None:
     """Remove the pid file only while it still names this process (a relaunch may have rewritten it)."""
-    try:
+    with _PID_FILES, contextlib.suppress(OSError):
         if pid_file.read_text(encoding="ascii").strip() == str(pid):
             pid_file.unlink(missing_ok=True)
-    except OSError:
-        pass
 
 
 # Post(callback, *args): call it on the loop, if the run that heard the line is still the current one.
@@ -448,7 +455,7 @@ class Program:
         self._previous, self._run = self._run, (run := Run())
         if pid_file is not None:
             try:
-                pid_file.write_text(str(self._process.pid), encoding="ascii")
+                _write_pid(pid_file, self._process.pid)
             except OSError as e:
                 self._log.debug("the %s pid file could not be written: %s", self.name, e)
         self._log.info("%s started (process %d): %s", self.name, self._process.pid, " ".join(argv))

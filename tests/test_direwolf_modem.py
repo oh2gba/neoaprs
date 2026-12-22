@@ -9,6 +9,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -441,6 +442,8 @@ async def test_a_direwolf_of_ours_left_behind_by_an_earlier_daemon_is_ended_befo
         await running(m)
         await m.stop()
         assert own.poll() is None, "a Direwolf of another configuration is not ours: it is not interrupted"
+        # The reader of the run that ended removes that run's pid file, not one written while it looks at it
+        await until(lambda: not any(t.name == "direwolf-output" for t in threading.enumerate()))
         (home / PID_FILE).write_text(str(ours.pid), encoding="ascii")
         await m.start(CARD, "vox", 0)
         await running(m)
